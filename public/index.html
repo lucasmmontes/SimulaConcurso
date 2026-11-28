@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SimulaConcurso — Simulados Gratuitos por Cargo e Matéria</title>
+<meta name="description" content="Site gratuito de simulados de questões para concurso, separados por cargo e matéria, com gabarito comentado e painel administrativo.">
+<style>
+:root{
+  --primary:#0f4c81; --primary2:#1a6bb5; --accent:#00b894; --accent2:#00d2a8;
+  --bg:#f4f7fb; --card:#ffffff; --text:#1a2332; --muted:#6b7a90; --border:#e2e8f0;
+  --danger:#e17055; --warning:#fdcb6e; --success:#00b894;
+  --shadow:0 4px 24px rgba(15,76,129,.08); --radius:16px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.6}
+a{color:var(--primary2);text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+input,select,textarea{font-family:inherit;font-size:15px}
+.container{max-width:1200px;margin:0 auto;padding:0 20px}
+/* Header */
+header{position:sticky;top:0;z-index:100;background:rgba(255,255,255,.95);backdrop-filter:blur(10px);border-bottom:1px solid var(--border)}
+.header-inner{display:flex;align-items:center;justify-content:space-between;height:68px;gap:16px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:22px;color:var(--primary)}
+.logo-badge{width:40px;height:40px;background:linear-gradient(135deg,var(--primary),var(--accent));border-radius:12px;display:grid;place-items:center;color:#fff;font-size:20px}
+.logo span em{color:var(--accent);font-style:normal}
+nav.main-nav{display:flex;gap:6px;align-items:center}
+nav.main-nav a{padding:8px 14px;border-radius:999px;font-weight:600;font-size:14px;color:var(--muted)}
+nav.main-nav a.active,nav.main-nav a:hover{background:#eaf2fb;color:var(--primary)}
+.btn{display:inline-flex;align-items:center;gap:8px;border:none;border-radius:999px;padding:10px 20px;font-weight:700;font-size:14px;transition:.2s}
+.btn-primary{background:linear-gradient(135deg,var(--primary),var(--primary2));color:#fff;box-shadow:0 4px 14px rgba(15,76,129,.25)}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(15,76,129,.3)}
+.btn-accent{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff}
+.btn-outline{background:#fff;border:2px solid var(--border);color:var(--primary)}
+.btn-outline:hover{border-color:var(--primary2)}
+.btn-danger{background:#ffe8e3;color:#c0392b}
+.btn-sm{padding:6px 14px;font-size:13px}
+.btn-ghost{background:transparent;color:var(--muted)}
+@media(max-width:1100px){.header-inner{height:auto;min-height:68px;flex-wrap:wrap;padding-top:10px;padding-bottom:10px}.main-nav{order:3;width:100%;overflow-x:auto;padding-bottom:4px;white-space:nowrap}}
+@media(max-width:520px){.header-inner>.logo{font-size:18px}.header-inner>div:last-child .btn{padding:8px 10px;font-size:12px}.bar-row{gap:6px}.bar-row span:first-child{width:110px;overflow-wrap:anywhere}.bar-row b{font-size:12px}}
+/* Hero */
+.hero{background:linear-gradient(135deg,#0f4c81 0%,#1a6bb5 55%,#00b894 130%);color:#fff;padding:56px 0 48px;position:relative;overflow:hidden}
+.hero::after{content:'';position:absolute;right:-80px;top:-80px;width:320px;height:320px;background:rgba(255,255,255,.08);border-radius:50%}
+.hero h1{font-size:clamp(28px,4vw,44px);line-height:1.15;max-width:700px}
+.hero p{opacity:.92;margin:14px 0 24px;max-width:640px;font-size:17px}
+.hero-stats{display:flex;gap:28px;flex-wrap:wrap;margin-top:28px}
+.hero-stats div b{font-size:26px;display:block}
+.hero-stats div span{opacity:.85;font-size:13px}
+.search-box{background:#fff;border-radius:999px;padding:6px;display:flex;gap:6px;max-width:640px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.search-box input{flex:1;border:none;outline:none;padding:10px 16px;border-radius:999px;color:var(--text)}
+.search-box select{border:none;outline:none;background:#f1f5f9;border-radius:999px;padding:0 12px;color:var(--text);max-width:180px}
+/* Ads */
+.ad-banner{background:#fff;border:2px dashed #cbd5e1;border-radius:12px;padding:14px;text-align:center;color:#94a3b8;font-size:12px;letter-spacing:.08em;text-transform:uppercase;margin:18px 0;min-height:90px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.ad-banner b{color:#64748b;font-size:13px;letter-spacing:0;text-transform:none}
+.ad-inline{background:#fffbeb;border:1px dashed #f59e0b;border-radius:12px;padding:12px;text-align:center;color:#92400e;font-size:13px;margin:16px 0}
+.ad-sidebar{background:#fff;border:2px dashed #cbd5e1;border-radius:12px;padding:20px;text-align:center;color:#94a3b8;font-size:12px;min-height:250px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+/* Layout */
+.section{padding:36px 0}
+.section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:20px;flex-wrap:wrap}
+.section-head h2{font-size:26px;color:var(--primary)}
+.section-head p{color:var(--muted)}
+.grid{display:grid;gap:18px}
+.grid-2{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+.grid-3{grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
+.grid-4{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:22px;box-shadow:var(--shadow);transition:.2s}
+.card:hover{transform:translateY(-3px);box-shadow:0 10px 30px rgba(15,76,129,.12)}
+.card h3{font-size:18px;margin-bottom:6px}
+.card p{color:var(--muted);font-size:14px}
+.badge{display:inline-block;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700}
+.badge-blue{background:#eaf2fb;color:var(--primary)}
+.badge-green{background:#e6f9f3;color:#00897b}
+.badge-orange{background:#fff3e0;color:#e65100}
+.badge-gray{background:#f1f5f9;color:#64748b}
+.meta{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px;font-size:13px;color:var(--muted)}
+/* Filters */
+.filters{background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;box-shadow:var(--shadow)}
+.filters label{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;display:block;margin-bottom:6px}
+.filters select,.filters input{width:100%;padding:11px 14px;border:1.5px solid var(--border);border-radius:10px;background:#fff}
+.filters select:focus,.filters input:focus{outline:none;border-color:var(--primary2)}
+/* Questões */
+.q-layout{display:grid;grid-template-columns:1fr 300px;gap:20px;align-items:start}
+@media(max-width:900px){.q-layout{grid-template-columns:1fr}}
+.q-card{background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:26px;box-shadow:var(--shadow)}
+.q-progress{height:8px;background:#e2e8f0;border-radius:999px;overflow:hidden;margin:14px 0 20px}
+.q-progress div{height:100%;background:linear-gradient(90deg,var(--primary),var(--accent));transition:.3s}
+.alternativas{display:flex;flex-direction:column;gap:10px;margin-top:16px}
+.alt{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border:2px solid var(--border);border-radius:12px;background:#fff;text-align:left;width:100%;transition:.15s}
+.alt:hover{border-color:var(--primary2);background:#f8fbff}
+.alt.selected{border-color:var(--primary);background:#eaf2fb}
+.alt.correct{border-color:var(--success);background:#e6f9f3}
+.alt.wrong{border-color:var(--danger);background:#ffe8e3}
+.alt-letter{width:32px;height:32px;border-radius:50%;background:#f1f5f9;display:grid;place-items:center;font-weight:800;flex-shrink:0}
+.alt.selected .alt-letter{background:var(--primary);color:#fff}
+.alt.correct .alt-letter{background:var(--success);color:#fff}
+.alt.wrong .alt-letter{background:var(--danger);color:#fff}
+.explicacao{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:12px;padding:16px;margin-top:16px}
+.explicacao h4{color:#166534;margin-bottom:6px}
+.timer{font-variant-numeric:tabular-nums;font-weight:800;font-size:20px;color:var(--primary)}
+/* Resultado */
+.result-hero{background:linear-gradient(135deg,var(--primary),var(--accent));color:#fff;border-radius:var(--radius);padding:28px;text-align:center}
+.bar-row{display:flex;align-items:center;gap:12px;margin:10px 0}
+.bar-row span:first-child{width:160px;font-size:13px;font-weight:600}
+.bar{flex:1;height:12px;background:#e2e8f0;border-radius:999px;overflow:hidden}
+.bar div{height:100%;background:var(--accent)}
+/* Admin */
+.admin-wrap{display:grid;grid-template-columns:240px 1fr;gap:20px;align-items:start}
+@media(max-width:800px){.admin-wrap{grid-template-columns:1fr}}
+.admin-side{background:#0f172a;color:#e2e8f0;border-radius:var(--radius);padding:18px;position:sticky;top:84px}
+.admin-side h3{color:#fff;margin-bottom:14px}
+.admin-side button{display:block;width:100%;text-align:left;background:transparent;border:none;color:#cbd5e1;padding:11px 12px;border-radius:10px;font-weight:600;margin-bottom:4px}
+.admin-side button.active,.admin-side button:hover{background:#1e293b;color:#fff}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:700px){.form-grid{grid-template-columns:1fr}}
+.form-grid label{font-size:13px;font-weight:700;color:var(--muted);display:block;margin-bottom:6px}
+.form-grid input,.form-grid select,.form-grid textarea{width:100%;padding:11px 14px;border:1.5px solid var(--border);border-radius:10px}
+.form-grid textarea{min-height:90px;resize:vertical}
+.table{width:100%;border-collapse:collapse;font-size:14px}
+.table th{text-align:left;padding:10px;background:#f8fafc;color:var(--muted);font-size:12px;text-transform:uppercase}
+.table td{padding:12px 10px;border-top:1px solid var(--border);vertical-align:top}
+.table-wrap{overflow-x:auto;background:#fff;border:1px solid var(--border);border-radius:var(--radius)}
+/* Modal */
+.modal-back{position:fixed;inset:0;background:rgba(15,23,42,.6);display:none;place-items:center;z-index:200;padding:16px}
+.modal-back.open{display:grid}
+.modal{background:#fff;border-radius:20px;max-width:560px;width:100%;padding:28px;max-height:90vh;overflow:auto}
+.modal h3{margin-bottom:6px}
+.modal input,.modal select,.modal textarea{width:100%;padding:12px 14px;border:1.5px solid var(--border);border-radius:10px;margin-top:6px;margin-bottom:12px}
+/* Footer */
+footer{background:#0f172a;color:#94a3b8;padding:36px 0;margin-top:40px}
+footer a{color:#cbd5e1}
+.hidden{display:none!important}
+.toast{position:fixed;bottom:20px;right:20px;background:#0f172a;color:#fff;padding:14px 20px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.3);z-index:300;display:none}
+.toast.show{display:block}
+.empty{text-align:center;padding:40px 20px;color:var(--muted)}
+.empty b{color:var(--text)}
+</style>
+</head>
+<body>
+<div id="serverNotice" class="hidden" role="alert" style="padding:12px;text-align:center;background:#fff1e8;color:#9a3412"></div>
+<div id="loadingScreen" style="padding:50px;text-align:center;color:#0f4c81">Verificando sua sessão…</div>
+<div id="appShell" class="hidden">
+<header>
+  <div class="container header-inner">
+    <a href="#" class="logo" onclick="showSection('inicio');return false">
+      <div class="logo-badge">🎯</div>
+      <span>Simula<em>Concurso</em></span>
+    </a>
+    <nav class="main-nav" id="mainNav">
+      <a href="#" data-sec="inicio" class="active" onclick="showSection('inicio');return false">Início</a>
+      <a href="#" data-sec="cargos" onclick="showSection('cargos');return false">Cargos</a>
+      <a href="#" data-sec="materias" onclick="showSection('materias');return false">Matérias</a>
+      <a href="#" data-sec="simulados" onclick="showSection('simulados');return false">Simulados</a>
+      <a href="#" data-sec="questoes" onclick="showSection('questoes');return false">Questões</a>
+      <a href="#" data-sec="desempenho" onclick="showSection('desempenho');return false">Desempenho</a>
+    </nav>
+    <div style="display:flex;gap:8px;align-items:center">
+      <button class="btn btn-outline btn-sm" id="accountButton" onclick="openAccount()">👤 Entrar / cadastrar</button>
+      <button class="btn btn-outline btn-sm" onclick="openAdminLogin()">🔐 Admin</button>
+      <button class="btn btn-primary btn-sm" onclick="showSection('simulados')">Começar agora →</button>
+    </div>
+  </div>
+</header>
+
+<!-- INÍCIO -->
+<section id="sec-inicio">
+  <div class="hero">
+    <div class="container">
+      <span class="badge" style="background:rgba(255,255,255,.2);color:#fff">100% GRATUITO • COM GABARITO COMENTADO</span>
+      <h1>Simulados de questões para concurso, separados por cargo e matéria</h1>
+      <p>Treine por cargo e matéria e acompanhe seu desempenho. A seleção PMERJ referencia a prova oficial da FGV; os demais cargos contêm exemplos didáticos não verificados. Gratuito para estudar.</p>
+      <div class="search-box">
+        <input id="heroSearch" placeholder="Busque por cargo, matéria ou palavra-chave...">
+        <select id="heroCargo"><option value="">Todos os cargos</option></select>
+        <button class="btn btn-accent" onclick="heroSearchGo()">Buscar</button>
+      </div>
+      <div class="hero-stats">
+        <div><b id="statQuestoes">0</b><span>Questões cadastradas</span></div>
+        <div><b id="statCargos">0</b><span>Cargos disponíveis</span></div>
+        <div><b id="statMaterias">0</b><span>Matérias</span></div>
+        <div><b id="statSimulados">0</b><span>Simulados realizados</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="ad-banner"><b>📢 Espaço para anúncio — Google AdSense</b><span>Banner 728×90 • Substitua este bloco pelo código do AdSense</span></div>
+
+    <div class="section">
+      <div class="section-head">
+        <div><h2>Escolha seu cargo</h2><p>Simulados organizados por cargo. Clique para ver as matérias e questões daquele cargo.</p></div>
+        <button class="btn btn-outline" onclick="showSection('cargos')">Ver todos →</button>
+      </div>
+      <div class="grid grid-3" id="homeCargos"></div>
+    </div>
+
+    <div class="section">
+      <div class="section-head">
+        <div><h2>Matérias mais buscadas</h2><p>Questões separadas por matéria para você focar no que mais cai.</p></div>
+        <button class="btn btn-outline" onclick="showSection('materias')">Ver todas →</button>
+      </div>
+      <div class="grid grid-4" id="homeMaterias"></div>
+    </div>
+
+    <div class="ad-inline">💡 <b>Dica:</b> use o <b>Modo Treino</b> para estudar com explicação imediata, ou o <b>Modo Simulado</b> para treinar com cronômetro como na prova real.</div>
+
+    <div class="section">
+      <div class="section-head"><div><h2>Como funciona</h2><p>Simples, rápido e gratuito.</p></div></div>
+      <div class="grid grid-3">
+        <div class="card"><div style="font-size:32px">1️⃣</div><h3>Escolha cargo e matéria</h3><p>Filtre por cargo, matéria, banca ou ano. Monte um simulado do seu jeito.</p></div>
+        <div class="card"><div style="font-size:32px">2️⃣</div><h3>Responda e aprenda</h3><p>Veja o gabarito comentado na hora (modo treino) ou ao final (modo simulado).</p></div>
+        <div class="card"><div style="font-size:32px">3️⃣</div><h3>Acompanhe seu progresso</h3><p>Veja acertos, erros e desempenho por matéria para revisar o que precisa.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="sec-desempenho" class="hidden">
+  <div class="container section">
+    <div class="section-head"><div><h2>📈 Meu desempenho</h2><p>Acompanhe sua evolução nos simulados concluídos na sua conta.</p></div></div>
+    <div class="card" style="margin-bottom:18px"><div class="form-grid">
+      <div><label>Filtrar por cargo</label><select id="perfCargo" onchange="renderDesempenho()"><option value="">Todos os cargos</option></select></div>
+      <div><label>Filtrar por modo</label><select id="perfModo" onchange="renderDesempenho()"><option value="">Todos os modos</option><option value="treino">Treino</option><option value="simulado">Simulado</option></select></div>
+    </div><p style="font-size:13px;color:var(--muted);margin-top:10px">Seu desempenho é salvo na sua conta e pode ser acessado em outros dispositivos. Mostramos até os 500 resultados mais recentes. O modo treino e o de revisão também contam. Repetir questões pode elevar o percentual.</p></div>
+    <div id="perfConteudo"></div>
+  </div>
+</section>
+
+<!-- CARGOS -->
+<section id="sec-cargos" class="hidden">
+  <div class="container section">
+    <div class="section-head"><div><h2>Cargos disponíveis</h2><p>Selecione um cargo para ver matérias e questões.</p></div></div>
+    <div class="grid grid-3" id="allCargos"></div>
+  </div>
+</section>
+
+<!-- MATÉRIAS -->
+<section id="sec-materias" class="hidden">
+  <div class="container section">
+    <div class="section-head"><div><h2>Matérias</h2><p>Questões separadas por matéria.</p></div></div>
+    <div class="filters" style="margin-bottom:18px">
+      <div><label>Filtrar por cargo</label><select id="matFilterCargo" onchange="renderMateriasPage()"><option value="">Todos</option></select></div>
+      <div><label>Buscar matéria</label><input id="matSearch" placeholder="Ex: Português..." oninput="renderMateriasPage()"></div>
+    </div>
+    <div class="grid grid-4" id="allMaterias"></div>
+  </div>
+</section>
+
+<!-- SIMULADOS -->
+<section id="sec-simulados" class="hidden">
+  <div class="container section">
+    <div class="section-head"><div><h2>Montar simulado</h2><p>Configure e comece agora. Crie uma conta gratuita para salvar seu progresso.</p></div></div>
+    <div class="q-layout">
+      <div>
+        <div class="card">
+          <h3 style="margin-bottom:14px">⚙️ Configuração do simulado</h3>
+          <div class="form-grid">
+            <div><label>Cargo *</label><select id="simCargo"><option value="">Selecione o cargo</option></select></div>
+            <div><label>Matéria (opcional)</label><select id="simMateria"><option value="">Todas as matérias do cargo</option></select></div>
+            <div><label>Quantidade de questões</label><select id="simQtd"><option value="5">5 questões</option><option value="10" selected>10 questões</option><option value="20">20 questões</option><option value="30">30 questões</option><option value="50">50 questões</option></select></div>
+            <div><label>Modo</label><select id="simModo"><option value="treino">📚 Modo Treino (com explicação na hora)</option><option value="simulado">⏱️ Modo Simulado (cronômetro, sem explicação)</option></select></div>
+            <div><label>Tempo por questão (modo simulado)</label><select id="simTempo"><option value="60">1 min / questão</option><option value="90" selected>1,5 min / questão</option><option value="120">2 min / questão</option><option value="180">3 min / questão</option></select></div>
+            <div><label>Ordem</label><select id="simOrdem"><option value="aleatoria">Aleatória</option><option value="recentes">Mais recentes primeiro</option></select></div>
+          </div>
+          <div style="display:flex;gap:10px;margin-top:18px;flex-wrap:wrap">
+            <button class="btn btn-primary" onclick="startSimulado()">▶️ Iniciar simulado</button>
+            <button class="btn btn-outline" onclick="startSimulado(true)">⚡ Simulado rápido (5 questões)</button>
+          </div>
+          <p id="simInfo" style="color:var(--muted);font-size:13px;margin-top:12px"></p>
+        </div>
+
+        <div class="ad-banner" style="margin-top:18px"><b>📢 Anúncio</b><span>Banner 728×90 — Google AdSense</span></div>
+
+        <div class="card" style="margin-top:18px">
+          <h3>📊 Seu histórico</h3>
+          <div id="historicoBox"><p style="color:var(--muted)">Nenhum simulado realizado ainda. Faça seu primeiro!</p></div>
+        </div>
+      </div>
+      <div>
+        <div class="ad-sidebar"><b>📢 Anúncio lateral</b><span>300×250<br>Google AdSense</span><span style="font-size:11px">O site é gratuito graças aos anúncios.</span></div>
+        <div class="card" style="margin-top:16px">
+          <h3>🏆 Dicas de estudo</h3>
+          <ul style="color:var(--muted);font-size:14px;padding-left:18px;margin-top:8px">
+            <li>Estude por matéria fraca primeiro</li>
+            <li>Revise as questões erradas com calma</li>
+            <li>Faça 1 simulado cronometrado por dia</li>
+            <li>Leia sempre a explicação do gabarito</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- QUESTÕES / PROVA -->
+<section id="sec-questoes" class="hidden">
+  <div class="container section">
+    <div id="questoesEmpty" class="card empty">
+      <div style="font-size:48px">📝</div>
+      <b>Nenhum simulado iniciado</b>
+      <p>Volte para a página de simulados e monte o seu.</p>
+      <button class="btn btn-primary" style="margin-top:14px" onclick="showSection('simulados')">Montar simulado →</button>
+    </div>
+
+    <div id="questoesActive" class="hidden">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:14px">
+        <div>
+          <span class="badge badge-blue" id="qCargoBadge">Cargo</span>
+          <span class="badge badge-green" id="qMateriaBadge">Matéria</span>
+          <span class="badge badge-gray" id="qModoBadge">Modo Treino</span>
+        </div>
+        <div style="display:flex;gap:16px;align-items:center">
+          <span class="timer" id="qTimer">⏱️ 00:00</span>
+          <span id="qCounter" style="font-weight:700;color:var(--muted)">Questão 1 de 10</span>
+          <button class="btn btn-danger btn-sm" onclick="confirmFinish()">Finalizar</button>
+        </div>
+      </div>
+      <div class="q-progress"><div id="qProgressBar" style="width:0%"></div></div>
+
+      <div class="q-layout">
+        <div class="q-card">
+          <div id="qMeta" style="font-size:13px;color:var(--muted);margin-bottom:10px"></div>
+          <h3 id="qEnunciado" style="font-size:19px;line-height:1.5"></h3>
+          <div class="alternativas" id="qAlternativas"></div>
+          <div id="qFonte" style="margin:12px 0;font-size:14px"></div>
+          <div id="qExplicacaoBox"></div>
+          <div style="display:flex;gap:10px;margin-top:20px;flex-wrap:wrap">
+            <button class="btn btn-outline" id="btnPrev" onclick="prevQuestion()">← Anterior</button>
+            <button class="btn btn-primary" id="btnNext" onclick="nextQuestion()">Próxima →</button>
+            <button class="btn btn-accent hidden" id="btnFinish" onclick="finishSimulado()">Ver resultado 🏁</button>
+          </div>
+        </div>
+        <div>
+          <div class="card">
+            <h3>🧭 Navegação</h3>
+            <p style="color:var(--muted);font-size:13px">Clique para ir direto à questão.</p>
+            <div id="qNav" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px"></div>
+            <div style="margin-top:14px;font-size:13px;color:var(--muted)">
+              <div>✅ Respondidas: <b id="navDone">0</b></div>
+              <div>⬜ Pendentes: <b id="navPending">0</b></div>
+            </div>
+          </div>
+          <div class="ad-sidebar" style="margin-top:16px"><b>📢 Anúncio</b><span>300×600<br>Google AdSense</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RESULTADO -->
+    <div id="resultadoBox" class="hidden" style="margin-top:24px">
+      <div class="result-hero">
+        <div style="font-size:52px" id="resEmoji">🎉</div>
+        <h2 id="resTitle">Resultado do simulado</h2>
+        <p id="resSub" style="opacity:.9"></p>
+        <div style="display:flex;gap:28px;justify-content:center;flex-wrap:wrap;margin-top:18px">
+          <div><b style="font-size:30px" id="resAcertos">0</b><br><span style="font-size:13px;opacity:.85">Acertos</span></div>
+          <div><b style="font-size:30px" id="resErros">0</b><br><span style="font-size:13px;opacity:.85">Erros</span></div>
+          <div><b style="font-size:30px" id="resPct">0%</b><br><span style="font-size:13px;opacity:.85">Aproveitamento</span></div>
+          <div><b style="font-size:30px" id="resTempo">00:00</b><br><span style="font-size:13px;opacity:.85">Tempo total</span></div>
+        </div>
+      </div>
+      <div class="grid" style="grid-template-columns:1fr 1fr;margin-top:18px" id="resGrid">
+        <div class="card"><h3>📈 Desempenho por matéria</h3><div id="resPorMateria"></div></div>
+        <div class="card"><h3>🔍 Revisão das questões</h3><div id="resRevisao" style="max-height:420px;overflow:auto"></div></div>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:18px;flex-wrap:wrap">
+        <button class="btn btn-primary" onclick="showSection('simulados')">Novo simulado →</button>
+        <button class="btn btn-outline" onclick="reviewWrong()">Revisar apenas erros</button>
+        <button class="btn btn-outline" onclick="window.print()">🖨️ Imprimir resultado</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ADMIN -->
+<section id="sec-admin" class="hidden">
+  <div class="container section">
+    <div class="admin-wrap">
+      <div class="admin-side">
+        <h3>🔐 Painel Admin</h3>
+        <button data-tab="dash" class="active" onclick="adminTab('dash')">📊 Dashboard</button>
+        <button data-tab="questoes" onclick="adminTab('questoes')">📝 Questões</button>
+        <button data-tab="cargos" onclick="adminTab('cargos')">💼 Cargos</button>
+        <button data-tab="materias" onclick="adminTab('materias')">📚 Matérias</button>
+        <button data-tab="backup" onclick="adminTab('backup')">💾 Backup / Importar</button>
+        <hr style="border-color:#334155;margin:14px 0">
+        <button onclick="showSection('inicio')">← Voltar ao site</button>
+        <button onclick="adminLogout()">Sair</button>
+        <p style="font-size:12px;color:#94a3b8;margin-top:14px">Catálogo salvo no servidor. Faça backups regularmente.</p>
+      </div>
+      <div>
+        <!-- DASH -->
+        <div id="admin-dash">
+          <div class="grid grid-4" style="margin-bottom:18px">
+            <div class="card"><b style="font-size:28px" id="admStatQ">0</b><p>Questões</p></div>
+            <div class="card"><b style="font-size:28px" id="admStatC">0</b><p>Cargos</p></div>
+            <div class="card"><b style="font-size:28px" id="admStatM">0</b><p>Matérias</p></div>
+            <div class="card"><b style="font-size:28px" id="admStatS">0</b><p>Simulados feitos</p></div>
+          </div>
+          <div class="card">
+            <h3>🚀 Ações rápidas</h3>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
+              <button class="btn btn-primary" onclick="adminTab('questoes');openQuestaoModal()">+ Nova questão</button>
+              <button class="btn btn-outline" onclick="adminTab('cargos')">+ Novo cargo</button>
+              <button class="btn btn-outline" onclick="adminTab('materias')">+ Nova matéria</button>
+              <button class="btn btn-outline" onclick="exportData()">⬇️ Exportar backup</button>
+            </div>
+          </div>
+          <div class="card" style="margin-top:16px">
+            <h3>💰 Anúncios (Google AdSense)</h3>
+            <p style="color:var(--muted);font-size:14px">O site já tem espaços reservados para anúncios (banner topo, lateral e entre questões). Para ativar:</p>
+            <ol style="color:var(--muted);font-size:14px;padding-left:20px;margin-top:8px">
+              <li>Crie conta no Google AdSense e aprove o site</li>
+              <li>Copie o código do anúncio e substitua os blocos <code>.ad-banner</code> / <code>.ad-sidebar</code> no <code>index.html</code></li>
+              <li>Adicione o script do AdSense no <code>&lt;head&gt;</code></li>
+            </ol>
+          </div>
+        </div>
+
+        <!-- QUESTÕES -->
+        <div id="admin-questoes" class="hidden">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px">
+            <h2 style="color:var(--primary)">Questões cadastradas</h2>
+            <button class="btn btn-primary" onclick="openQuestaoModal()">+ Nova questão</button>
+          </div>
+          <div class="filters" style="margin-bottom:14px">
+            <div><label>Cargo</label><select id="admFilterCargo" onchange="renderAdminQuestoes()"><option value="">Todos</option></select></div>
+            <div><label>Matéria</label><select id="admFilterMateria" onchange="renderAdminQuestoes()"><option value="">Todas</option></select></div>
+            <div><label>Buscar</label><input id="admSearch" placeholder="Buscar no enunciado..." oninput="renderAdminQuestoes()"></div>
+          </div>
+          <div class="table-wrap"><table class="table"><thead><tr><th>#</th><th>Questão</th><th>Cargo / Matéria</th><th>Gabarito</th><th>Ações</th></tr></thead><tbody id="admQuestoesBody"></tbody></table></div>
+        </div>
+
+        <!-- CARGOS -->
+        <div id="admin-cargos" class="hidden">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px"><h2 style="color:var(--primary)">Cargos</h2><button class="btn btn-primary" onclick="openCargoModal()">+ Novo cargo</button></div>
+          <div class="grid grid-3" id="admCargosGrid"></div>
+        </div>
+
+        <!-- MATÉRIAS -->
+        <div id="admin-materias" class="hidden">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px"><h2 style="color:var(--primary)">Matérias</h2><button class="btn btn-primary" onclick="openMateriaModal()">+ Nova matéria</button></div>
+          <div class="grid grid-3" id="admMateriasGrid"></div>
+        </div>
+
+        <!-- BACKUP -->
+        <div id="admin-backup" class="hidden">
+          <div class="card">
+            <h3>💾 Backup e importação</h3>
+            <p style="color:var(--muted);font-size:14px;margin:8px 0">Exporte um JSON com todas as questões, cargos e matérias. Importe para restaurar ou migrar.</p>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
+              <button class="btn btn-primary" onclick="exportData()">⬇️ Exportar JSON</button>
+              <label class="btn btn-outline" style="cursor:pointer">⬆️ Importar JSON<input type="file" accept=".json" class="hidden" onchange="importData(event)"></label>
+              <button class="btn btn-danger" onclick="resetData()">🗑️ Restaurar dados de exemplo</button>
+            </div>
+            <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:14px;margin-top:16px;font-size:13px;color:#92400e">
+              <b>Formato do JSON:</b> <code>{ cargos:[{id,nome,descricao}], materias:[{id,nome,cargoId}], questoes:[{id,cargoId,materiaId,enunciado,alternativas:[...],gabarito,explicacao,banca,ano}] }</code>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="container">
+    <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:20px">
+      <div>
+        <div class="logo" style="color:#fff"><div class="logo-badge">🎯</div><span>Simula<em>Concurso</em></span></div>
+        <p style="max-width:420px;margin-top:10px;font-size:14px">Site gratuito de simulados de questões para concurso, separados por cargo e matéria, com gabarito comentado. Mantido por anúncios.</p>
+      </div>
+      <div style="display:flex;gap:40px;flex-wrap:wrap">
+        <div><b style="color:#fff">Navegação</b><br><a href="#" onclick="showSection('cargos');return false">Cargos</a><br><a href="#" onclick="showSection('materias');return false">Matérias</a><br><a href="#" onclick="showSection('simulados');return false">Simulados</a></div>
+        <div><b style="color:#fff">Admin</b><br><a href="#" onclick="openAdminLogin();return false">Painel administrativo</a><br><a href="#" onclick="openAdminLogin();return false">Adicionar questões</a></div>
+      </div>
+    </div>
+    <p style="margin-top:24px;font-size:12px;border-top:1px solid #1e293b;padding-top:16px">© 2026 SimulaConcurso • Conteúdo educacional gratuito • As questões são exemplos para estudo. Verifique sempre o edital oficial do seu concurso.</p>
+  </div>
+</footer>
+</div><!-- appShell -->
+
+<!-- CONTA -->
+<section id="authScreen" class="hidden" style="min-height:90vh;padding:40px 20px;display:flex;align-items:center;justify-content:center">
+ <div class="modal" style="max-width:480px;box-shadow:var(--shadow)">
+  <div class="logo" style="margin-bottom:20px"><div class="logo-badge">🎯</div><span>Simula<em>Concurso</em></span></div>
+  <h2>Entre para estudar</h2><p style="color:var(--muted);font-size:14px;margin:8px 0 18px">Crie uma conta gratuita ou entre para acessar os simulados, matérias e seu desempenho.</p>
+  <form id="accountForm" onsubmit="submitAccount(event)">
+   <label for="accountEmail">E-mail</label><input type="email" id="accountEmail" required maxlength="254" autocomplete="email" placeholder="voce@exemplo.com">
+   <label for="accountPassword">Senha</label><input type="password" id="accountPassword" required minlength="10" maxlength="128" autocomplete="current-password" placeholder="Mínimo de 10 caracteres">
+   <p id="accountError" style="color:#b42318;font-size:13px" role="alert"></p>
+   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button type="submit" class="btn btn-primary">Entrar</button><button type="button" class="btn btn-outline" onclick="submitAccount(event,true)">Criar conta</button></div>
+  </form>
+  <p style="margin-top:18px;font-size:12px;color:var(--muted)">O cadastro é gratuito. Ainda não há recuperação de senha por e-mail.</p>
+ </div>
+</section>
+
+<!-- MODAL QUESTÃO -->
+<div class="modal-back" id="questaoModal">
+  <div class="modal" style="max-width:720px">
+    <h3 id="questaoModalTitle">Nova questão</h3>
+    <p style="color:var(--muted);font-size:13px">Preencha todos os campos. A explicação é exibida após o aluno responder.</p>
+    <input type="hidden" id="qId">
+    <div class="form-grid" style="margin-top:12px">
+      <div><label>Cargo *</label><select id="qCargo"></select></div>
+      <div><label>Matéria *</label><select id="qMateria"></select></div>
+      <div><label>Banca</label><input id="qBanca" placeholder="Ex: FGV, Cebraspe, FCC..."></div>
+      <div><label>Ano</label><input id="qAno" placeholder="Ex: 2024"></div>
+    </div>
+    <label style="font-weight:700;font-size:13px;display:block;margin-top:12px">Enunciado *</label>
+    <textarea id="qEnunciadoAdmin" placeholder="Digite o enunciado da questão..."></textarea>
+    <label style="font-weight:700;font-size:13px;display:block;margin-top:10px">Alternativas *</label>
+    <div id="altInputs">
+      <input id="altA" placeholder="A) ..."><input id="altB" placeholder="B) ..."><input id="altC" placeholder="C) ..."><input id="altD" placeholder="D) ..."><input id="altE" placeholder="E) ... (opcional)">
+    </div>
+    <div class="form-grid" style="margin-top:10px">
+      <div><label>Gabarito *</label><select id="qGabarito"><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option><option value="E">E</option></select></div>
+    </div>
+    <label style="font-weight:700;font-size:13px;display:block;margin-top:10px">Explicação / Comentário do professor *</label>
+    <textarea id="qExplicacao" placeholder="Explique por que a alternativa correta está certa..."></textarea>
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px">
+      <button class="btn btn-outline" onclick="closeModal('questaoModal')">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveQuestao()">💾 Salvar questão</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL CARGO -->
+<div class="modal-back" id="cargoModal">
+  <div class="modal">
+    <h3 id="cargoModalTitle">Novo cargo</h3>
+    <input type="hidden" id="cargoId">
+    <label style="font-weight:700;font-size:13px">Nome do cargo *</label><input id="cargoNome" placeholder="Ex: Analista Administrativo">
+    <label style="font-weight:700;font-size:13px">Descrição</label><textarea id="cargoDesc" placeholder="Breve descrição do cargo..."></textarea>
+    <div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn btn-outline" onclick="closeModal('cargoModal')">Cancelar</button><button class="btn btn-primary" onclick="saveCargo()">Salvar</button></div>
+  </div>
+</div>
+
+<!-- MODAL MATÉRIA -->
+<div class="modal-back" id="materiaModal">
+  <div class="modal">
+    <h3 id="materiaModalTitle">Nova matéria</h3>
+    <input type="hidden" id="materiaId">
+    <label style="font-weight:700;font-size:13px">Cargo *</label><select id="materiaCargo"></select>
+    <label style="font-weight:700;font-size:13px">Nome da matéria *</label><input id="materiaNome" placeholder="Ex: Língua Portuguesa">
+    <div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn btn-outline" onclick="closeModal('materiaModal')">Cancelar</button><button class="btn btn-primary" onclick="saveMateria()">Salvar</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let isAdmin = false;
+let currentUser = null;
+let catalogVersion = 0;
+let historyCache = [];
+let siteReady = false;
+
+function uid(){ return 'id_' + Math.random().toString(36).slice(2,9) + Date.now().toString(36); }
+function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2600); }
+function esc(s){ return String(s??'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+let DB = {cargos:[],materias:[],questoes:[]};
+async function api(path, method='GET', body){
+  const r=await fetch('/api/'+path,{method,headers:body===undefined?{}:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});
+  let data;try{data=await r.json();}catch(e){throw new Error('Resposta inválida do servidor.');}
+  if(!r.ok){if(r.status===401 && !['login','register'].includes(path))showGuest('Sua sessão terminou. Entre novamente.');throw new Error(data.error||'Erro de comunicação com o servidor.');}return data;
+}
+async function saveData(d){
+  try {const saved=await api('catalog','PUT',{catalog:d,version:catalogVersion});catalogVersion=saved.version;return true;}
+  catch(e){toast('Não foi possível salvar: '+e.message);try{const fresh=await api('catalog');DB=fresh.catalog;catalogVersion=fresh.version;refreshSelects();renderAdminAll();renderHome();}catch(_){}return false;}
+}
+function loadHist(){return historyCache;}
+async function reloadHistory(){historyCache=currentUser?(await api('results')).results:[];}
+function showGuest(message=''){
+ if(currentSim?.timerInt)clearInterval(currentSim.timerInt);currentSim=null;lastResult=null;currentUser=null;isAdmin=false;siteReady=false;historyCache=[];DB={cargos:[],materias:[],questoes:[]};catalogVersion=0;
+ document.querySelectorAll('.modal-back.open').forEach(el=>el.classList.remove('open'));
+ for(const id of ['homeCargos','homeMaterias','allCargos','allMaterias','historicoBox','perfConteudo','resRevisao','resPorMateria','qAlternativas','qExplicacaoBox','qFonte','admQuestoesBody','admCargosGrid','admMateriasGrid']){const el=document.getElementById(id);if(el)el.innerHTML='';}
+ document.getElementById('qEnunciado').textContent='';document.getElementById('accountPassword').value='';
+ document.getElementById('appShell').classList.add('hidden');document.getElementById('loadingScreen').classList.add('hidden');document.getElementById('authScreen').classList.remove('hidden');document.getElementById('accountError').textContent=message;
+}
+async function activateUser(user){
+ currentUser=user;isAdmin=user.role==='admin';
+ const [catalog,history]=await Promise.all([api('catalog'),api('results')]);
+ DB=catalog.catalog;catalogVersion=catalog.version;historyCache=history.results;siteReady=true;
+ refreshSelects();renderHome();renderCargosPage();renderMateriasPage();renderHistorico();updateAccountButton();
+ document.getElementById('loadingScreen').classList.add('hidden');document.getElementById('authScreen').classList.add('hidden');document.getElementById('appShell').classList.remove('hidden');
+ showSection('inicio');
+}
+async function boot(){
+ try {const me=await api('me');if(me.demo){document.getElementById('serverNotice').textContent='Demonstração temporária: o Firebase ainda não está conectado. Contas e resultados serão apagados ao reiniciar.';document.getElementById('serverNotice').classList.remove('hidden');}if(!me.user){showGuest();return;}await activateUser(me.user);}
+ catch(e){showGuest('Não foi possível iniciar a sessão. Verifique a conexão e tente entrar novamente.');}
+}
+async function checkSession(){
+ if(!currentUser||!siteReady)return;
+ try{const {user}=await api('me');if(!user||user.id!==currentUser?.id||user.role!==currentUser.role)showGuest('Sua sessão terminou ou suas permissões mudaram. Entre novamente.');}
+ catch(e){document.getElementById('serverNotice').textContent='Não foi possível verificar sua sessão. Verifique sua conexão.';document.getElementById('serverNotice').classList.remove('hidden');}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkSession();});
+setInterval(checkSession,60000);
+let currentSim = null; // {questoes, respostas:{idx:letra}, idx, modo, tempoLimite, startTime, timerInt, cargoNome}
+let lastResult = null;
+
+function cargoNome(id){ const c = DB.cargos.find(x=>x.id===id); return c?c.nome:'—'; }
+function materiaNome(id){ const m = DB.materias.find(x=>x.id===id); return m?m.nome:'—'; }
+function countQ(cargoId, materiaId){
+  return DB.questoes.filter(q=>(!cargoId||q.cargoId===cargoId)&&(!materiaId||q.materiaId===materiaId)).length;
+}
+function fillSelect(el, items, valueKey='id', labelKey='nome', includeAll){
+  const cur = el.value;
+  el.innerHTML = (includeAll?`<option value="">${includeAll}</option>`:'') + items.map(i=>`<option value="${i[valueKey]}">${esc(i[labelKey])}</option>`).join('');
+  if(cur) el.value = cur;
+}
+function refreshSelects(){
+  fillSelect(document.getElementById('heroCargo'), DB.cargos, 'id','nome','Todos os cargos');
+  fillSelect(document.getElementById('simCargo'), DB.cargos, 'id','nome','Selecione o cargo');
+  fillSelect(document.getElementById('matFilterCargo'), DB.cargos, 'id','nome','Todos');
+  fillSelect(document.getElementById('admFilterCargo'), DB.cargos, 'id','nome','Todos');
+  fillSelect(document.getElementById('qCargo'), DB.cargos, 'id','nome');
+  fillSelect(document.getElementById('materiaCargo'), DB.cargos, 'id','nome');
+  updateSimMateria();
+  updateAdmMateria();
+  updateQFormMateria();
+}
+function updateSimMateria(){
+  const cargoId = document.getElementById('simCargo').value;
+  const mats = DB.materias.filter(m=>!cargoId || m.cargoId===cargoId);
+  fillSelect(document.getElementById('simMateria'), mats, 'id','nome','Todas as matérias do cargo');
+  updateSimInfo();
+}
+function updateAdmMateria(){
+  const cargoId = document.getElementById('admFilterCargo').value;
+  const mats = DB.materias.filter(m=>!cargoId || m.cargoId===cargoId);
+  fillSelect(document.getElementById('admFilterMateria'), mats, 'id','nome','Todas');
+}
+function updateQFormMateria(){
+  const cargoId = document.getElementById('qCargo').value;
+  const mats = DB.materias.filter(m=>!cargoId || m.cargoId===cargoId);
+  fillSelect(document.getElementById('qMateria'), mats, 'id','nome');
+}
+function updateSimInfo(){
+  const cargoId = document.getElementById('simCargo').value;
+  const materiaId = document.getElementById('simMateria').value;
+  const el = document.getElementById('simInfo');
+  if(!cargoId){ el.textContent='Selecione um cargo para ver quantas questões estão disponíveis.'; return; }
+  const n = countQ(cargoId, materiaId);
+  el.innerHTML = `📚 <b>${n}</b> questão(ões) disponível(is) para esta seleção. ${n===0?'<span style="color:#c0392b">Nenhuma questão cadastrada — adicione pelo painel admin.</span>':''}`;
+}
+document.getElementById('simCargo').addEventListener('change', updateSimMateria);
+document.getElementById('simMateria').addEventListener('change', updateSimInfo);
+document.getElementById('admFilterCargo').addEventListener('change', updateAdmMateria);
+document.getElementById('qCargo').addEventListener('change', updateQFormMateria);
+
+/* Navegação */
+function showSection(name){
+  if(!currentUser||!siteReady){showGuest('Entre para acessar esta área.');return;}
+  if(name==='admin' && !isAdmin){openAdminLogin();return;}
+  ['inicio','cargos','materias','simulados','questoes','desempenho','admin'].forEach(s=>{
+    document.getElementById('sec-'+s).classList.toggle('hidden', s!==name);
+  });
+  document.querySelectorAll('#mainNav a').forEach(a=>a.classList.toggle('active', a.dataset.sec===name));
+  window.scrollTo({top:0, behavior:'smooth'});
+  if(name==='inicio') renderHome();
+  if(name==='cargos') renderCargosPage();
+  if(name==='materias') renderMateriasPage();
+  if(name==='simulados') renderHistorico();
+  if(name==='desempenho') renderDesempenho();
+  if(name==='admin') renderAdminAll();
+}
+function heroSearchGo(){
+  const q = document.getElementById('heroSearch').value.trim().toLowerCase();
+  const cargoId = document.getElementById('heroCargo').value;
+  showSection('questoes');
+  // Busca simples: filtra questões e inicia treino com as encontradas
+  let list = DB.questoes.filter(x=>(!cargoId||x.cargoId===cargoId) && (!q || (x.enunciado+' '+materiaNome(x.materiaId)+' '+cargoNome(x.cargoId)).toLowerCase().includes(q)));
+  if(list.length===0){ toast('Nenhuma questão encontrada para essa busca.'); showSection('simulados'); return; }
+  startWithList(list.slice(0,10), 'treino', 90);
+}
+
+/* Render Home */
+function renderHome(){
+  document.getElementById('statQuestoes').textContent = DB.questoes.length;
+  document.getElementById('statCargos').textContent = DB.cargos.length;
+  document.getElementById('statMaterias').textContent = DB.materias.length;
+  document.getElementById('statSimulados').textContent = loadHist().length;
+  const hc = document.getElementById('homeCargos');
+  hc.innerHTML = DB.cargos.slice(0,6).map(c=>{
+    const nq = countQ(c.id), nm = DB.materias.filter(m=>m.cargoId===c.id).length;
+    return `<div class="card"><span class="badge badge-blue">💼 Cargo</span><h3 style="margin-top:8px">${esc(c.nome)}</h3><p>${esc(c.descricao||'')}</p><div class="meta"><span>📚 ${nq} questões</span><span>📖 ${nm} matérias</span></div><button class="btn btn-primary btn-sm" style="margin-top:14px" onclick="goCargo('${c.id}')">Ver simulados →</button></div>`;
+  }).join('') || '<div class="card empty">Nenhum cargo cadastrado. Adicione pelo painel admin.</div>';
+  const hm = document.getElementById('homeMaterias');
+  hm.innerHTML = DB.materias.slice(0,8).map(m=>{
+    const nq = countQ(m.cargoId, m.id);
+    return `<div class="card"><span class="badge badge-green">📖 Matéria</span><h3 style="margin-top:8px">${esc(m.nome)}</h3><p>${esc(cargoNome(m.cargoId))}</p><div class="meta"><span>${nq} questões</span></div><button class="btn btn-outline btn-sm" style="margin-top:12px" onclick="goMateria('${m.cargoId}','${m.id}')">Treinar →</button></div>`;
+  }).join('') || '<div class="card empty">Nenhuma matéria cadastrada.</div>';
+}
+function goCargo(cargoId){
+  showSection('simulados');
+  document.getElementById('simCargo').value = cargoId;
+  updateSimMateria();
+}
+function goMateria(cargoId, materiaId){
+  showSection('simulados');
+  document.getElementById('simCargo').value = cargoId;
+  updateSimMateria();
+  document.getElementById('simMateria').value = materiaId;
+  updateSimInfo();
+}
+function renderCargosPage(){
+  document.getElementById('allCargos').innerHTML = DB.cargos.map(c=>{
+    const nq = countQ(c.id), nm = DB.materias.filter(m=>m.cargoId===c.id).length;
+    return `<div class="card"><span class="badge badge-blue">💼 Cargo</span><h3 style="margin-top:8px">${esc(c.nome)}</h3><p>${esc(c.descricao||'')}</p><div class="meta"><span>📚 ${nq} questões</span><span>📖 ${nm} matérias</span></div><div style="display:flex;gap:8px;margin-top:14px"><button class="btn btn-primary btn-sm" onclick="goCargo('${c.id}')">Simulados</button><button class="btn btn-outline btn-sm" onclick="goCargo('${c.id}')">Ver matérias</button></div></div>`;
+  }).join('') || '<div class="card empty">Nenhum cargo.</div>';
+}
+function renderMateriasPage(){
+  const cargoId = document.getElementById('matFilterCargo').value;
+  const q = (document.getElementById('matSearch').value||'').toLowerCase();
+  const list = DB.materias.filter(m=>(!cargoId||m.cargoId===cargoId) && (!q || m.nome.toLowerCase().includes(q)));
+  document.getElementById('allMaterias').innerHTML = list.map(m=>{
+    const nq = countQ(m.cargoId, m.id);
+    return `<div class="card"><span class="badge badge-green">📖</span><h3 style="margin-top:8px">${esc(m.nome)}</h3><p>${esc(cargoNome(m.cargoId))}</p><div class="meta"><span>${nq} questões</span></div><button class="btn btn-primary btn-sm" style="margin-top:12px" onclick="goMateria('${m.cargoId}','${m.id}')">Treinar esta matéria →</button></div>`;
+  }).join('') || '<div class="card empty">Nenhuma matéria encontrada.</div>';
+}
+
+/* Simulado */
+function shuffle(a){ const arr=[...a]; for(let i=arr.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [arr[i],arr[j]]=[arr[j],arr[i]]; } return arr; }
+function startSimulado(quick){
+  const cargoId = document.getElementById('simCargo').value;
+  const materiaId = document.getElementById('simMateria').value;
+  const qtd = quick?5:parseInt(document.getElementById('simQtd').value,10);
+  const modo = document.getElementById('simModo').value;
+  const tempo = parseInt(document.getElementById('simTempo').value,10);
+  const ordem = document.getElementById('simOrdem').value;
+  if(!cargoId){ toast('Selecione um cargo para começar.'); return; }
+  let list = DB.questoes.filter(x=>x.cargoId===cargoId && (!materiaId || x.materiaId===materiaId));
+  if(list.length===0){ toast('Nenhuma questão para essa seleção. Adicione questões no painel admin.'); return; }
+  if(ordem==='aleatoria') list = shuffle(list);
+  list = list.slice(0, qtd);
+  startWithList(list, modo, tempo);
+}
+function startWithList(list, modo, tempoPorQ){
+  if(!siteReady){toast('Conectando ao servidor. Tente novamente.');return;}
+  if(!currentUser){toast('Entre ou crie uma conta para começar.');openAccount();return;}
+  if(currentSim && currentSim.timerInt) clearInterval(currentSim.timerInt);
+  currentSim = {
+    questoes: list, respostas:{}, idx:0, modo,
+    tempoLimite: modo==='simulado' ? tempoPorQ*list.length : null,
+    tempoRestante: modo==='simulado' ? tempoPorQ*list.length : null,
+    startTime: Date.now(), timerInt:null,
+    cargoNome: cargoNome(list[0]?.cargoId), materiaNome: list[0]?.materiaId?materiaNome(list[0].materiaId):'Todas'
+  };
+  showSection('questoes');
+  document.getElementById('questoesEmpty').classList.add('hidden');
+  document.getElementById('questoesActive').classList.remove('hidden');
+  document.getElementById('resultadoBox').classList.add('hidden');
+  document.getElementById('qCargoBadge').textContent = '💼 ' + currentSim.cargoNome;
+  document.getElementById('qMateriaBadge').textContent = '📖 ' + currentSim.materiaNome;
+  document.getElementById('qModoBadge').textContent = modo==='treino' ? '📚 Modo Treino' : '⏱️ Modo Simulado';
+  if(modo==='simulado'){
+    currentSim.timerInt = setInterval(()=>{
+      currentSim.tempoRestante--;
+      const t = document.getElementById('qTimer');
+      if(t) t.textContent = '⏱️ ' + fmtTime(currentSim.tempoRestante);
+      if(currentSim.tempoRestante<=0){ clearInterval(currentSim.timerInt); toast('Tempo esgotado! Finalizando...'); finishSimulado(); }
+    },1000);
+    document.getElementById('qTimer').textContent = '⏱️ ' + fmtTime(currentSim.tempoRestante);
+  } else {
+    document.getElementById('qTimer').textContent = '⏱️ ' + fmtTime(Math.floor((Date.now()-currentSim.startTime)/1000));
+    currentSim.timerInt = setInterval(()=>{ document.getElementById('qTimer').textContent='⏱️ '+fmtTime(Math.floor((Date.now()-currentSim.startTime)/1000)); },1000);
+  }
+  renderQuestion();
+  renderNav();
+}
+function fmtTime(s){ s=Math.max(0,s); const m=Math.floor(s/60), ss=s%60; return String(m).padStart(2,'0')+':'+String(ss).padStart(2,'0'); }
+function renderQuestion(){
+  if(!currentSim) return;
+  const q = currentSim.questoes[currentSim.idx];
+  const total = currentSim.questoes.length;
+  document.getElementById('qCounter').textContent = `Questão ${currentSim.idx+1} de ${total}`;
+  document.getElementById('qProgressBar').style.width = ((currentSim.idx+1)/total*100)+'%';
+  document.getElementById('qMeta').innerHTML = `📖 ${esc(materiaNome(q.materiaId))} &nbsp;•&nbsp; 🏛️ ${esc(q.banca||'—')} &nbsp;•&nbsp; 📅 ${esc(q.ano||'—')}`;
+  document.getElementById('qEnunciado').textContent = q.enunciado;
+  document.getElementById('qFonte').innerHTML = q.fonte ? `<a href="${esc(q.fonte)}" target="_blank" rel="noopener noreferrer">📄 Abrir caderno oficial da FGV — questão ${Number(q.numero)}</a><br><small>Leia a questão e as alternativas no PDF antes de marcar sua resposta aqui.</small>` : ''; 
+  const letters = ['A','B','C','D','E'];
+  const resp = currentSim.respostas[currentSim.idx];
+  const showGabarito = currentSim.modo==='treino' && resp;
+  document.getElementById('qAlternativas').innerHTML = q.alternativas.map((alt,i)=>{
+    const L = letters[i];
+    let cls = 'alt';
+    if(resp===L) cls += ' selected';
+    if(showGabarito && L===q.gabarito) cls += ' correct';
+    if(showGabarito && resp===L && L!==q.gabarito) cls += ' wrong';
+    return `<button class="${cls}" onclick="answer('${L}')"><span class="alt-letter">${L}</span><span>${esc(alt)}</span></button>`;
+  }).join('');
+  const box = document.getElementById('qExplicacaoBox');
+  if(showGabarito){
+    const ok = resp===q.gabarito;
+    box.innerHTML = `<div class="explicacao"><h4>${ok?'✅ Correto!':'❌ Incorreto — gabarito: '+q.gabarito}</h4><p style="font-size:14px">${esc(q.explicacao||'Sem explicação cadastrada.')}</p>${q.gabaritoFonte?`<a href="${esc(q.gabaritoFonte)}" target="_blank" rel="noopener noreferrer">Consultar gabarito definitivo da FGV</a>`:''}</div>`;
+  } else box.innerHTML='';
+  document.getElementById('btnPrev').disabled = currentSim.idx===0;
+  document.getElementById('btnPrev').style.opacity = currentSim.idx===0?'.5':'1';
+  const isLast = currentSim.idx===total-1;
+  document.getElementById('btnNext').classList.toggle('hidden', isLast);
+  document.getElementById('btnFinish').classList.toggle('hidden', !isLast);
+  renderNav();
+}
+function answer(letra){
+  if(!currentSim) return;
+  if(currentSim.modo==='treino' && currentSim.respostas[currentSim.idx]) { toast('No modo treino, a primeira resposta fica registrada.'); return; }
+  currentSim.respostas[currentSim.idx] = letra;
+  renderQuestion();
+}
+function prevQuestion(){ if(currentSim.idx>0){ currentSim.idx--; renderQuestion(); } }
+function nextQuestion(){ if(currentSim.idx<currentSim.questoes.length-1){ currentSim.idx++; renderQuestion(); } }
+function goToQuestion(i){ currentSim.idx=i; renderQuestion(); }
+function renderNav(){
+  if(!currentSim) return;
+  const total = currentSim.questoes.length;
+  const done = Object.keys(currentSim.respostas).length;
+  document.getElementById('navDone').textContent = done;
+  document.getElementById('navPending').textContent = total-done;
+  document.getElementById('qNav').innerHTML = currentSim.questoes.map((q,i)=>{
+    const r = currentSim.respostas[i];
+    let bg = '#f1f5f9', col='#334155';
+    if(r){ bg = (currentSim.modo==='treino' ? (r===q.gabarito?'#00b894':'#e17055') : '#0f4c81'); col='#fff'; }
+    if(i===currentSim.idx){ bg='#fdcb6e'; col='#1a2332'; }
+    return `<button onclick="goToQuestion(${i})" style="width:38px;height:38px;border-radius:10px;border:none;background:${bg};color:${col};font-weight:800">${i+1}</button>`;
+  }).join('');
+}
+function confirmFinish(){
+  const total = currentSim.questoes.length;
+  const done = Object.keys(currentSim.respostas).length;
+  if(done<total && !confirm(`Você respondeu ${done} de ${total} questões. Finalizar mesmo assim?`)) return;
+  finishSimulado();
+}
+async function finishSimulado(){
+  if(!currentSim || currentSim.saving) return;
+  currentSim.saving=true;
+  clearInterval(currentSim.timerInt);
+  const total = currentSim.questoes.length;
+  let acertos=0;
+  const porMateria={};
+  const revisao=[];
+  currentSim.questoes.forEach((q,i)=>{
+    const r = currentSim.respostas[i];
+    const ok = r===q.gabarito;
+    if(ok) acertos++;
+    const mn = q.materiaNomeSalva || materiaNome(q.materiaId);
+    if(!q.materiaNomeSalva) q.materiaNomeSalva = mn;
+    if(!porMateria[mn]) porMateria[mn]={total:0,acertos:0};
+    porMateria[mn].total++; if(ok) porMateria[mn].acertos++;
+    revisao.push({q, r, ok});
+  });
+  const erros = total-acertos;
+  const pct = total?Math.round(acertos/total*100):0;
+  const tempoTotal = Math.floor((Date.now()-currentSim.startTime)/1000);
+  lastResult = {revisao, acertos, erros, pct, tempoTotal, cargo:currentSim.cargoNome, modo:currentSim.modo, data:new Date().toISOString()};
+  // salva histórico
+  try {
+    const saved=await api('results','POST',{modo:currentSim.modo,tempoTotal,answers:currentSim.questoes.map((q,i)=>({id:q.id,resposta:currentSim.respostas[i]||null}))});
+    lastResult=saved.result;historyCache.unshift(saved.result);
+  } catch(e){currentSim.saving=false;toast('Resultado não salvo: '+e.message+'. Tente finalizar novamente.');return;}
+  clearInterval(currentSim.timerInt);
+  // mostra resultado
+  document.getElementById('questoesActive').classList.add('hidden');
+  document.getElementById('resultadoBox').classList.remove('hidden');
+  document.getElementById('resEmoji').textContent = pct>=80?'🏆':pct>=60?'🎉':pct>=40?'💪':'📚';
+  document.getElementById('resTitle').textContent = pct>=60?'Parabéns! Bom desempenho!':'Continue treinando!';
+  document.getElementById('resSub').textContent = `${currentSim.cargoNome} • ${currentSim.modo==='treino'?'Modo Treino':'Modo Simulado'} • ${total} questões`;
+  document.getElementById('resAcertos').textContent = acertos;
+  document.getElementById('resErros').textContent = erros;
+  document.getElementById('resPct').textContent = pct+'%';
+  document.getElementById('resTempo').textContent = fmtTime(tempoTotal);
+  document.getElementById('resPorMateria').innerHTML = Object.entries(porMateria).map(([m,v])=>{
+    const p = Math.round(v.acertos/v.total*100);
+    return `<div class="bar-row"><span>${esc(m)}</span><div class="bar"><div style="width:${p}%"></div></div><b>${v.acertos}/${v.total} (${p}%)</b></div>`;
+  }).join('');
+  document.getElementById('resRevisao').innerHTML = revisao.map((it,i)=>{
+    const letters=['A','B','C','D','E'];
+    return `<div style="border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:10px;background:${it.ok?'#f0fdf4':'#fff7ed'}">
+      <b>Questão ${i+1} ${it.ok?'✅':'❌'}</b> <span class="badge badge-gray">${esc(materiaNome(it.q.materiaId))}</span>
+      <p style="margin:8px 0;font-size:14px">${esc(it.q.enunciado)}</p>
+      <p style="font-size:13px">Sua resposta: <b>${it.r||'—'}</b> • Gabarito: <b>${it.q.gabarito}</b></p>
+      <p style="font-size:13px;color:#166534;margin-top:6px"><b>Explicação:</b> ${esc(it.q.explicacao||'—')}</p>${it.q.fonte?`<p><a href="${esc(it.q.fonte)}" target="_blank" rel="noopener noreferrer">Caderno oficial</a> · <a href="${esc(it.q.gabaritoFonte)}" target="_blank" rel="noopener noreferrer">Gabarito definitivo</a></p>`:''}
+    </div>`;
+  }).join('');
+  window.scrollTo({top:0,behavior:'smooth'});
+  renderHistorico();
+}
+function reviewWrong(){
+  if(!lastResult) return;
+  const wrong = lastResult.revisao.filter(x=>!x.ok).map(x=>x.q);
+  if(wrong.length===0){ toast('Você não errou nenhuma questão! 🎉'); return; }
+  startWithList(wrong, 'treino', 90);
+}
+function renderHistorico(){
+  const hist = loadHist();
+  const box = document.getElementById('historicoBox');
+  if(hist.length===0){ box.innerHTML='<p style="color:var(--muted)">Nenhum simulado realizado ainda. Faça seu primeiro!</p>'; return; }
+  box.innerHTML = hist.slice(0,8).map(h=>`<div style="display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);font-size:14px"><span><b>${esc(h.cargo)}</b> • ${h.modo==='treino'?'Treino':'Simulado'}<br><small style="color:var(--muted)">${new Date(h.data).toLocaleString('pt-BR')}</small></span><b style="color:${h.pct>=60?'#00b894':'#e17055'}">${h.pct}%</b></div>`).join('');
+}
+
+function renderDesempenho(){
+  const all=loadHist().filter(h=>h && Array.isArray(h.revisao));
+  const sel=document.getElementById('perfCargo'); const selected=sel.value;
+  const cargos=[...new Set(all.map(h=>h.cargo).filter(Boolean))].sort();
+  sel.innerHTML='<option value="">Todos os cargos</option>'+cargos.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('');
+  if(cargos.includes(selected)) sel.value=selected;
+  const modo=document.getElementById('perfModo').value;
+  const hist=all.filter(h=>(!sel.value||h.cargo===sel.value)&&(!modo||h.modo===modo));
+  const el=document.getElementById('perfConteudo');
+  if(!hist.length){el.innerHTML='<div class="card"><h3>Ainda não há resultados para este filtro</h3><p>Conclua um treino ou simulado para acompanhar sua evolução.</p><button class="btn btn-primary" onclick="showSection(\'simulados\')">Montar simulado</button></div>';return;}
+  let total=0,acertos=0,nao=0; const mat={};
+  hist.forEach(h=>h.revisao.forEach(it=>{if(!it.q)return;total++;if(it.ok)acertos++;if(!it.r)nao++;const nome=it.q.materiaNomeSalva||materiaNome(it.q.materiaId); if(!mat[nome])mat[nome]={total:0,acertos:0};mat[nome].total++;if(it.ok)mat[nome].acertos++;}));
+  const pct=total?Math.round(acertos*100/total):0;
+  const bars=Object.entries(mat).sort((a,b)=>a[1].acertos/a[1].total-b[1].acertos/b[1].total).map(([nome,v])=>{const p=Math.round(v.acertos*100/v.total);return `<div class="bar-row"><span>${esc(nome)}</span><div class="bar"><div style="width:${p}%"></div></div><b>${v.acertos}/${v.total} (${p}%)</b></div>`;}).join('');
+  const linhas=hist.slice(0,10).reverse().map(h=>{const p=Math.max(0,Math.min(100,Number(h.pct)||0));return `<div class="bar-row"><span>${esc(new Date(h.data).toLocaleDateString('pt-BR'))} • ${h.modo==='treino'?'Treino':'Simulado'}</span><div class="bar"><div style="width:${p}%"></div></div><b>${p}%</b></div>`;}).join('');
+  el.innerHTML=`<div class="grid grid-4" style="margin-bottom:18px"><div class="card"><b>${hist.length}</b><p>Simulados concluídos</p></div><div class="card"><b>${total}</b><p>Questões apresentadas</p></div><div class="card"><b>${acertos}</b><p>Acertos</p></div><div class="card"><b>${pct}%</b><p>Aproveitamento geral</p></div></div><div class="grid grid-2"><div class="card"><h3>Desempenho por matéria</h3><p>Ordenado das matérias com menor aproveitamento para as maiores.</p>${bars||'<p>Sem dados por matéria.</p>'}</div><div class="card"><h3>Evolução recente</h3><p>Até os 10 resultados mais recentes, do mais antigo ao mais novo.</p>${linhas}</div></div><div class="card" style="margin-top:18px"><h3>Resumo</h3><p>${total-acertos-nao} resposta(s) incorreta(s) e ${nao} não respondida(s). Questões não respondidas contam como não acertadas no percentual.</p><button class="btn btn-outline btn-sm" onclick="showSection('simulados')">Ver histórico e treinar</button></div>`;
+}
+
+/* ADMIN */
+function openAccount(){
+ if(currentUser){if(confirm('Sair da conta '+currentUser.email+'?'))logoutAccount();return;}
+ showGuest();
+}
+function openAdminLogin(){if(isAdmin){showSection('admin');return;} if(currentUser){toast('Esta conta não é administradora. Saia e entre com a conta de admin.');return;} openAccount();}
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+function updateAccountButton(){document.getElementById('accountButton').textContent=currentUser?'👤 Minha conta / sair':'👤 Entrar / cadastrar';}
+let accountBusy=false;
+async function submitAccount(event,register=false){
+ event.preventDefault();if(accountBusy)return;const email=document.getElementById('accountEmail').value.trim();const password=document.getElementById('accountPassword').value;const err=document.getElementById('accountError');err.textContent='';
+ if(!email||password.length<10){err.textContent='Informe um e-mail válido e senha com pelo menos 10 caracteres.';return;}
+ accountBusy=true;document.querySelectorAll('#accountForm button').forEach(b=>b.disabled=true);
+ try{const data=await api(register?'register':'login','POST',{email,password});document.getElementById('accountPassword').value='';await activateUser(data.user);toast(register?'Conta criada!':'Login realizado!');}
+ catch(e){showGuest(e.message);}
+ finally{accountBusy=false;document.querySelectorAll('#accountForm button').forEach(b=>b.disabled=false);}
+}
+async function logoutAccount(){
+ try{await api('logout','POST',{});showGuest('Você saiu da conta.');}catch(e){toast('Não foi possível sair: '+e.message);}
+}
+function adminLogout(){logoutAccount();}
+function adminTab(tab){
+  ['dash','questoes','cargos','materias','backup'].forEach(t=>document.getElementById('admin-'+t).classList.toggle('hidden', t!==tab));
+  document.querySelectorAll('.admin-side button[data-tab]').forEach(b=>b.classList.toggle('active', b.dataset.tab===tab));
+  renderAdminAll();
+}
+function renderAdminAll(){
+  if(!isAdmin) return;
+  document.getElementById('admStatQ').textContent = DB.questoes.length;
+  document.getElementById('admStatC').textContent = DB.cargos.length;
+  document.getElementById('admStatM').textContent = DB.materias.length;
+  document.getElementById('admStatS').textContent = loadHist().length;
+  renderAdminQuestoes(); renderAdminCargos(); renderAdminMaterias();
+}
+function renderAdminQuestoes(){
+  const cargoId = document.getElementById('admFilterCargo').value;
+  const materiaId = document.getElementById('admFilterMateria').value;
+  const q = (document.getElementById('admSearch').value||'').toLowerCase();
+  const list = DB.questoes.filter(x=>(!cargoId||x.cargoId===cargoId)&&(!materiaId||x.materiaId===materiaId)&&(!q||x.enunciado.toLowerCase().includes(q)));
+  document.getElementById('admQuestoesBody').innerHTML = list.map((x,i)=>`<tr>
+    <td>${i+1}</td>
+    <td style="max-width:380px"><b>${esc(x.enunciado.slice(0,140))}${x.enunciado.length>140?'...':''}</b><br><small style="color:var(--muted)">${esc(x.banca||'')} ${esc(x.ano||'')}</small></td>
+    <td><span class="badge badge-blue">${esc(cargoNome(x.cargoId))}</span><br><span class="badge badge-green" style="margin-top:4px">${esc(materiaNome(x.materiaId))}</span></td>
+    <td><b>${esc(x.gabarito)}</b></td>
+    <td style="white-space:nowrap"><button class="btn btn-outline btn-sm" onclick="editQuestao('${x.id}')">✏️</button> <button class="btn btn-danger btn-sm" onclick="deleteQuestao('${x.id}')">🗑️</button></td>
+  </tr>`).join('') || '<tr><td colspan="5" class="empty">Nenhuma questão encontrada.</td></tr>';
+}
+function openQuestaoModal(){
+  document.getElementById('questaoModalTitle').textContent='Nova questão';
+  ['qId','qEnunciadoAdmin','qBanca','qAno','altA','altB','altC','altD','altE','qExplicacao'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('qGabarito').value='A';
+  refreshSelects();
+  document.getElementById('questaoModal').classList.add('open');
+}
+function editQuestao(id){
+  const x = DB.questoes.find(q=>q.id===id); if(!x) return;
+  document.getElementById('questaoModalTitle').textContent='Editar questão';
+  document.getElementById('qId').value=x.id;
+  document.getElementById('qCargo').value=x.cargoId; updateQFormMateria();
+  document.getElementById('qMateria').value=x.materiaId;
+  document.getElementById('qBanca').value=x.banca||''; document.getElementById('qAno').value=x.ano||'';
+  document.getElementById('qEnunciadoAdmin').value=x.enunciado;
+  ['A','B','C','D','E'].forEach((L,i)=>{ document.getElementById('alt'+L).value = x.alternativas[i]||''; });
+  document.getElementById('qGabarito').value=x.gabarito;
+  document.getElementById('qExplicacao').value=x.explicacao||'';
+  document.getElementById('questaoModal').classList.add('open');
+}
+async function saveQuestao(){
+  const cargoId=document.getElementById('qCargo').value, materiaId=document.getElementById('qMateria').value;
+  const enunciado=document.getElementById('qEnunciadoAdmin').value.trim();
+  const alts=['A','B','C','D','E'].map(L=>document.getElementById('alt'+L).value.trim()).filter(Boolean);
+  const gabarito=document.getElementById('qGabarito').value;
+  const explicacao=document.getElementById('qExplicacao').value.trim();
+  if(!cargoId||!materiaId||!enunciado||alts.length<2||!explicacao){ toast('Preencha cargo, matéria, enunciado, ao menos 2 alternativas e explicação.'); return; }
+  const id=document.getElementById('qId').value;
+  const obj={id:id||uid(), cargoId, materiaId, enunciado, alternativas:alts, gabarito, explicacao, banca:document.getElementById('qBanca').value.trim(), ano:document.getElementById('qAno').value.trim()};
+  if(id){ const i=DB.questoes.findIndex(q=>q.id===id); DB.questoes[i]=obj; } else DB.questoes.unshift(obj);
+  if(!await saveData(DB)) return; closeModal('questaoModal'); refreshSelects(); renderAdminAll(); renderHome(); toast('Questão salva com sucesso!');
+}
+async function deleteQuestao(id){ if(!confirm('Excluir esta questão?')) return; DB.questoes=DB.questoes.filter(q=>q.id!==id); if(!await saveData(DB)) return; renderAdminAll(); renderHome(); toast('Questão excluída.'); }
+function renderAdminCargos(){
+  document.getElementById('admCargosGrid').innerHTML = DB.cargos.map(c=>`<div class="card"><h3>${esc(c.nome)}</h3><p>${esc(c.descricao||'')}</p><div class="meta"><span>${countQ(c.id)} questões</span><span>${DB.materias.filter(m=>m.cargoId===c.id).length} matérias</span></div><div style="display:flex;gap:8px;margin-top:12px"><button class="btn btn-outline btn-sm" onclick="editCargo('${c.id}')">✏️ Editar</button><button class="btn btn-danger btn-sm" onclick="deleteCargo('${c.id}')">🗑️</button></div></div>`).join('')||'<div class="card empty">Nenhum cargo.</div>';
+}
+function openCargoModal(){ document.getElementById('cargoModalTitle').textContent='Novo cargo'; document.getElementById('cargoId').value=''; document.getElementById('cargoNome').value=''; document.getElementById('cargoDesc').value=''; document.getElementById('cargoModal').classList.add('open'); }
+function editCargo(id){ const c=DB.cargos.find(x=>x.id===id); if(!c)return; document.getElementById('cargoModalTitle').textContent='Editar cargo'; document.getElementById('cargoId').value=c.id; document.getElementById('cargoNome').value=c.nome; document.getElementById('cargoDesc').value=c.descricao||''; document.getElementById('cargoModal').classList.add('open'); }
+async function saveCargo(){ const nome=document.getElementById('cargoNome').value.trim(); if(!nome){toast('Informe o nome do cargo.');return;} const id=document.getElementById('cargoId').value; const obj={id:id||uid(), nome, descricao:document.getElementById('cargoDesc').value.trim()}; if(id){const i=DB.cargos.findIndex(x=>x.id===id);DB.cargos[i]=obj;}else DB.cargos.push(obj); if(!await saveData(DB)) return; closeModal('cargoModal'); refreshSelects(); renderAdminAll(); renderHome(); toast('Cargo salvo!'); }
+async function deleteCargo(id){ if(!confirm('Excluir cargo? Questões e matérias dele também serão removidas.'))return; DB.cargos=DB.cargos.filter(x=>x.id!==id); DB.materias=DB.materias.filter(x=>x.cargoId!==id); DB.questoes=DB.questoes.filter(x=>x.cargoId!==id); if(!await saveData(DB)) return; refreshSelects(); renderAdminAll(); renderHome(); toast('Cargo excluído.'); }
+function renderAdminMaterias(){
+  document.getElementById('admMateriasGrid').innerHTML = DB.materias.map(m=>`<div class="card"><span class="badge badge-blue">${esc(cargoNome(m.cargoId))}</span><h3 style="margin-top:8px">${esc(m.nome)}</h3><div class="meta"><span>${countQ(m.cargoId,m.id)} questões</span></div><div style="display:flex;gap:8px;margin-top:12px"><button class="btn btn-outline btn-sm" onclick="editMateria('${m.id}')">✏️ Editar</button><button class="btn btn-danger btn-sm" onclick="deleteMateria('${m.id}')">🗑️</button></div></div>`).join('')||'<div class="card empty">Nenhuma matéria.</div>';
+}
+function openMateriaModal(){ document.getElementById('materiaModalTitle').textContent='Nova matéria'; document.getElementById('materiaId').value=''; document.getElementById('materiaNome').value=''; refreshSelects(); document.getElementById('materiaModal').classList.add('open'); }
+function editMateria(id){ const m=DB.materias.find(x=>x.id===id); if(!m)return; document.getElementById('materiaModalTitle').textContent='Editar matéria'; document.getElementById('materiaId').value=m.id; document.getElementById('materiaCargo').value=m.cargoId; document.getElementById('materiaNome').value=m.nome; document.getElementById('materiaModal').classList.add('open'); }
+async function saveMateria(){ const nome=document.getElementById('materiaNome').value.trim(); const cargoId=document.getElementById('materiaCargo').value; if(!nome||!cargoId){toast('Informe cargo e nome da matéria.');return;} const id=document.getElementById('materiaId').value; const obj={id:id||uid(), nome, cargoId}; if(id){const i=DB.materias.findIndex(x=>x.id===id);DB.materias[i]=obj;}else DB.materias.push(obj); if(!await saveData(DB)) return; closeModal('materiaModal'); refreshSelects(); renderAdminAll(); renderHome(); toast('Matéria salva!'); }
+async function deleteMateria(id){ if(!confirm('Excluir matéria? As questões dela também serão removidas.'))return; DB.materias=DB.materias.filter(x=>x.id!==id); DB.questoes=DB.questoes.filter(x=>x.materiaId!==id); if(!await saveData(DB)) return; refreshSelects(); renderAdminAll(); renderHome(); toast('Matéria excluída.'); }
+function exportData(){
+  const blob=new Blob([JSON.stringify(DB,null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='simulaconcurso-backup.json'; a.click(); toast('Backup exportado!');
+}
+function importData(e){
+  const f=e.target.files[0]; if(!f)return;
+  const r=new FileReader(); r.onload=async()=>{ try{ const d=JSON.parse(r.result); if(!d.cargos||!d.materias||!d.questoes) throw new Error('formato inválido'); DB=d; if(!await saveData(DB)) return; refreshSelects(); renderAdminAll(); renderHome(); toast('Backup importado com sucesso!'); }catch(err){ toast('Arquivo inválido. Verifique o formato JSON.'); } }; r.readAsText(f);
+}
+async function resetData(){if(!confirm('Restaurar dados de exemplo? Suas questões atuais serão substituídas.'))return;try{const r=await api('catalog/reset','POST',{version:catalogVersion});DB=r.catalog;catalogVersion=r.version;refreshSelects();renderAdminAll();renderHome();toast('Dados de exemplo restaurados.');}catch(e){toast('Não foi possível restaurar: '+e.message);}}
+
+/* Fecha modal clicando fora */
+document.querySelectorAll('.modal-back').forEach(m=>m.addEventListener('click',e=>{ if(e.target===m) m.classList.remove('open'); }));
+
+/* Init */
+boot();
+</script>
+</body>
+</html>

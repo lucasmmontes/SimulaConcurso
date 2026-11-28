@@ -1,0 +1,1185 @@
+{
+  "cargos": [
+    {
+      "id": "cargo_analista",
+      "nome": "Analista Administrativo",
+      "descricao": "Cargo de nível superior para área administrativa, gestão e apoio."
+    },
+    {
+      "id": "cargo_tecnico",
+      "nome": "Técnico de Enfermagem",
+      "descricao": "Cargo de nível médio na área da saúde e enfermagem."
+    },
+    {
+      "id": "cargo_professor",
+      "nome": "Professor de Ensino Fundamental",
+      "descricao": "Cargo de magistério para educação básica."
+    },
+    {
+      "id": "cargo_pmerj_soldado_2024",
+      "nome": "PMERJ — Soldado",
+      "descricao": "FGV • Soldado Policial Militar Classe C • prova tipo 1, 2024. Questões e alternativas no caderno oficial."
+    }
+  ],
+  "materias": [
+    {
+      "id": "mat_port_analista",
+      "nome": "Língua Portuguesa",
+      "cargoId": "cargo_analista"
+    },
+    {
+      "id": "mat_mat_analista",
+      "nome": "Matemática e Raciocínio Lógico",
+      "cargoId": "cargo_analista"
+    },
+    {
+      "id": "mat_diradm_analista",
+      "nome": "Direito Administrativo",
+      "cargoId": "cargo_analista"
+    },
+    {
+      "id": "mat_port_tecnico",
+      "nome": "Língua Portuguesa",
+      "cargoId": "cargo_tecnico"
+    },
+    {
+      "id": "mat_enf_tecnico",
+      "nome": "Enfermagem e Primeiros Socorros",
+      "cargoId": "cargo_tecnico"
+    },
+    {
+      "id": "mat_port_prof",
+      "nome": "Língua Portuguesa",
+      "cargoId": "cargo_professor"
+    },
+    {
+      "id": "mat_ped_prof",
+      "nome": "Pedagogia e Legislação Educacional",
+      "cargoId": "cargo_professor"
+    },
+    {
+      "id": "mat_pmerj_2024_0",
+      "nome": "Língua Portuguesa",
+      "cargoId": "cargo_pmerj_soldado_2024"
+    },
+    {
+      "id": "mat_pmerj_2024_1",
+      "nome": "Matemática Básica",
+      "cargoId": "cargo_pmerj_soldado_2024"
+    },
+    {
+      "id": "mat_pmerj_2024_2",
+      "nome": "Noções de Direitos Humanos",
+      "cargoId": "cargo_pmerj_soldado_2024"
+    },
+    {
+      "id": "mat_pmerj_2024_3",
+      "nome": "Direito Administrativo e Legislação Aplicada à PMERJ",
+      "cargoId": "cargo_pmerj_soldado_2024"
+    },
+    {
+      "id": "mat_pmerj_2024_4",
+      "nome": "Direito Penal e Processual Penal",
+      "cargoId": "cargo_pmerj_soldado_2024"
+    }
+  ],
+  "questoes": [
+    {
+      "id": "id_gw94j2imx0ppnye",
+      "cargoId": "cargo_analista",
+      "materiaId": "mat_port_analista",
+      "banca": "FGV",
+      "ano": "2024",
+      "enunciado": "Assinale a alternativa em que a concordância verbal está de acordo com a norma culta.",
+      "alternativas": [
+        "Os Estados Unidos é um país de grande potência.",
+        "Fazem dois anos que ele chegou.",
+        "Houve muitos problemas na reunião.",
+        "Deve haver pessoas interessadas no curso.",
+        "Existe muitos livros interessantes na biblioteca."
+      ],
+      "gabarito": "C",
+      "explicacao": "A alternativa C está correta: o verbo “haver” no sentido de “existir” é impessoal e fica na 3ª pessoa do singular (“houve”). Nas demais há erro: “são”, “faz”, “deve haver” (deveria ser “devem haver”) e “existem”."
+    },
+    {
+      "id": "id_fkly5a6mx0ppnye",
+      "cargoId": "cargo_analista",
+      "materiaId": "mat_port_analista",
+      "banca": "Cebraspe",
+      "ano": "2023",
+      "enunciado": "Em “O servidor deverá apresentar os documentos até sexta-feira”, a palavra destacada exerce a função de:",
+      "alternativas": [
+        "Substantivo.",
+        "Verbo auxiliar.",
+        "Advérbio de tempo.",
+        "Pronome pessoal.",
+        "Preposição."
+      ],
+      "gabarito": "B",
+      "explicacao": "“Deverá” é forma do verbo “dever”, usado como auxiliar na locução verbal “deverá apresentar”. Logo, exerce função de verbo auxiliar."
+    },
+    {
+      "id": "id_mlumdcsmx0ppnye",
+      "cargoId": "cargo_analista",
+      "materiaId": "mat_mat_analista",
+      "banca": "FCC",
+      "ano": "2024",
+      "enunciado": "Um servidor arquiva 120 processos em 3 horas. Mantendo o mesmo ritmo, quantos processos ele arquivará em 7 horas?",
+      "alternativas": [
+        "240",
+        "280",
+        "300",
+        "360",
+        "420"
+      ],
+      "gabarito": "B",
+      "explicacao": "Regra de três: 120 processos / 3h = 40 por hora. Em 7h: 40 × 7 = 280 processos."
+    },
+    {
+      "id": "id_o0psuy3mx0ppnye",
+      "cargoId": "cargo_analista",
+      "materiaId": "mat_diradm_analista",
+      "banca": "FGV",
+      "ano": "2023",
+      "enunciado": "Segundo a Lei nº 8.112/1990, o servidor público que faltar ao serviço sem justificativa por mais de 30 dias consecutivos pode sofrer:",
+      "alternativas": [
+        "Apenas advertência verbal.",
+        "Suspensão por até 90 dias.",
+        "Demissão do cargo.",
+        "Multa administrativa.",
+        "Nenhuma penalidade."
+      ],
+      "gabarito": "C",
+      "explicacao": "A Lei 8.112/1990 prevê demissão para abandono de cargo, caracterizado por faltas injustificadas por mais de 30 dias consecutivos."
+    },
+    {
+      "id": "id_jn8iw0rmx0ppnye",
+      "cargoId": "cargo_tecnico",
+      "materiaId": "mat_enf_tecnico",
+      "banca": "IBFC",
+      "ano": "2024",
+      "enunciado": "Na verificação de sinais vitais, a frequência cardíaca normal de um adulto em repouso é de aproximadamente:",
+      "alternativas": [
+        "20 a 40 batimentos por minuto.",
+        "60 a 100 batimentos por minuto.",
+        "120 a 160 batimentos por minuto.",
+        "180 a 200 batimentos por minuto.",
+        "40 a 50 batimentos por minuto."
+      ],
+      "gabarito": "B",
+      "explicacao": "A frequência cardíaca normal do adulto em repouso varia entre 60 e 100 bpm. Valores abaixo (bradicardia) ou acima (taquicardia) merecem atenção."
+    },
+    {
+      "id": "id_2aqgdh3mx0ppnye",
+      "cargoId": "cargo_tecnico",
+      "materiaId": "mat_port_tecnico",
+      "banca": "VUNESP",
+      "ano": "2023",
+      "enunciado": "Assinale a frase em que o uso da crase está correto.",
+      "alternativas": [
+        "Vou à pé para o trabalho.",
+        "Ele chegou à uma hora da tarde.",
+        "Entreguei o relatório à chefia.",
+        "Refiro-me à você.",
+        "Vou à Brasília amanhã."
+      ],
+      "gabarito": "C",
+      "explicacao": "“Entreguei o relatório à chefia” está correto porque há preposição “a” + artigo definido feminino “a”. Nas demais, a crase é indevida (antes de verbo, pronome ou nome masculino)."
+    },
+    {
+      "id": "id_rwcpkbimx0ppnye",
+      "cargoId": "cargo_professor",
+      "materiaId": "mat_ped_prof",
+      "banca": "FCC",
+      "ano": "2024",
+      "enunciado": "Segundo a LDB (Lei nº 9.394/1996), a educação básica é obrigatória e gratuita dos:",
+      "alternativas": [
+        "4 aos 14 anos.",
+        "4 aos 17 anos.",
+        "6 aos 14 anos.",
+        "5 aos 15 anos.",
+        "0 aos 17 anos."
+      ],
+      "gabarito": "B",
+      "explicacao": "A Emenda Constitucional nº 59/2009 tornou a educação básica obrigatória dos 4 aos 17 anos, abrangendo educação infantil, ensino fundamental e ensino médio."
+    },
+    {
+      "id": "id_xghv3cnmx0ppnye",
+      "cargoId": "cargo_professor",
+      "materiaId": "mat_port_prof",
+      "banca": "Cebraspe",
+      "ano": "2023",
+      "enunciado": "Na frase “A escola é um espaço de aprendizagem”, o predicado é:",
+      "alternativas": [
+        "A escola",
+        "é um espaço",
+        "é",
+        "aprendizagem",
+        "espaço de aprendizagem"
+      ],
+      "gabarito": "B",
+      "explicacao": "O predicado é “é um espaço”, formado pelo verbo de ligação “é” + predicativo “um espaço”."
+    },
+    {
+      "id": "pmerj_fgv_2024_tipo1_1",
+      "cargoId": "cargo_pmerj_soldado_2024",
+      "materiaId": "mat_pmerj_2024_0",
+      "banca": "FGV",
+      "ano": "2024",
+      "enunciado": "Questão 1 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "alternativas": [
+        "Alternativa A no caderno",
+        "Alternativa B no caderno",
+        "Alternativa C no caderno",
+        "Alternativa D no caderno",
+        "Alternativa E no caderno"
+      ],
+      "gabarito": "A",
+      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
+      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
+      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
+      "numero": 1
+    },
+    {
+      "id": "pmerj_fgv_2024_tipo1_2",
+      "cargoId": "cargo_pmerj_soldado_2024",
+      "materiaId": "mat_pmerj_2024_0",
+      "banca": "FGV",
+      "ano": "2024",
+      "enunciado": "Questão 2 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "alternativas": [
+        "Alternativa A no caderno",
+        "Alternativa B no caderno",
+        "Alternativa C no caderno",
+        "Alternativa D no caderno",
+        "Alternativa E no caderno"
+      ],
+      "gabarito": "D",
+      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
+      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
+      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
+      "numero": 2
+    },
+    {
+      "id": "pmerj_fgv_2024_tipo1_3",
+      "cargoId": "cargo_pmerj_soldado_2024",
+      "materiaId": "mat_pmerj_2024_0",
+      "banca": "FGV",
+      "ano": "2024",
+      "enunciado": "Questão 3 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "alternativas": [
+        "Alternativa A no caderno",
+        "Alternativa B no caderno",
+        "Alternativa C no caderno",
+        "Alternativa D no caderno",
+        "Alternativa E no caderno"
+      ],
+      "gabarito": "D",
+      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
+      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
+      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
+      "numero": 3
+    },
+    {
+      "id": "pmerj_fgv_2024_tipo1_4",
+      "cargoId": "cargo_pmerj_soldado_2024",
+      "materiaId": "mat_pmerj_2024_0",
+      "banca": "FGV",
+      "ano": "2024",
+      "enunciado": "Questão 4 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "alternativas": [
+        "Alternativa A no caderno",
+        "Alternativa B no caderno",
+        "Alternativa C no caderno",
+        "Alternativa D no caderno",
+        "Alternativa E no caderno"
+      ],
+      "gabarito": "C",
+      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
+      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
+      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
+      "numero": 4
+    },
+    {
+      "id": "pmerj_fgv_2024_tipo1_5",
+      "cargoId": "cargo_pmerj_soldado_2024",
+      "materiaId": "mat_pmerj_2024_0",
+      "banca": "FGV",
+      "ano": "2024",
+      "enunciado": "Questão 5 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "alternativas": [
+        "Alternativa A no caderno",
+        "Alternativa B no caderno",
+        "Alternativa C no caderno",
+        "Alternativa D no caderno",
+        "Alternativa E no caderno"
+      ],
+      "gabarito": "E",
+      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
+      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
+      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
+      "numero": 5
+    },
+    {
+      "id": "pmerj_fgv_2024_tipo1_6",
+      "cargoId": "cargo_pmerj_soldado_2024",
+      "materiaId": "mat_pmerj_2024_0",
+      "banca": "FGV",
+      "ano": "2024",
+      "enunciado": "Questão 6 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "alternativas": [
+        "Alternativa A no caderno",
+        "Alternativa B no caderno",
+        "Alternativa C no caderno",
+        "Alternativa D no caderno",
+        "Alternativa E no caderno"
+      ],
+      "gabarito": "C",
+      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
+      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
+      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
+      "numero": 6
+    },
+    {
+      "id": "pmerj_fgv_2024_tipo1_7",
+      "cargoId": "cargo_pmerj_soldado_2024",
+      "materiaId": "mat_pmerj_2024_0",
+      "banca": "FGV",
+      "ano": "2024",
+      "enunciado": "Questão 7 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "alternativas": [
+        "Alternativa A no caderno",
+        "Alternativa B no caderno",
+        "Alternativa C no caderno",
+        "Alternativa D no caderno",
+        "Alternativa E no caderno"
+      ],
+      "gabarito": "D",
+      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
+      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
+      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
+      "numero": 7
+    },
+    {
+      "id": "pmerj_fgv_2024_tipo1_8",
+      "cargoId": "cargo_pmerj_soldado_2024",
+      "materiaId": "mat_pmerj_2024_0",
+      "banca": "FGV",
+      "ano": "2024",
+      "enunciado": "Questão 8 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "alternativas": [
+        "Alternativa A no caderno",
+        "Alternativa B no caderno",
+        "Alternativa C no caderno",
+        "Alternativa D no caderno",
+        "Alternativa E no caderno"
+      ],
+      "gabarito": "A",
+      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
+      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
+      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
+      "numero": 8
+    },
+    {
+      "id": "pmerj_fgv_2024_tipo1_9",
+      "cargoId": "cargo_pmerj_soldado_2024",
+      "materiaId": "mat_pmerj_2024_0",
+      "banca": "FGV",
+      "ano": "2024",
+      "enunciado": "Questão 9 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "alternativas": [
+        "Alternativa A no caderno",
+        "Alternativa B no caderno",
+        "Alternativa C no caderno",
+        "Alternativa D no caderno",
+        "Alternativa E no caderno"
+      ],
+      "gabarito": "A",
+      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
+      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
+      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
+      "numero": 9
+    },
+    {
+      "id": "pmerj_fgv_2024_tipo1_10",
+      "cargoId": "cargo_pmerj_soldado_2024",
+      "materiaId": "mat_pmerj_2024_0",
+      "banca": "FGV",
+      "ano": "2024",
+      "enunciado": "Questão 10 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "alternativas": [
+        "Alternativa A no caderno",
+        "Alternativa B no caderno",
+        "Alternativa C no caderno",
+        "Alternativa D no caderno",
+        "Alternativa E no caderno"
+      ],
+      "gabarito": "E",
+      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
+      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
+      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
+      "numero": 10
+    },
+    {
+      "id": "pmerj_fgv_2024_tipo1_11",
+      "cargoId": "cargo_pmerj_soldado_2024",
+      "materiaId": "mat_pmerj_2024_1",
+      "banca": "FGV",
+      "ano": "2024",
+      "enunciado": "Questão 11 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "alternativas": [
+        "Alternativa A no caderno",
+        "Alternativa B no caderno",
+        "Alternativa C no caderno",
+        "Alternativa D no caderno",
+        "Alternativa E no caderno"
+      ],
+      "gabarito": "C",
+      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
+      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
+      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
+      "numero": 11
+    },
+    {
+      "id": "pmerj_fgv_2024_tipo1_12",
+      "cargoId": "cargo_pmerj_soldado_2024",
+      "materiaId": "mat_pmerj_2024_1",
+      "banca": "FGV",
+      "ano": "2024",
+      "enunciado": "Questão 12 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "alternativas": [
+        "Alternativa A no caderno",
+        "Alternativa B no caderno",
+        "Alternativa C no caderno",
+        "Alternativa D no caderno",
+        "Alternativa E no caderno"
+      ],
+      "gabarito": "D",
+      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
+      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
+      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
+      "numero": 12
+    },
+    {
+      "id": "pmerj_fgv_2024_tipo1_13",
+      "cargoId": "cargo_pmerj_soldado_2024",
+      "materiaId": "mat_pmerj_2024_1",
+      "banca": "FGV",
+      "ano": "2024",
+      "enunciado": "Questão 13 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "alternativas": [
+        "Alternativa A no caderno",
+        "Alternativa B no caderno",
+        "Alternativa C no caderno",
+        "Alternativa D no caderno",
+        "Alternativa E no caderno"
+      ],
+      "gabarito": "E",
+      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
+      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
+      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
+      "numero": 13
+    },
+    {
+      "id": "pmerj_fgv_2024_tipo1_14",
+      "cargoId": "cargo_pmerj_soldado_2024",
+      "materiaId": "mat_pmerj_2024_1",
+      "banca": "FGV",
+      "ano": "2024",
+      "enunciado": "Questão 14 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "alternativas": [
+        "Alternativa A no caderno",
+        "Alternativa B no caderno",
+        "Alternativa C no caderno",
+        "Alternativa D no caderno",
+        "Alternativa E no caderno"
+      ],
+      "gabarito": "D",
+      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
+      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
+      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
+      "numero": 14
+    },
+    {
+      "id": "pmerj_fgv_2024_tipo1_15",
+      "cargoId": "cargo_pmerj_soldado_2024",
+      "materiaId": "mat_pmerj_2024_1",
+      "banca": "FGV",
+      "ano": "2024",
+      "enunciado": "Questão 15 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "alternativas": [
+        "Alternativa A no caderno",
+        "Alternativa B no caderno",
+        "Alternativa C no caderno",
+        "Alternativa D no caderno",
+        "Alternativa E no caderno"
+      ],
+      "gabarito": "B",
+      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
+      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
+      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
+      "numero": 15
+    },
+    {
+      "id": "pmerj_fgv_2024_tipo1_16",
+      "cargoId": "cargo_pmerj_soldado_2024",
+      "materiaId": "mat_pmerj_2024_1",
+      "banca": "FGV",
+      "ano": "2024",
+      "enunciado": "Questão 16 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "alternativas": [
+        "Alternativa A no caderno",
+        "Alternativa B no caderno",
+        "Alternativa C no caderno",
+        "Alternativa D no caderno",
+        "Alternativa E no caderno"
+      ],
+      "gabarito": "B",
+      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
+      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
+      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
+      "numero": 16
+    },
+    {
+      "id": "pmerj_fgv_2024_tipo1_17",
+      "cargoId": "cargo_pmerj_soldado_2024",
+      "materiaId": "mat_pmerj_2024_1",
+      "banca": "FGV",
+      "ano": "2024",
+      "enunciado": "Questão 17 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "alternativas": [
+        "Alternativa A no caderno",
+        "Alternativa B no caderno",
+        "Alternativa C no caderno",
+        "Alternativa D no caderno",
+        "Alternativa E no caderno"
+      ],
+      "gabarito": "A",
+      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
+      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
+      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
+      "numero": 17
+    },
+    {
+      "id": "pmerj_fgv_2024_tipo1_18",
+      "cargoId": "cargo_pmerj_soldado_2024",
+      "materiaId": "mat_pmerj_2024_1",
+      "banca": "FGV",
+      "ano": "2024",
+      "enunciado": "Questão 18 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "alternativas": [
+        "Alternativa A no caderno",
+        "Alternativa B no caderno",
+        "Alternativa C no caderno",
+        "Alternativa D no caderno",
+        "Alternativa E no caderno"
+      ],
+      "gabarito": "C",
+      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
+      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
+      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
+      "numero": 18
+    },
+    {
+      "id": "pmerj_fgv_2024_tipo1_19",
+      "cargoId": "cargo_pmerj_soldado_2024",
+      "materiaId": "mat_pmerj_2024_1",
+      "banca": "FGV",
+      "ano": "2024",
+      "enunciado": "Questão 19 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "alternativas": [
+        "Alternativa A no caderno",
+        "Alternativa B no caderno",
+        "Alternativa C no caderno",
+        "Alternativa D no caderno",
+        "Alternativa E no caderno"
+      ],
+      "gabarito": "D",
+      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
+      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
+      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
+      "numero": 19
+    },
+    {
+      "id": "pmerj_fgv_2024_tipo1_20",
+      "cargoId": "cargo_pmerj_soldado_2024",
+      "materiaId": "mat_pmerj_2024_1",
+      "banca": "FGV",
+      "ano": "2024",
+      "enunciado": "Questão 20 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "alternativas": [
+        "Alternativa A no caderno",
+        "Alternativa B no caderno",
+        "Alternativa C no caderno",
+        "Alternativa D no caderno",
+        "Alternativa E no caderno"
+      ],
+      "gabarito": "E",
+      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
+      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
+      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
+      "numero": 20
+    },
+    {
+      "id": "pmerj_fgv_2024_tipo1_21",
+      "cargoId": "cargo_pmerj_soldado_2024",
+      "materiaId": "mat_pmerj_2024_2",
+      "banca": "FGV",
+      "ano": "2024",
+      "enunciado": "Questão 21 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "alternativas": [
+        "Alternativa A no caderno",
+        "Alternativa B no caderno",
+        "Alternativa C no caderno",
+        "Alternativa D no caderno",
+        "Alternativa E no caderno"
+      ],
+      "gabarito": "B",
+      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
+      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
+      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
+      "numero": 21
+    },
+    {
+      "id": "pmerj_fgv_2024_tipo1_22",
+      "cargoId": "cargo_pmerj_soldado_2024",
+      "materiaId": "mat_pmerj_2024_2",
+      "banca": "FGV",
+      "ano": "2024",
+      "enunciado": "Questão 22 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "alternativas": [
+        "Alternativa A no caderno",
+        "Alternativa B no caderno",
+        "Alternativa C no caderno",
+        "Alternativa D no caderno",
+        "Alternativa E no caderno"
+      ],
+      "gabarito": "C",
+      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
+      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
+      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
+      "numero": 22
+    },
+    {
+      "id": "pmerj_fgv_2024_tipo1_23",
+      "cargoId": "cargo_pmerj_soldado_2024",
+      "materiaId": "mat_pmerj_2024_2",
+      "banca": "FGV",
+      "ano": "2024",
+      "enunciado": "Questão 23 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "alternativas": [
+        "Alternativa A no caderno",
+        "Alternativa B no caderno",
+        "Alternativa C no caderno",
+        "Alternativa D no caderno",
+        "Alternativa E no caderno"
+      ],
+      "gabarito": "E",
+      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
+      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
+      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
+      "numero": 23
+    },
+    {
+      "id": "pmerj_fgv_2024_tipo1_24",
+      "cargoId": "cargo_pmerj_soldado_2024",
+      "materiaId": "mat_pmerj_2024_2",
+      "banca": "FGV",
+      "ano": "2024",
+      "enunciado": "Questão 24 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "alternativas": [
+        "Alternativa A no caderno",
+        "Alternativa B no caderno",
+        "Alternativa C no caderno",
+        "Alternativa D no caderno",
+        "Alternativa E no caderno"
+      ],
+      "gabarito": "B",
+      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
+      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
+      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
+      "numero": 24
+    },
+    {
+      "id": "pmerj_fgv_2024_tipo1_25",
+      "cargoId": "cargo_pmerj_soldado_2024",
+      "materiaId": "mat_pmerj_2024_2",
+      "banca": "FGV",
+      "ano": "2024",
+      "enunciado": "Questão 25 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "alternativas": [
+        "Alternativa A no caderno",
+        "Alternativa B no caderno",
+        "Alternativa C no caderno",
+        "Alternativa D no caderno",
+        "Alternativa E no caderno"
+      ],
+      "gabarito": "E",
+      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
+      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
+      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
+      "numero": 25
+    },
+    {
+      "id": "pmerj_fgv_2024_tipo1_26",
+      "cargoId": "cargo_pmerj_soldado_2024",
+      "materiaId": "mat_pmerj_2024_2",
+      "banca": "FGV",
+      "ano": "2024",
+      "enunciado": "Questão 26 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "alternativas": [
+        "Alternativa A no caderno",
+        "Alternativa B no caderno",
+        "Alternativa C no caderno",
+        "Alternativa D no caderno",
+        "Alternativa E no caderno"
+      ],
+      "gabarito": "A",
+      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
+      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
+      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
+      "numero": 26
+    },
+    {
+      "id": "pmerj_fgv_2024_tipo1_27",
+      "cargoId": "cargo_pmerj_soldado_2024",
+      "materiaId": "mat_pmerj_2024_2",
+      "banca": "FGV",
+      "ano": "2024",
+      "enunciado": "Questão 27 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "alternativas": [
+        "Alternativa A no caderno",
+        "Alternativa B no caderno",
+        "Alternativa C no caderno",
+        "Alternativa D no caderno",
+        "Alternativa E no caderno"
+      ],
+      "gabarito": "E",
+      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
+      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
+      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
+      "numero": 27
+    },
+    {
+      "id": "pmerj_fgv_2024_tipo1_28",
+      "cargoId": "cargo_pmerj_soldado_2024",
+      "materiaId": "mat_pmerj_2024_2",
+      "banca": "FGV",
+      "ano": "2024",
+      "enunciado": "Questão 28 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "alternativas": [
+        "Alternativa A no caderno",
+        "Alternativa B no caderno",
+        "Alternativa C no caderno",
+        "Alternativa D no caderno",
+        "Alternativa E no caderno"
+      ],
+      "gabarito": "A",
+      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
+      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
+      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
+      "numero": 28
+    },
+    {
+      "id": "pmerj_fgv_2024_tipo1_29",
+      "cargoId": "cargo_pmerj_soldado_2024",
+      "materiaId": "mat_pmerj_2024_2",
+      "banca": "FGV",
+      "ano": "2024",
+      "enunciado": "Questão 29 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "alternativas": [
+        "Alternativa A no caderno",
+        "Alternativa B no caderno",
+        "Alternativa C no caderno",
+        "Alternativa D no caderno",
+        "Alternativa E no caderno"
+      ],
+      "gabarito": "C",
+      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
+      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
+      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
+      "numero": 29
+    },
+    {
+      "id": "pmerj_fgv_2024_tipo1_30",
+      "cargoId": "cargo_pmerj_soldado_2024",
+      "materiaId": "mat_pmerj_2024_2",
+      "banca": "FGV",
+      "ano": "2024",
+      "enunciado": "Questão 30 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "alternativas": [
+        "Alternativa A no caderno",
+        "Alternativa B no caderno",
+        "Alternativa C no caderno",
+        "Alternativa D no caderno",
+        "Alternativa E no caderno"
+      ],
+      "gabarito": "A",
+      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
+      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
+      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
+      "numero": 30
+    },
+    {
+      "id": "pmerj_fgv_2024_tipo1_31",
+      "cargoId": "cargo_pmerj_soldado_2024",
+      "materiaId": "mat_pmerj_2024_3",
+      "banca": "FGV",
+      "ano": "2024",
+      "enunciado": "Questão 31 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "alternativas": [
+        "Alternativa A no caderno",
+        "Alternativa B no caderno",
+        "Alternativa C no caderno",
+        "Alternativa D no caderno",
+        "Alternativa E no caderno"
+      ],
+      "gabarito": "B",
+      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
+      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
+      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
+      "numero": 31
+    },
+    {
+      "id": "pmerj_fgv_2024_tipo1_32",
+      "cargoId": "cargo_pmerj_soldado_2024",
+      "materiaId": "mat_pmerj_2024_3",
+      "banca": "FGV",
+      "ano": "2024",
+      "enunciado": "Questão 32 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "alternativas": [
+        "Alternativa A no caderno",
+        "Alternativa B no caderno",
+        "Alternativa C no caderno",
+        "Alternativa D no caderno",
+        "Alternativa E no caderno"
+      ],
+      "gabarito": "C",
+      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
+      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
+      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
+      "numero": 32
+    },
+    {
+      "id": "pmerj_fgv_2024_tipo1_33",
+      "cargoId": "cargo_pmerj_soldado_2024",
+      "materiaId": "mat_pmerj_2024_3",
+      "banca": "FGV",
+      "ano": "2024",
+      "enunciado": "Questão 33 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "alternativas": [
+        "Alternativa A no caderno",
+        "Alternativa B no caderno",
+        "Alternativa C no caderno",
+        "Alternativa D no caderno",
+        "Alternativa E no caderno"
+      ],
+      "gabarito": "B",
+      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
+      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
+      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
+      "numero": 33
+    },
+    {
+      "id": "pmerj_fgv_2024_tipo1_34",
+      "cargoId": "cargo_pmerj_soldado_2024",
+      "materiaId": "mat_pmerj_2024_3",
+      "banca": "FGV",
+      "ano": "2024",
+      "enunciado": "Questão 34 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "alternativas": [
+        "Alternativa A no caderno",
+        "Alternativa B no caderno",
+        "Alternativa C no caderno",
+        "Alternativa D no caderno",
+        "Alternativa E no caderno"
+      ],
+      "gabarito": "B",
+      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
+      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
+      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
+      "numero": 34
+    },
+    {
+      "id": "pmerj_fgv_2024_tipo1_36",
+      "cargoId": "cargo_pmerj_soldado_2024",
+      "materiaId": "mat_pmerj_2024_3",
+      "banca": "FGV",
+      "ano": "2024",
+      "enunciado": "Questão 36 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "alternativas": [
+        "Alternativa A no caderno",
+        "Alternativa B no caderno",
+        "Alternativa C no caderno",
+        "Alternativa D no caderno",
+        "Alternativa E no caderno"
+      ],
+      "gabarito": "E",
+      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
+      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
+      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
+      "numero": 36
+    },
+    {
+      "id": "pmerj_fgv_2024_tipo1_37",
+      "cargoId": "cargo_pmerj_soldado_2024",
+      "materiaId": "mat_pmerj_2024_3",
+      "banca": "FGV",
+      "ano": "2024",
+      "enunciado": "Questão 37 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "alternativas": [
+        "Alternativa A no caderno",
+        "Alternativa B no caderno",
+        "Alternativa C no caderno",
+        "Alternativa D no caderno",
+        "Alternativa E no caderno"
+      ],
+      "gabarito": "D",
+      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
+      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
+      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
+      "numero": 37
+    },
+    {
+      "id": "pmerj_fgv_2024_tipo1_38",
+      "cargoId": "cargo_pmerj_soldado_2024",
+      "materiaId": "mat_pmerj_2024_3",
+      "banca": "FGV",
+      "ano": "2024",
+      "enunciado": "Questão 38 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "alternativas": [
+        "Alternativa A no caderno",
+        "Alternativa B no caderno",
+        "Alternativa C no caderno",
+        "Alternativa D no caderno",
+        "Alternativa E no caderno"
+      ],
+      "gabarito": "B",
+      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
+      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
+      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
+      "numero": 38
+    },
+    {
+      "id": "pmerj_fgv_2024_tipo1_39",
+      "cargoId": "cargo_pmerj_soldado_2024",
+      "materiaId": "mat_pmerj_2024_3",
+      "banca": "FGV",
+      "ano": "2024",
+      "enunciado": "Questão 39 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "alternativas": [
+        "Alternativa A no caderno",
+        "Alternativa B no caderno",
+        "Alternativa C no caderno",
+        "Alternativa D no caderno",
+        "Alternativa E no caderno"
+      ],
+      "gabarito": "C",
+      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
+      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
+      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
+      "numero": 39
+    },
+    {
+      "id": "pmerj_fgv_2024_tipo1_41",
+      "cargoId": "cargo_pmerj_soldado_2024",
+      "materiaId": "mat_pmerj_2024_4",
+      "banca": "FGV",
+      "ano": "2024",
+      "enunciado": "Questão 41 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "alternativas": [
+        "Alternativa A no caderno",
+        "Alternativa B no caderno",
+        "Alternativa C no caderno",
+        "Alternativa D no caderno",
+        "Alternativa E no caderno"
+      ],
+      "gabarito": "A",
+      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
+      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
+      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
+      "numero": 41
+    },
+    {
+      "id": "pmerj_fgv_2024_tipo1_42",
+      "cargoId": "cargo_pmerj_soldado_2024",
+      "materiaId": "mat_pmerj_2024_4",
+      "banca": "FGV",
+      "ano": "2024",
+      "enunciado": "Questão 42 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "alternativas": [
+        "Alternativa A no caderno",
+        "Alternativa B no caderno",
+        "Alternativa C no caderno",
+        "Alternativa D no caderno",
+        "Alternativa E no caderno"
+      ],
+      "gabarito": "E",
+      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
+      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
+      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
+      "numero": 42
+    },
+    {
+      "id": "pmerj_fgv_2024_tipo1_43",
+      "cargoId": "cargo_pmerj_soldado_2024",
+      "materiaId": "mat_pmerj_2024_4",
+      "banca": "FGV",
+      "ano": "2024",
+      "enunciado": "Questão 43 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "alternativas": [
+        "Alternativa A no caderno",
+        "Alternativa B no caderno",
+        "Alternativa C no caderno",
+        "Alternativa D no caderno",
+        "Alternativa E no caderno"
+      ],
+      "gabarito": "E",
+      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
+      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
+      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
+      "numero": 43
+    },
+    {
+      "id": "pmerj_fgv_2024_tipo1_44",
+      "cargoId": "cargo_pmerj_soldado_2024",
+      "materiaId": "mat_pmerj_2024_4",
+      "banca": "FGV",
+      "ano": "2024",
+      "enunciado": "Questão 44 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "alternativas": [
+        "Alternativa A no caderno",
+        "Alternativa B no caderno",
+        "Alternativa C no caderno",
+        "Alternativa D no caderno",
+        "Alternativa E no caderno"
+      ],
+      "gabarito": "E",
+      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
+      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
+      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
+      "numero": 44
+    },
+    {
+      "id": "pmerj_fgv_2024_tipo1_45",
+      "cargoId": "cargo_pmerj_soldado_2024",
+      "materiaId": "mat_pmerj_2024_4",
+      "banca": "FGV",
+      "ano": "2024",
+      "enunciado": "Questão 45 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "alternativas": [
+        "Alternativa A no caderno",
+        "Alternativa B no caderno",
+        "Alternativa C no caderno",
+        "Alternativa D no caderno",
+        "Alternativa E no caderno"
+      ],
+      "gabarito": "D",
+      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
+      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
+      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
+      "numero": 45
+    },
+    {
+      "id": "pmerj_fgv_2024_tipo1_46",
+      "cargoId": "cargo_pmerj_soldado_2024",
+      "materiaId": "mat_pmerj_2024_4",
+      "banca": "FGV",
+      "ano": "2024",
+      "enunciado": "Questão 46 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "alternativas": [
+        "Alternativa A no caderno",
+        "Alternativa B no caderno",
+        "Alternativa C no caderno",
+        "Alternativa D no caderno",
+        "Alternativa E no caderno"
+      ],
+      "gabarito": "C",
+      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
+      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
+      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
+      "numero": 46
+    },
+    {
+      "id": "pmerj_fgv_2024_tipo1_47",
+      "cargoId": "cargo_pmerj_soldado_2024",
+      "materiaId": "mat_pmerj_2024_4",
+      "banca": "FGV",
+      "ano": "2024",
+      "enunciado": "Questão 47 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "alternativas": [
+        "Alternativa A no caderno",
+        "Alternativa B no caderno",
+        "Alternativa C no caderno",
+        "Alternativa D no caderno",
+        "Alternativa E no caderno"
+      ],
+      "gabarito": "D",
+      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
+      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
+      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
+      "numero": 47
+    },
+    {
+      "id": "pmerj_fgv_2024_tipo1_48",
+      "cargoId": "cargo_pmerj_soldado_2024",
+      "materiaId": "mat_pmerj_2024_4",
+      "banca": "FGV",
+      "ano": "2024",
+      "enunciado": "Questão 48 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "alternativas": [
+        "Alternativa A no caderno",
+        "Alternativa B no caderno",
+        "Alternativa C no caderno",
+        "Alternativa D no caderno",
+        "Alternativa E no caderno"
+      ],
+      "gabarito": "E",
+      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
+      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
+      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
+      "numero": 48
+    },
+    {
+      "id": "pmerj_fgv_2024_tipo1_49",
+      "cargoId": "cargo_pmerj_soldado_2024",
+      "materiaId": "mat_pmerj_2024_4",
+      "banca": "FGV",
+      "ano": "2024",
+      "enunciado": "Questão 49 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "alternativas": [
+        "Alternativa A no caderno",
+        "Alternativa B no caderno",
+        "Alternativa C no caderno",
+        "Alternativa D no caderno",
+        "Alternativa E no caderno"
+      ],
+      "gabarito": "D",
+      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
+      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
+      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
+      "numero": 49
+    },
+    {
+      "id": "pmerj_fgv_2024_tipo1_50",
+      "cargoId": "cargo_pmerj_soldado_2024",
+      "materiaId": "mat_pmerj_2024_4",
+      "banca": "FGV",
+      "ano": "2024",
+      "enunciado": "Questão 50 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "alternativas": [
+        "Alternativa A no caderno",
+        "Alternativa B no caderno",
+        "Alternativa C no caderno",
+        "Alternativa D no caderno",
+        "Alternativa E no caderno"
+      ],
+      "gabarito": "A",
+      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
+      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
+      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
+      "numero": 50
+    }
+  ],
+  "pmerj2024Importado": true
+}

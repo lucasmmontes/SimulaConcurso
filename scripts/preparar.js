@@ -1,0 +1,2 @@
+const {getFirebase}=require('../services');const seed=require('../seed.json');
+(async()=>{const {db}=getFirebase();try{await db.collection('config').doc('catalogo').create({catalog:seed,version:1});console.log('Catálogo inicial criado no Firestore.');}catch(e){if(e.code===6||e.code==='already-exists')console.log('O catálogo já existe. Nenhuma alteração foi feita.');else throw e;}})().catch(e=>{console.error('Falha ao preparar Firebase:',e.message);process.exitCode=1;});
