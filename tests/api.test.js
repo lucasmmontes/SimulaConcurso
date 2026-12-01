@@ -31,3 +31,69 @@ test('frontend disponível mas sem credenciais o erro é explícito',async()=>{
  assert.equal((await request(app).get('/api/catalog').set('Cookie','simula_firebase=bad')).status,503);
  assert.equal((await request(app).post('/api/logout').set('Content-Type','text/plain').send('{}')).status,415);
 });
+test('coletor exige administrador e retorna questões com banca e prova',async()=>{
+ const demo=createDemo();
+ const appNoAuth=createApp({services:()=>demo});
+ assert.equal((await request(appNoAuth).post('/api/collector/collect').send({mode:'search',cargo:'Analista'})).status,403);
+
+ const studentClient=request.agent(appNoAuth);
+ await studentClient.post('/api/register').send({email:'aluno@exemplo.com',password:'senha-forte-123'});
+ assert.equal((await studentClient.post('/api/collector/collect').send({mode:'search',cargo:'Analista'})).status,403);
+
+ const admin={...demo,user:async()=>({id:'admin',role:'admin'})};
+ const mockCollector=async body=>({
+   candidates:[{
+     tempId:'cand_1',
+     enunciado:'Questão exemplo de teste sobre atos administrativos.',
+     alternativas:['Autoexecutoriedade','Prescrição','Decadência','Anistia'],
+     gabarito:'A',
+     explicacao:'Autoexecutoriedade permite execução direta pela Administração.',
+     banca:'FGV',
+     prova:'TRT 12ª Região — Analista Judiciário',
+     ano:'2024',
+     fonte:'https://concurso.exemplo.br/prova',
+     cargoSugerido:body.cargo||'Analista Judiciário',
+     cargoDescricaoSugerida:'Cargo de nível superior',
+     materiaSugerida:'Direito Administrativo',
+     matchedCargoId:'',
+     matchedMateriaId:'',
+     isNewCargo:true,
+     isNewMateria:true,
+     possibleDuplicate:false
+   }],
+   sources:[{title:'Fonte',uri:'https://concurso.exemplo.br/prova'}]
+ });
+ const appAdmin=createApp({services:()=>admin,collector:mockCollector});
+ const adminClient=request.agent(appAdmin);
+ adminClient.jar.setCookie('simula_firebase=admin; Path=/');
+ const okRes=await adminClient.post('/api/collector/collect').send({mode:'search',bancas:['FGV'],cargo:'Analista Judiciário'});
+ assert.equal(okRes.status,200);
+ assert.equal(okRes.body.candidates.length,1);
+ assert.equal(okRes.body.candidates[0].banca,'FGV');
+ assert.equal(okRes.body.candidates[0].prova,'TRT 12ª Região — Analista Judiciário');
+});
+test('healthcheck e verificação de origem atrás do proxy da Vercel',async()=>{
+ const demo=createDemo();
+ const app=createApp({services:()=>demo});
+ const health=await request(app).get('/api/health');
+ assert.equal(health.status,200);
+ assert.equal(health.body.ok,true);
+ assert.equal(typeof health.body.firebaseConfigured,'boolean');
+ assert.equal(typeof health.body.collectorConfigured,'boolean');
+
+ const okProxy=await request(app)
+   .post('/api/logout')
+   .set('Host','internal-lambda.vercel.internal')
+   .set('X-Forwarded-Host','simulaconcurso.vercel.app')
+   .set('Origin','https://simulaconcurso.vercel.app')
+   .send({});
+ assert.equal(okProxy.status,200);
+
+ const badProxy=await request(app)
+   .post('/api/logout')
+   .set('X-Forwarded-Host','simulaconcurso.vercel.app')
+   .set('Origin','https://outro-site.vercel.app')
+   .send({});
+ assert.equal(badProxy.status,403);
+});
+

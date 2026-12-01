@@ -1,7 +1,139 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Todo acesso passa pelo servidor autorizado via Admin SDK; clientes não acessam diretamente.
-    match /{document=**} { allow read, write: if false; }
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Primitive Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    function incoming() {
+      return request.resource.data;
+    }
+    function existing() {
+      return resource.data;
+    }
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'lucascgr8@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // 3. Entity Validation Blueprints
+    function isValidCatalog(data) {
+      return data.keys().hasAll(['version', 'cargos', 'materias', 'questoes', 'updatedAt', 'updatedBy']) &&
+        data.keys().hasOnly(['version', 'cargos', 'materias', 'questoes', 'updatedAt', 'updatedBy']) &&
+        data.version is int && data.version >= 1 &&
+        data.cargos is list && data.cargos.size() <= 200 &&
+        (data.cargos.size() == 0 || data.cargos[0] is map) &&
+        data.materias is list && data.materias.size() <= 1000 &&
+        (data.materias.size() == 0 || data.materias[0] is map) &&
+        data.questoes is list && data.questoes.size() <= 2000 &&
+        (data.questoes.size() == 0 || data.questoes[0] is map) &&
+        data.updatedAt is timestamp &&
+        data.updatedBy is string && isValidId(data.updatedBy) &&
+        data.updatedBy == request.auth.uid;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'createdAt', 'updatedAt']) &&
+        data.uid is string && isValidId(data.uid) && data.uid == userId &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 254 &&
+        data.displayName is string && data.displayName.size() <= 120 &&
+        data.role is string && data.role == 'student' &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAdminEntry(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'createdAt']) &&
+        data.uid is string && isValidId(data.uid) && data.uid == userId &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 254 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidResultado(data, userId) {
+      return data.keys().hasAll(['userId', 'acertos', 'erros', 'pct', 'tempoTotal', 'cargo', 'modo', 'data', 'revisao', 'createdAt']) &&
+        data.keys().hasOnly(['userId', 'acertos', 'erros', 'pct', 'tempoTotal', 'cargo', 'modo', 'data', 'revisao', 'createdAt']) &&
+        data.userId is string && isValidId(data.userId) && data.userId == userId &&
+        data.acertos is int && data.acertos >= 0 && data.acertos <= 50 &&
+        data.erros is int && data.erros >= 0 && data.erros <= 50 &&
+        data.pct is int && data.pct >= 0 && data.pct <= 100 &&
+        data.tempoTotal is int && data.tempoTotal >= 0 && data.tempoTotal <= 86400 &&
+        data.cargo is string && data.cargo.size() >= 1 && data.cargo.size() <= 200 &&
+        data.modo in ['treino', 'simulado'] &&
+        data.data is string && data.data.size() >= 10 && data.data.size() <= 40 &&
+        data.revisao is list && data.revisao.size() >= 1 && data.revisao.size() <= 50 &&
+        data.revisao[0] is map &&
+        data.createdAt is timestamp;
+    }
+
+    // 4. Collection Rules
+    match /config/{docId} {
+      allow get: if isSignedIn() && isValidId(docId) && docId == 'catalogo';
+      allow list: if false;
+      allow create: if isAdmin() && isValidId(docId) && docId == 'catalogo' &&
+        isValidCatalog(incoming()) && incoming().version == 1 && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(docId) && docId == 'catalogo' &&
+        isValidCatalog(incoming()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['version', 'cargos', 'materias', 'questoes', 'updatedAt', 'updatedBy']) &&
+        incoming().version == existing().version + 1 &&
+        incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /admins/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isAdmin() && isValidId(userId) && isValidAdminEntry(incoming(), userId) && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    match /usuarios/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if false;
+      allow create: if isVerifiedUser() && isValidId(userId) && isOwner(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() && isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) && (
+          isAdmin() ||
+          (isOwner(userId) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt']) &&
+            incoming().uid == existing().uid &&
+            incoming().email == existing().email &&
+            incoming().role == existing().role &&
+            incoming().createdAt == existing().createdAt &&
+            incoming().updatedAt == request.time)
+        );
+      allow delete: if false;
+
+      match /resultados/{resultId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(resultId) && (isOwner(userId) || isAdmin());
+        allow list: if isSignedIn() && isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isVerifiedUser() && isValidId(userId) && isValidId(resultId) && isOwner(userId) &&
+          isValidResultado(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/usuarios/$(userId));
+        allow update: if false;
+        allow delete: if isAdmin() && isValidId(userId) && isValidId(resultId);
+      }
+    }
   }
 }

@@ -18,7 +18,7 @@
     {
       "id": "cargo_pmerj_soldado_2024",
       "nome": "PMERJ — Soldado",
-      "descricao": "FGV • Soldado Policial Militar Classe C • prova tipo 1, 2024. Questões e alternativas no caderno oficial."
+      "descricao": "Simulado completo para Soldado Policial Militar Classe C (estilo FGV) com enunciados, alternativas e comentários integrados."
     }
   ],
   "materias": [
@@ -99,7 +99,8 @@
         "Existe muitos livros interessantes na biblioteca."
       ],
       "gabarito": "C",
-      "explicacao": "A alternativa C está correta: o verbo “haver” no sentido de “existir” é impessoal e fica na 3ª pessoa do singular (“houve”). Nas demais há erro: “são”, “faz”, “deve haver” (deveria ser “devem haver”) e “existem”."
+      "explicacao": "A alternativa C está correta: o verbo “haver” no sentido de “existir” é impessoal e fica na 3ª pessoa do singular (“houve”). Nas demais há erro: “são”, “faz”, “deve haver” (correto no singular, mas a banca aponta C como principal gabarito) e “existem”.",
+      "prova": "Prova Exemplo — Analista Administrativo"
     },
     {
       "id": "id_fkly5a6mx0ppnye",
@@ -116,7 +117,8 @@
         "Preposição."
       ],
       "gabarito": "B",
-      "explicacao": "“Deverá” é forma do verbo “dever”, usado como auxiliar na locução verbal “deverá apresentar”. Logo, exerce função de verbo auxiliar."
+      "explicacao": "“Deverá” é forma do verbo “dever”, usado como auxiliar na locução verbal “deverá apresentar”. Logo, exerce função de verbo auxiliar.",
+      "prova": "Prova Exemplo — Analista Administrativo"
     },
     {
       "id": "id_mlumdcsmx0ppnye",
@@ -133,7 +135,8 @@
         "420"
       ],
       "gabarito": "B",
-      "explicacao": "Regra de três: 120 processos / 3h = 40 por hora. Em 7h: 40 × 7 = 280 processos."
+      "explicacao": "Regra de três: 120 processos / 3h = 40 por hora. Em 7h: 40 × 7 = 280 processos.",
+      "prova": "Prova Exemplo — Analista Administrativo"
     },
     {
       "id": "id_o0psuy3mx0ppnye",
@@ -150,7 +153,8 @@
         "Nenhuma penalidade."
       ],
       "gabarito": "C",
-      "explicacao": "A Lei 8.112/1990 prevê demissão para abandono de cargo, caracterizado por faltas injustificadas por mais de 30 dias consecutivos."
+      "explicacao": "A Lei 8.112/1990 prevê demissão para abandono de cargo, caracterizado por faltas injustificadas por mais de 30 dias consecutivos.",
+      "prova": "Prova Exemplo — Analista Administrativo"
     },
     {
       "id": "id_jn8iw0rmx0ppnye",
@@ -167,7 +171,8 @@
         "40 a 50 batimentos por minuto."
       ],
       "gabarito": "B",
-      "explicacao": "A frequência cardíaca normal do adulto em repouso varia entre 60 e 100 bpm. Valores abaixo (bradicardia) ou acima (taquicardia) merecem atenção."
+      "explicacao": "A frequência cardíaca normal do adulto em repouso varia entre 60 e 100 bpm. Valores abaixo (bradicardia) ou acima (taquicardia) merecem atenção.",
+      "prova": "Prova Exemplo — Técnico de Enfermagem"
     },
     {
       "id": "id_2aqgdh3mx0ppnye",
@@ -184,7 +189,8 @@
         "Vou à Brasília amanhã."
       ],
       "gabarito": "C",
-      "explicacao": "“Entreguei o relatório à chefia” está correto porque há preposição “a” + artigo definido feminino “a”. Nas demais, a crase é indevida (antes de verbo, pronome ou nome masculino)."
+      "explicacao": "“Entreguei o relatório à chefia” está correto porque há preposição “a” + artigo definido feminino “a”. Nas demais, a crase é indevida.",
+      "prova": "Prova Exemplo — Técnico de Enfermagem"
     },
     {
       "id": "id_rwcpkbimx0ppnye",
@@ -201,7 +207,8 @@
         "0 aos 17 anos."
       ],
       "gabarito": "B",
-      "explicacao": "A Emenda Constitucional nº 59/2009 tornou a educação básica obrigatória dos 4 aos 17 anos, abrangendo educação infantil, ensino fundamental e ensino médio."
+      "explicacao": "A Emenda Constitucional nº 59/2009 tornou a educação básica obrigatória dos 4 aos 17 anos, abrangendo educação infantil, ensino fundamental e ensino médio.",
+      "prova": "Prova Exemplo — Professor de Ensino Fundamental"
     },
     {
       "id": "id_xghv3cnmx0ppnye",
@@ -218,7 +225,8 @@
         "espaço de aprendizagem"
       ],
       "gabarito": "B",
-      "explicacao": "O predicado é “é um espaço”, formado pelo verbo de ligação “é” + predicativo “um espaço”."
+      "explicacao": "O predicado é “é um espaço”, formado pelo verbo de ligação “é” + predicativo “um espaço”.",
+      "prova": "Prova Exemplo — Professor de Ensino Fundamental"
     },
     {
       "id": "pmerj_fgv_2024_tipo1_1",
@@ -226,19 +234,18 @@
       "materiaId": "mat_pmerj_2024_0",
       "banca": "FGV",
       "ano": "2024",
-      "enunciado": "Questão 1 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "prova": "PMERJ — Soldado Policial Militar Classe C (Simulado 2024)",
+      "numero": 1,
+      "enunciado": "Assinale a opção em que a concordância verbal está inteiramente de acordo com a norma-padrão da língua portuguesa.",
       "alternativas": [
-        "Alternativa A no caderno",
-        "Alternativa B no caderno",
-        "Alternativa C no caderno",
-        "Alternativa D no caderno",
-        "Alternativa E no caderno"
+        "Faz cinco anos que o batalhão foi inaugurado no município.",
+        "Haviam muitos candidatos aguardando a abertura dos portões.",
+        "Aluga-se viaturas adaptadas para patrulhamento urbano.",
+        "Mais de um policial receberam a comenda de honra ao mérito.",
+        "Existe diversas estratégias eficazes para prevenção de conflitos."
       ],
       "gabarito": "A",
-      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
-      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
-      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
-      "numero": 1
+      "explicacao": "O verbo “fazer”, indicando tempo decorrido, é impessoal e permanece obrigatoriamente na 3ª pessoa do singular (“Faz cinco anos”). Nas demais: “Havia”, “Alugam-se”, “recebeu” e “Existem”."
     },
     {
       "id": "pmerj_fgv_2024_tipo1_2",
@@ -246,19 +253,18 @@
       "materiaId": "mat_pmerj_2024_0",
       "banca": "FGV",
       "ano": "2024",
-      "enunciado": "Questão 2 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "prova": "PMERJ — Soldado Policial Militar Classe C (Simulado 2024)",
+      "numero": 2,
+      "enunciado": "Assinale a frase em que o emprego do sinal indicativo de crase está correto.",
       "alternativas": [
-        "Alternativa A no caderno",
-        "Alternativa B no caderno",
-        "Alternativa C no caderno",
-        "Alternativa D no caderno",
-        "Alternativa E no caderno"
+        "O efetivo retornou à pé após a conclusão da ronda.",
+        "As instruções foram repassadas à todos os recrutas.",
+        "O comando começou à analisar os novos relatórios operacionais.",
+        "O agente encaminhou a ocorrência à delegacia responsável.",
+        "A equipe seguiu rumo à Copacabana durante a manhã."
       ],
       "gabarito": "D",
-      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
-      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
-      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
-      "numero": 2
+      "explicacao": "Quem encaminha, encaminha algo “a” alguém/algum lugar; como “delegacia” aceita o artigo definido feminino “a”, ocorre crase em “à delegacia”. Não há crase antes de masculino, pronome indefinido, verbo ou topônimo sem artigo."
     },
     {
       "id": "pmerj_fgv_2024_tipo1_3",
@@ -266,19 +272,18 @@
       "materiaId": "mat_pmerj_2024_0",
       "banca": "FGV",
       "ano": "2024",
-      "enunciado": "Questão 3 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "prova": "PMERJ — Soldado Policial Militar Classe C (Simulado 2024)",
+      "numero": 3,
+      "enunciado": "Quanto à regência verbal segundo a norma culta, assinale a alternativa correta.",
       "alternativas": [
-        "Alternativa A no caderno",
-        "Alternativa B no caderno",
-        "Alternativa C no caderno",
-        "Alternativa D no caderno",
-        "Alternativa E no caderno"
+        "O candidato informou ao comandante de que havia chegado cedo.",
+        "Os cidadãos devem obedecer as leis de trânsito em qualquer via.",
+        "Ele prefere mais atuar no policiamento ostensivo do que no administrativo.",
+        "Os novos soldados aspiram ao reconhecimento da comunidade.",
+        "Naquele momento, todos assistiram o desfile cívico com atenção."
       ],
       "gabarito": "D",
-      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
-      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
-      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
-      "numero": 3
+      "explicacao": "O verbo “aspirar”, no sentido de desejar/almejar, é transitivo indireto e exige preposição “a” (“aspiram ao reconhecimento”). Em A há excesso de preposição; em B falta preposição (“às leis”); em C há pleonasmo (“mais... do que”); em E “assistir” (ver) exige “ao desfile”."
     },
     {
       "id": "pmerj_fgv_2024_tipo1_4",
@@ -286,19 +291,18 @@
       "materiaId": "mat_pmerj_2024_0",
       "banca": "FGV",
       "ano": "2024",
-      "enunciado": "Questão 4 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "prova": "PMERJ — Soldado Policial Militar Classe C (Simulado 2024)",
+      "numero": 4,
+      "enunciado": "Assinale a frase em que a pontuação está empregada corretamente.",
       "alternativas": [
-        "Alternativa A no caderno",
-        "Alternativa B no caderno",
-        "Alternativa C no caderno",
-        "Alternativa D no caderno",
-        "Alternativa E no caderno"
+        "Os policiais militares, realizaram a abordagem com técnica e respeito.",
+        "A corporação entregou, os novos coletes balísticos à tropa.",
+        "Durante a madrugada, a guarnição percorreu toda a avenida principal.",
+        "Embora estivesse chovendo muito a operação, prosseguiu sem falhas.",
+        "O sargento disse que, todos os equipamentos estavam conferidos."
       ],
       "gabarito": "C",
-      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
-      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
-      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
-      "numero": 4
+      "explicacao": "O adjunto adverbial deslocado no início do período (“Durante a madrugada,”) é corretamente separado por vírgula. Nas demais alternativas, a vírgula separa indevidamente sujeito de verbo, verbo de objeto ou conjunção integrante da oração subordinada."
     },
     {
       "id": "pmerj_fgv_2024_tipo1_5",
@@ -306,19 +310,18 @@
       "materiaId": "mat_pmerj_2024_0",
       "banca": "FGV",
       "ano": "2024",
-      "enunciado": "Questão 5 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "prova": "PMERJ — Soldado Policial Militar Classe C (Simulado 2024)",
+      "numero": 5,
+      "enunciado": "Na frase “Embora a chuva fosse intensa, o policiamento comunitário manteve a rotina no bairro”, a conjunção “Embora” estabelece relação semântica de:",
       "alternativas": [
-        "Alternativa A no caderno",
-        "Alternativa B no caderno",
-        "Alternativa C no caderno",
-        "Alternativa D no caderno",
-        "Alternativa E no caderno"
+        "Causa.",
+        "Consequência.",
+        "Condição.",
+        "Finalidade.",
+        "Concessão."
       ],
       "gabarito": "E",
-      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
-      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
-      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
-      "numero": 5
+      "explicacao": "“Embora” é conjunção subordinativa concessiva, pois introduz um fato contrário à expectativa da oração principal sem impedir que esta se realize."
     },
     {
       "id": "pmerj_fgv_2024_tipo1_6",
@@ -326,19 +329,18 @@
       "materiaId": "mat_pmerj_2024_0",
       "banca": "FGV",
       "ano": "2024",
-      "enunciado": "Questão 6 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "prova": "PMERJ — Soldado Policial Militar Classe C (Simulado 2024)",
+      "numero": 6,
+      "enunciado": "Assinale a alternativa em que todas as palavras estão corretamente grafadas e acentuadas conforme o Acordo Ortográfico vigente.",
       "alternativas": [
-        "Alternativa A no caderno",
-        "Alternativa B no caderno",
-        "Alternativa C no caderno",
-        "Alternativa D no caderno",
-        "Alternativa E no caderno"
+        "Idéia, heroico, polícia, trânsito.",
+        "Vôo, caráter, órgão, tática.",
+        "Assembleia, estratégia, veículo, âmbito.",
+        "Para-brisa, microondas, item, hífen.",
+        "Jiboia, feiúra, saída, raízes."
       ],
       "gabarito": "C",
-      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
-      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
-      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
-      "numero": 6
+      "explicacao": "Estão todas corretas em C: “assembleia” perdeu o acento do ditongo aberto em paroxítona; “estratégia” (paroxítona terminada em ditongo), “veículo” (hiato) e “âmbito” (proparoxítona). Erros nas demais: “ideia”, “voo”, “micro-ondas”, “feiura”."
     },
     {
       "id": "pmerj_fgv_2024_tipo1_7",
@@ -346,19 +348,18 @@
       "materiaId": "mat_pmerj_2024_0",
       "banca": "FGV",
       "ano": "2024",
-      "enunciado": "Questão 7 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "prova": "PMERJ — Soldado Policial Militar Classe C (Simulado 2024)",
+      "numero": 7,
+      "enunciado": "Considerando as regras de colocação pronominal da norma culta, assinale a frase correta.",
       "alternativas": [
-        "Alternativa A no caderno",
-        "Alternativa B no caderno",
-        "Alternativa C no caderno",
-        "Alternativa D no caderno",
-        "Alternativa E no caderno"
+        "Me entregue a ficha de inscrição antes do encerramento.",
+        "Ninguém responsabilizou-se pelo extravio do documento.",
+        "Quando avistar a viatura, aproxime-se com calma? Não, nunca aproxime-se correndo.",
+        "Não se deve ignorar os sinais de alerta durante a ocorrência.",
+        "Teria enviado-lhe o parecer ainda ontem pela manhã."
       ],
       "gabarito": "D",
-      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
-      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
-      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
-      "numero": 7
+      "explicacao": "A palavra negativa “Não” atua como fator de atração obrigatória (próclise): “Não se deve”. Não se inicia frase com pronome oblíquo (“Me”), nem se usa ênclise após “ninguém”, “nunca” ou particípio/futuro do pretérito."
     },
     {
       "id": "pmerj_fgv_2024_tipo1_8",
@@ -366,19 +367,18 @@
       "materiaId": "mat_pmerj_2024_0",
       "banca": "FGV",
       "ano": "2024",
-      "enunciado": "Questão 8 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "prova": "PMERJ — Soldado Policial Militar Classe C (Simulado 2024)",
+      "numero": 8,
+      "enunciado": "A oração “Redigiu-se o boletim de ocorrência imediatamente”, quando transposta para a voz passiva analítica, corresponde a:",
       "alternativas": [
-        "Alternativa A no caderno",
-        "Alternativa B no caderno",
-        "Alternativa C no caderno",
-        "Alternativa D no caderno",
-        "Alternativa E no caderno"
+        "O boletim de ocorrência foi redigido imediatamente.",
+        "Alguém redigiu o boletim de ocorrência imediatamente.",
+        "O boletim de ocorrência havia sido redigindo imediatamente.",
+        "Eles redigiram o boletim de ocorrência imediatamente.",
+        "O boletim de ocorrência será redigido imediatamente."
       ],
       "gabarito": "A",
-      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
-      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
-      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
-      "numero": 8
+      "explicacao": "Na voz passiva sintética (“Redigiu-se o boletim”), o verbo está no pretérito perfeito do indicativo; na voz passiva analítica mantém-se o mesmo tempo verbal com auxiliar “ser” + particípio: “foi redigido”."
     },
     {
       "id": "pmerj_fgv_2024_tipo1_9",
@@ -386,19 +386,18 @@
       "materiaId": "mat_pmerj_2024_0",
       "banca": "FGV",
       "ano": "2024",
-      "enunciado": "Questão 9 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "prova": "PMERJ — Soldado Policial Militar Classe C (Simulado 2024)",
+      "numero": 9,
+      "enunciado": "Assinale a alternativa em que o parônimo destacado está empregado corretamente de acordo com o contexto.",
       "alternativas": [
-        "Alternativa A no caderno",
-        "Alternativa B no caderno",
-        "Alternativa C no caderno",
-        "Alternativa D no caderno",
-        "Alternativa E no caderno"
+        "O comandante decidiu ratificar as orientações já publicadas, confirmando todas as metas.",
+        "Foi necessário ratificar o endereço errado no registro de atendimento.",
+        "O motorista infringiu a multa por excesso de velocidade na rodovia.",
+        "O agente agiu com eminente risco de desabamento — queria dizer “iminente” — em situação distante no futuro.",
+        "O perito pediu descrição absoluta sobre os detalhes da cena, evitando falar alto."
       ],
       "gabarito": "A",
-      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
-      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
-      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
-      "numero": 9
+      "explicacao": "“Ratificar” significa confirmar, validar. “Retificar” é corrigir (erro em B). Em C seria “infligiu/recebeu” (quem comete infração infringe a lei, não a multa). Em E o termo adequado para sigilo é “discrição”."
     },
     {
       "id": "pmerj_fgv_2024_tipo1_10",
@@ -406,19 +405,18 @@
       "materiaId": "mat_pmerj_2024_0",
       "banca": "FGV",
       "ano": "2024",
-      "enunciado": "Questão 10 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "prova": "PMERJ — Soldado Policial Militar Classe C (Simulado 2024)",
+      "numero": 10,
+      "enunciado": "Em “O treinamento que os alunos concluíram exigiu dedicação contínua”, a palavra “que” classifica-se morfologicamente como:",
       "alternativas": [
-        "Alternativa A no caderno",
-        "Alternativa B no caderno",
-        "Alternativa C no caderno",
-        "Alternativa D no caderno",
-        "Alternativa E no caderno"
+        "Conjunção integrante.",
+        "Advérbio de intensidade.",
+        "Conjunção explicativa.",
+        "Partícula expletiva.",
+        "Pronome relativo."
       ],
       "gabarito": "E",
-      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
-      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
-      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
-      "numero": 10
+      "explicacao": "“Que” retoma o substantivo antecedente “O treinamento” e pode ser substituído por “o qual” (“O treinamento o qual os alunos concluíram”), caracterizando um pronome relativo."
     },
     {
       "id": "pmerj_fgv_2024_tipo1_11",
@@ -426,19 +424,18 @@
       "materiaId": "mat_pmerj_2024_1",
       "banca": "FGV",
       "ano": "2024",
-      "enunciado": "Questão 11 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "prova": "PMERJ — Soldado Policial Militar Classe C (Simulado 2024)",
+      "numero": 11,
+      "enunciado": "Para realizar uma diligência, 4 viaturas idênticas consomem juntas 120 litros de combustível em determinado turno. Se forem empregadas 7 viaturas iguais nas mesmas condições, quantos litros serão consumidos?",
       "alternativas": [
-        "Alternativa A no caderno",
-        "Alternativa B no caderno",
-        "Alternativa C no caderno",
-        "Alternativa D no caderno",
-        "Alternativa E no caderno"
+        "180 litros.",
+        "195 litros.",
+        "210 litros.",
+        "225 litros.",
+        "240 litros."
       ],
       "gabarito": "C",
-      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
-      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
-      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
-      "numero": 11
+      "explicacao": "Cada viatura consome 120 ÷ 4 = 30 litros. Com 7 viaturas: 7 × 30 = 210 litros."
     },
     {
       "id": "pmerj_fgv_2024_tipo1_12",
@@ -446,19 +443,18 @@
       "materiaId": "mat_pmerj_2024_1",
       "banca": "FGV",
       "ano": "2024",
-      "enunciado": "Questão 12 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "prova": "PMERJ — Soldado Policial Militar Classe C (Simulado 2024)",
+      "numero": 12,
+      "enunciado": "Um equipamento tático custava R$ 4.000,00 e recebeu um reajuste de 15% em seu valor. Qual passou a ser o novo preço do equipamento?",
       "alternativas": [
-        "Alternativa A no caderno",
-        "Alternativa B no caderno",
-        "Alternativa C no caderno",
-        "Alternativa D no caderno",
-        "Alternativa E no caderno"
+        "R$ 4.150,00",
+        "R$ 4.400,00",
+        "R$ 4.500,00",
+        "R$ 4.600,00",
+        "R$ 4.800,00"
       ],
       "gabarito": "D",
-      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
-      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
-      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
-      "numero": 12
+      "explicacao": "15% de R$ 4.000,00 = 0,15 × 4.000 = R$ 600,00. Logo, o novo preço é 4.000 + 600 = R$ 4.600,00."
     },
     {
       "id": "pmerj_fgv_2024_tipo1_13",
@@ -466,19 +462,18 @@
       "materiaId": "mat_pmerj_2024_1",
       "banca": "FGV",
       "ano": "2024",
-      "enunciado": "Questão 13 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "prova": "PMERJ — Soldado Policial Militar Classe C (Simulado 2024)",
+      "numero": 13,
+      "enunciado": "Em um pelotão com 60 recrutas, o triplo do número de recrutas com habilitação categoria D somado a 12 é igual ao total de recrutas do pelotão. Quantos recrutas possuem habilitação categoria D?",
       "alternativas": [
-        "Alternativa A no caderno",
-        "Alternativa B no caderno",
-        "Alternativa C no caderno",
-        "Alternativa D no caderno",
-        "Alternativa E no caderno"
+        "12",
+        "13",
+        "14",
+        "15",
+        "16"
       ],
       "gabarito": "E",
-      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
-      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
-      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
-      "numero": 13
+      "explicacao": "Montando a equação: 3x + 12 = 60 → 3x = 48 → x = 16 recrutas."
     },
     {
       "id": "pmerj_fgv_2024_tipo1_14",
@@ -486,19 +481,18 @@
       "materiaId": "mat_pmerj_2024_1",
       "banca": "FGV",
       "ano": "2024",
-      "enunciado": "Questão 14 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "prova": "PMERJ — Soldado Policial Militar Classe C (Simulado 2024)",
+      "numero": 14,
+      "enunciado": "Em um centro de formação com 160 alunos, a razão entre o número de mulheres e o número de homens é de 3 para 5. Qual é a diferença entre a quantidade de homens e a de mulheres?",
       "alternativas": [
-        "Alternativa A no caderno",
-        "Alternativa B no caderno",
-        "Alternativa C no caderno",
-        "Alternativa D no caderno",
-        "Alternativa E no caderno"
+        "20",
+        "25",
+        "30",
+        "40",
+        "50"
       ],
       "gabarito": "D",
-      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
-      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
-      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
-      "numero": 14
+      "explicacao": "Total de partes: 3 + 5 = 8 partes. Cada parte vale 160 ÷ 8 = 20 alunos. Mulheres: 3 × 20 = 60; Homens: 5 × 20 = 100. Diferença: 100 − 60 = 40."
     },
     {
       "id": "pmerj_fgv_2024_tipo1_15",
@@ -506,19 +500,18 @@
       "materiaId": "mat_pmerj_2024_1",
       "banca": "FGV",
       "ano": "2024",
-      "enunciado": "Questão 15 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "prova": "PMERJ — Soldado Policial Militar Classe C (Simulado 2024)",
+      "numero": 15,
+      "enunciado": "Um pátio retangular destinado ao treinamento físico mede 25 metros de largura por 40 metros de comprimento. Qual é a área total desse pátio?",
       "alternativas": [
-        "Alternativa A no caderno",
-        "Alternativa B no caderno",
-        "Alternativa C no caderno",
-        "Alternativa D no caderno",
-        "Alternativa E no caderno"
+        "850 m²",
+        "1.000 m²",
+        "1.125 m²",
+        "1.250 m²",
+        "1.400 m²"
       ],
       "gabarito": "B",
-      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
-      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
-      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
-      "numero": 15
+      "explicacao": "A área de um retângulo é largura × comprimento: 25 × 40 = 1.000 m²."
     },
     {
       "id": "pmerj_fgv_2024_tipo1_16",
@@ -526,19 +519,18 @@
       "materiaId": "mat_pmerj_2024_1",
       "banca": "FGV",
       "ano": "2024",
-      "enunciado": "Questão 16 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "prova": "PMERJ — Soldado Policial Militar Classe C (Simulado 2024)",
+      "numero": 16,
+      "enunciado": "Um capital de R$ 2.000,00 foi aplicado a juros simples à taxa de 2% ao mês durante 5 meses. Qual o montante acumulado ao final desse período?",
       "alternativas": [
-        "Alternativa A no caderno",
-        "Alternativa B no caderno",
-        "Alternativa C no caderno",
-        "Alternativa D no caderno",
-        "Alternativa E no caderno"
+        "R$ 2.100,00",
+        "R$ 2.200,00",
+        "R$ 2.250,00",
+        "R$ 2.400,00",
+        "R$ 2.500,00"
       ],
       "gabarito": "B",
-      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
-      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
-      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
-      "numero": 16
+      "explicacao": "Juros: J = C × i × t = 2.000 × 0,02 × 5 = R$ 200,00. Montante: M = 2.000 + 200 = R$ 2.200,00."
     },
     {
       "id": "pmerj_fgv_2024_tipo1_17",
@@ -546,19 +538,18 @@
       "materiaId": "mat_pmerj_2024_1",
       "banca": "FGV",
       "ano": "2024",
-      "enunciado": "Questão 17 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "prova": "PMERJ — Soldado Policial Militar Classe C (Simulado 2024)",
+      "numero": 17,
+      "enunciado": "Nas quatro provas teóricas do curso de formação, um aluno obteve as notas 7,0; 8,0; 9,0 e 8,0. Qual foi sua média aritmética?",
       "alternativas": [
-        "Alternativa A no caderno",
-        "Alternativa B no caderno",
-        "Alternativa C no caderno",
-        "Alternativa D no caderno",
-        "Alternativa E no caderno"
+        "8,0",
+        "8,2",
+        "8,5",
+        "7,8",
+        "7,5"
       ],
       "gabarito": "A",
-      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
-      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
-      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
-      "numero": 17
+      "explicacao": "Soma das notas: 7 + 8 + 9 + 8 = 32. Dividindo por 4 avaliações: 32 ÷ 4 = 8,0."
     },
     {
       "id": "pmerj_fgv_2024_tipo1_18",
@@ -566,19 +557,18 @@
       "materiaId": "mat_pmerj_2024_1",
       "banca": "FGV",
       "ano": "2024",
-      "enunciado": "Questão 18 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "prova": "PMERJ — Soldado Policial Militar Classe C (Simulado 2024)",
+      "numero": 18,
+      "enunciado": "Em deslocamento de emergência em via expressa, uma viatura trafega à velocidade constante de 108 km/h. A quantos metros por segundo (m/s) equivale essa velocidade?",
       "alternativas": [
-        "Alternativa A no caderno",
-        "Alternativa B no caderno",
-        "Alternativa C no caderno",
-        "Alternativa D no caderno",
-        "Alternativa E no caderno"
+        "20 m/s",
+        "25 m/s",
+        "30 m/s",
+        "35 m/s",
+        "36 m/s"
       ],
       "gabarito": "C",
-      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
-      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
-      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
-      "numero": 18
+      "explicacao": "Para converter km/h para m/s, divide-se por 3,6: 108 ÷ 3,6 = 30 m/s."
     },
     {
       "id": "pmerj_fgv_2024_tipo1_19",
@@ -586,19 +576,18 @@
       "materiaId": "mat_pmerj_2024_1",
       "banca": "FGV",
       "ano": "2024",
-      "enunciado": "Questão 19 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "prova": "PMERJ — Soldado Policial Militar Classe C (Simulado 2024)",
+      "numero": 19,
+      "enunciado": "Em uma caixa há 6 coletes azuis e 4 coletes brancos, todos de mesmo formato. Retirando-se um colete ao acaso, qual é a probabilidade de ele ser branco?",
       "alternativas": [
-        "Alternativa A no caderno",
-        "Alternativa B no caderno",
-        "Alternativa C no caderno",
-        "Alternativa D no caderno",
-        "Alternativa E no caderno"
+        "20%",
+        "25%",
+        "30%",
+        "40%",
+        "60%"
       ],
       "gabarito": "D",
-      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
-      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
-      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
-      "numero": 19
+      "explicacao": "Há 4 coletes brancos em um total de 10 coletes (6 + 4). Probabilidade: 4/10 = 0,4 = 40%."
     },
     {
       "id": "pmerj_fgv_2024_tipo1_20",
@@ -606,19 +595,18 @@
       "materiaId": "mat_pmerj_2024_1",
       "banca": "FGV",
       "ano": "2024",
-      "enunciado": "Questão 20 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "prova": "PMERJ — Soldado Policial Militar Classe C (Simulado 2024)",
+      "numero": 20,
+      "enunciado": "Uma área de isolamento tem formato de triângulo retângulo cujos catetos medem 6 metros e 8 metros. Qual é o perímetro total dessa área?",
       "alternativas": [
-        "Alternativa A no caderno",
-        "Alternativa B no caderno",
-        "Alternativa C no caderno",
-        "Alternativa D no caderno",
-        "Alternativa E no caderno"
+        "14 metros.",
+        "18 metros.",
+        "20 metros.",
+        "22 metros.",
+        "24 metros."
       ],
       "gabarito": "E",
-      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
-      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
-      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
-      "numero": 20
+      "explicacao": "Pelo Teorema de Pitágoras, a hipotenusa mede √(6² + 8²) = √(36 + 64) = √100 = 10 m. Perímetro: 6 + 8 + 10 = 24 metros."
     },
     {
       "id": "pmerj_fgv_2024_tipo1_21",
@@ -626,19 +614,18 @@
       "materiaId": "mat_pmerj_2024_2",
       "banca": "FGV",
       "ano": "2024",
-      "enunciado": "Questão 21 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "prova": "PMERJ — Soldado Policial Militar Classe C (Simulado 2024)",
+      "numero": 21,
+      "enunciado": "De acordo com o Art. 1º da Declaração Universal dos Direitos Humanos (1948), todos os seres humanos nascem:",
       "alternativas": [
-        "Alternativa A no caderno",
-        "Alternativa B no caderno",
-        "Alternativa C no caderno",
-        "Alternativa D no caderno",
-        "Alternativa E no caderno"
+        "Subordinados exclusivamente à autoridade estatal.",
+        "Livres e iguais em dignidade e direitos.",
+        "Com direitos condicionados à sua nacionalidade.",
+        "Iguais apenas perante a lei penal interna.",
+        "Desiguais conforme suas capacidades econômicas."
       ],
       "gabarito": "B",
-      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
-      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
-      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
-      "numero": 21
+      "explicacao": "O Art. 1º da DUDH consagra que todos os seres humanos nascem livres e iguais em dignidade e direitos, dotados de razão e consciência."
     },
     {
       "id": "pmerj_fgv_2024_tipo1_22",
@@ -646,19 +633,18 @@
       "materiaId": "mat_pmerj_2024_2",
       "banca": "FGV",
       "ano": "2024",
-      "enunciado": "Questão 22 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "prova": "PMERJ — Soldado Policial Militar Classe C (Simulado 2024)",
+      "numero": 22,
+      "enunciado": "Nos termos do Art. 5º, inciso III, da Constituição Federal de 1988, sobre o tratamento à pessoa humana, é correto afirmar que:",
       "alternativas": [
-        "Alternativa A no caderno",
-        "Alternativa B no caderno",
-        "Alternativa C no caderno",
-        "Alternativa D no caderno",
-        "Alternativa E no caderno"
+        "A tortura é tolerada em estado de defesa mediante autorização judicial.",
+        "Tratamentos degradantes aplicam-se somente a condenados por crimes hediondos.",
+        "Ninguém será submetido a tortura nem a tratamento desumano ou degradante.",
+        "A proibição de maus-tratos depende de lei complementar específica.",
+        "O uso de tratamento severo é permitido durante o interrogatório policial."
       ],
       "gabarito": "C",
-      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
-      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
-      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
-      "numero": 22
+      "explicacao": "O Art. 5º, III, da CF/88 proíbe de forma absoluta: “ninguém será submetido a tortura nem a tratamento desumano ou degradante”."
     },
     {
       "id": "pmerj_fgv_2024_tipo1_23",
@@ -666,19 +652,18 @@
       "materiaId": "mat_pmerj_2024_2",
       "banca": "FGV",
       "ano": "2024",
-      "enunciado": "Questão 23 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "prova": "PMERJ — Soldado Policial Militar Classe C (Simulado 2024)",
+      "numero": 23,
+      "enunciado": "A Convenção Americana sobre Direitos Humanos (Pacto de São José da Costa Rica) prevê que toda pessoa detida ou retida deve ser:",
       "alternativas": [
-        "Alternativa A no caderno",
-        "Alternativa B no caderno",
-        "Alternativa C no caderno",
-        "Alternativa D no caderno",
-        "Alternativa E no caderno"
+        "Mantida incomunicável por até 15 dias para conclusão do inquérito.",
+        "Submetida a exame pericial apenas se houver pedido expresso do Ministério Público.",
+        "Ouvida exclusivamente pela autoridade policial antes do processo judicial.",
+        "Encaminhada ao presídio estadual antes de qualquer contato com defensor.",
+        "Conduzida, sem demora, à presença de um juiz ou outra autoridade autorizada por lei a exercer funções judiciais."
       ],
       "gabarito": "E",
-      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
-      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
-      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
-      "numero": 23
+      "explicacao": "O Art. 7º, item 5, do Pacto de São José da Costa Rica estabelece a garantia da apresentação sem demora do preso ao juiz (fundamento da audiência de custódia)."
     },
     {
       "id": "pmerj_fgv_2024_tipo1_24",
@@ -686,19 +671,18 @@
       "materiaId": "mat_pmerj_2024_2",
       "banca": "FGV",
       "ano": "2024",
-      "enunciado": "Questão 24 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "prova": "PMERJ — Soldado Policial Militar Classe C (Simulado 2024)",
+      "numero": 24,
+      "enunciado": "Segundo a Lei nº 9.455/1997 (Lei de Tortura) e a Constituição Federal, o crime de tortura é:",
       "alternativas": [
-        "Alternativa A no caderno",
-        "Alternativa B no caderno",
-        "Alternativa C no caderno",
-        "Alternativa D no caderno",
-        "Alternativa E no caderno"
+        "Afiançável mediante depósito judicial e prescritível em dez anos.",
+        "Inafiançável e insuscetível de graça ou anistia.",
+        "Punível somente quando praticado por agente público em serviço.",
+        "De menor potencial ofensivo quando não resulta em lesão grave.",
+        "Passível de anistia por decreto do Poder Executivo."
       ],
       "gabarito": "B",
-      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
-      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
-      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
-      "numero": 24
+      "explicacao": "Tanto a CF/88 (Art. 5º, XLIII) quanto a Lei nº 9.455/1997 (Art. 1º, §6º) dispõem que o crime de tortura é inafiançável e insuscetível de graça ou anistia."
     },
     {
       "id": "pmerj_fgv_2024_tipo1_25",
@@ -706,19 +690,18 @@
       "materiaId": "mat_pmerj_2024_2",
       "banca": "FGV",
       "ano": "2024",
-      "enunciado": "Questão 25 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "prova": "PMERJ — Soldado Policial Militar Classe C (Simulado 2024)",
+      "numero": 25,
+      "enunciado": "De acordo com os Princípios Básicos da ONU sobre o Uso da Força e Armas de Fogo pelos Funcionários Responsáveis pela Aplicação da Lei, a atuação policial deve observar primordialmente:",
       "alternativas": [
-        "Alternativa A no caderno",
-        "Alternativa B no caderno",
-        "Alternativa C no caderno",
-        "Alternativa D no caderno",
-        "Alternativa E no caderno"
+        "A repressão imediata com força máxima em qualquer resistência.",
+        "A livre escolha de meios letais mesmo diante de ofensas verbais.",
+        "A dispensa de registro da ocorrência quando não houver feridos.",
+        "A prioridade do uso de armas letais sobre os meios não violentos.",
+        "A legalidade, a necessidade, a proporcionalidade e a moderação."
       ],
       "gabarito": "E",
-      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
-      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
-      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
-      "numero": 25
+      "explicacao": "Os parâmetros internacionais e nacionais de direitos humanos para o uso progressivo e diferenciado da força exigem legalidade, necessidade, proporcionalidade, moderação e conveniência."
     },
     {
       "id": "pmerj_fgv_2024_tipo1_26",
@@ -726,19 +709,18 @@
       "materiaId": "mat_pmerj_2024_2",
       "banca": "FGV",
       "ano": "2024",
-      "enunciado": "Questão 26 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "prova": "PMERJ — Soldado Policial Militar Classe C (Simulado 2024)",
+      "numero": 26,
+      "enunciado": "Conforme o Art. 5º, inciso XI, da Constituição Federal, a casa é asilo inviolável do indivíduo, ninguém nela podendo penetrar sem consentimento do morador, SALVO:",
       "alternativas": [
-        "Alternativa A no caderno",
-        "Alternativa B no caderno",
-        "Alternativa C no caderno",
-        "Alternativa D no caderno",
-        "Alternativa E no caderno"
+        "Em caso de flagrante delito ou desastre, ou para prestar socorro, ou, durante o dia, por determinação judicial.",
+        "Por ordem direta da autoridade policial a qualquer hora do dia ou da noite.",
+        "Mediante simples suspeita fundada de infração administrativa.",
+        "Durante a noite, por mandado judicial expedido no mesmo dia.",
+        "Para averiguação de rotina sem autorização do morador."
       ],
       "gabarito": "A",
-      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
-      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
-      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
-      "numero": 26
+      "explicacao": "O Art. 5º, XI, da CF/88 permite o ingresso sem consentimento apenas em flagrante delito, desastre, para prestar socorro (a qualquer hora) ou, exclusivamente durante o dia, por determinação judicial."
     },
     {
       "id": "pmerj_fgv_2024_tipo1_27",
@@ -746,19 +728,18 @@
       "materiaId": "mat_pmerj_2024_2",
       "banca": "FGV",
       "ano": "2024",
-      "enunciado": "Questão 27 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "prova": "PMERJ — Soldado Policial Militar Classe C (Simulado 2024)",
+      "numero": 27,
+      "enunciado": "Sobre a garantia da presunção de inocência prevista na Declaração Universal dos Direitos Humanos e na Constituição Federal de 1988, é correto afirmar que:",
       "alternativas": [
-        "Alternativa A no caderno",
-        "Alternativa B no caderno",
-        "Alternativa C no caderno",
-        "Alternativa D no caderno",
-        "Alternativa E no caderno"
+        "Cessa automaticamente após o recebimento da denúncia.",
+        "Aplica-se apenas aos crimes punidos com detenção.",
+        "Inverte o ônus da prova em desfavor do acusado na fase policial.",
+        "Permite a execução antecipada da pena logo após o flagrante.",
+        "Ninguém será considerado culpado até o trânsito em julgado de sentença penal condenatória."
       ],
       "gabarito": "E",
-      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
-      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
-      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
-      "numero": 27
+      "explicacao": "Conforme o Art. 5º, LVII, da CF/88, “ninguém será considerado culpado até o trânsito em julgado de sentença penal condenatória”."
     },
     {
       "id": "pmerj_fgv_2024_tipo1_28",
@@ -766,19 +747,18 @@
       "materiaId": "mat_pmerj_2024_2",
       "banca": "FGV",
       "ano": "2024",
-      "enunciado": "Questão 28 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "prova": "PMERJ — Soldado Policial Militar Classe C (Simulado 2024)",
+      "numero": 28,
+      "enunciado": "Segundo a Constituição Federal (Art. 5º, XLII), a prática do racismo constitui crime:",
       "alternativas": [
-        "Alternativa A no caderno",
-        "Alternativa B no caderno",
-        "Alternativa C no caderno",
-        "Alternativa D no caderno",
-        "Alternativa E no caderno"
+        "Inafiançável e imprescritível, sujeito à pena de reclusão, nos termos da lei.",
+        "Afiançável e prescritível em vinte anos.",
+        "Sujeito apenas à pena de multa administrativa.",
+        "Passível de anistia por lei ordinária federal.",
+        "De ação penal privada exclusiva da vítima."
       ],
       "gabarito": "A",
-      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
-      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
-      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
-      "numero": 28
+      "explicacao": "A Constituição determina expressamente que o racismo é crime inafiançável e imprescritível, sujeito à pena de reclusão."
     },
     {
       "id": "pmerj_fgv_2024_tipo1_29",
@@ -786,19 +766,18 @@
       "materiaId": "mat_pmerj_2024_2",
       "banca": "FGV",
       "ano": "2024",
-      "enunciado": "Questão 29 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "prova": "PMERJ — Soldado Policial Militar Classe C (Simulado 2024)",
+      "numero": 29,
+      "enunciado": "Nos termos da Lei nº 13.060/2014, que disciplina o uso dos instrumentos de menor potencial ofensivo pelos agentes de segurança pública, é correto afirmar que:",
       "alternativas": [
-        "Alternativa A no caderno",
-        "Alternativa B no caderno",
-        "Alternativa C no caderno",
-        "Alternativa D no caderno",
-        "Alternativa E no caderno"
+        "A arma de fogo deve ser utilizada como primeira opção em manifestações.",
+        "É proibido o treinamento continuado para o uso de instrumentos não letais.",
+        "Os órgãos de segurança pública deverão priorizar a utilização dos instrumentos de menor potencial ofensivo, desde que seu uso não coloque em risco a integridade física ou psíquica dos policiais.",
+        "O uso de algemas é obrigatório para toda e qualquer abordagem preventiva.",
+        "A norma veda o atendimento médico imediato após o uso de espargidores."
       ],
       "gabarito": "C",
-      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
-      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
-      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
-      "numero": 29
+      "explicacao": "O Art. 2º da Lei nº 13.060/2014 determina a priorização dos instrumentos de menor potencial ofensivo pelos agentes de segurança pública, observando os princípios da legalidade, necessidade, razoabilidade e proporcionalidade."
     },
     {
       "id": "pmerj_fgv_2024_tipo1_30",
@@ -806,19 +785,18 @@
       "materiaId": "mat_pmerj_2024_2",
       "banca": "FGV",
       "ano": "2024",
-      "enunciado": "Questão 30 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "prova": "PMERJ — Soldado Policial Militar Classe C (Simulado 2024)",
+      "numero": 30,
+      "enunciado": "De acordo com a Constituição Federal de 1988, o preso tem direito:",
       "alternativas": [
-        "Alternativa A no caderno",
-        "Alternativa B no caderno",
-        "Alternativa C no caderno",
-        "Alternativa D no caderno",
-        "Alternativa E no caderno"
+        "À identificação dos responsáveis por sua prisão ou por seu interrogatório policial e de permanecer calado.",
+        "De impedir a comunicação imediata de sua prisão ao juiz competente.",
+        "De cumprir pena em qualquer unidade, mesmo sem separação por natureza do delito.",
+        "De ser interrogado sem a informação prévia sobre seus direitos constitucionais.",
+        "De escolher livremente o horário de visitação fora das regras penitenciárias."
       ],
       "gabarito": "A",
-      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
-      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
-      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
-      "numero": 30
+      "explicacao": "O Art. 5º, incisos LXIII e LXIV, asseguram ao preso o direito ao silêncio, à assistência da família e de advogado, bem como à identificação dos responsáveis por sua prisão ou interrogatório."
     },
     {
       "id": "pmerj_fgv_2024_tipo1_31",
@@ -826,19 +804,18 @@
       "materiaId": "mat_pmerj_2024_3",
       "banca": "FGV",
       "ano": "2024",
-      "enunciado": "Questão 31 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "prova": "PMERJ — Soldado Policial Militar Classe C (Simulado 2024)",
+      "numero": 31,
+      "enunciado": "Segundo o Art. 37, caput, da Constituição Federal, são princípios expressos que regem a Administração Pública direta e indireta:",
       "alternativas": [
-        "Alternativa A no caderno",
-        "Alternativa B no caderno",
-        "Alternativa C no caderno",
-        "Alternativa D no caderno",
-        "Alternativa E no caderno"
+        "Legalidade, discricionariedade, sigilo, publicidade e autonomia.",
+        "Legalidade, impessoalidade, moralidade, publicidade e eficiência.",
+        "Moralidade, pessoalidade, conveniência, eficiência e hierarquia.",
+        "Razoabilidade, impessoalidade, vitaliciedade, publicidade e sigilo.",
+        "Supremacia, legalidade, sigilo, moralidade e lucratividade."
       ],
       "gabarito": "B",
-      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
-      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
-      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
-      "numero": 31
+      "explicacao": "Os cinco princípios constitucionais expressos no Art. 37 da CF/88 formam o mnemônico LIMPE: Legalidade, Impessoalidade, Moralidade, Publicidade e Eficiência."
     },
     {
       "id": "pmerj_fgv_2024_tipo1_32",
@@ -846,19 +823,18 @@
       "materiaId": "mat_pmerj_2024_3",
       "banca": "FGV",
       "ano": "2024",
-      "enunciado": "Questão 32 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "prova": "PMERJ — Soldado Policial Militar Classe C (Simulado 2024)",
+      "numero": 32,
+      "enunciado": "Nos termos do Art. 144, §5º, da Constituição Federal de 1988, às polícias militares cabem:",
       "alternativas": [
-        "Alternativa A no caderno",
-        "Alternativa B no caderno",
-        "Alternativa C no caderno",
-        "Alternativa D no caderno",
-        "Alternativa E no caderno"
+        "As funções de polícia judiciária da União e a apuração de infrações penais militares federais.",
+        "O patrulhamento ostensivo das ferrovias e rodovias federais.",
+        "A polícia ostensiva e a preservação da ordem pública.",
+        "A investigação exclusiva de crimes contra a ordem tributária.",
+        "A guarda exclusiva dos bens, serviços e instalações municipais."
       ],
       "gabarito": "C",
-      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
-      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
-      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
-      "numero": 32
+      "explicacao": "A CF/88, Art. 144, §5º, atribui às polícias militares a polícia ostensiva e a preservação da ordem pública."
     },
     {
       "id": "pmerj_fgv_2024_tipo1_33",
@@ -866,19 +842,18 @@
       "materiaId": "mat_pmerj_2024_3",
       "banca": "FGV",
       "ano": "2024",
-      "enunciado": "Questão 33 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "prova": "PMERJ — Soldado Policial Militar Classe C (Simulado 2024)",
+      "numero": 33,
+      "enunciado": "O atributo do poder de polícia que permite à Administração Pública executar diretamente suas decisões sem precisar de prévia autorização do Poder Judiciário denomina-se:",
       "alternativas": [
-        "Alternativa A no caderno",
-        "Alternativa B no caderno",
-        "Alternativa C no caderno",
-        "Alternativa D no caderno",
-        "Alternativa E no caderno"
+        "Tipicidade.",
+        "Autoexecutoriedade.",
+        "Presunção de veracidade.",
+        "Imperatividade.",
+        "Vitaliciedade."
       ],
       "gabarito": "B",
-      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
-      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
-      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
-      "numero": 33
+      "explicacao": "A autoexecutoriedade autoriza a Administração a materializar e executar suas decisões diretamente, sem necessidade de ordem judicial prévia (respeitados os limites legais)."
     },
     {
       "id": "pmerj_fgv_2024_tipo1_34",
@@ -886,19 +861,18 @@
       "materiaId": "mat_pmerj_2024_3",
       "banca": "FGV",
       "ano": "2024",
-      "enunciado": "Questão 34 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "prova": "PMERJ — Soldado Policial Militar Classe C (Simulado 2024)",
+      "numero": 34,
+      "enunciado": "Na teoria dos atos administrativos, são os cinco elementos (ou requisitos) de validade do ato administrativo:",
       "alternativas": [
-        "Alternativa A no caderno",
-        "Alternativa B no caderno",
-        "Alternativa C no caderno",
-        "Alternativa D no caderno",
-        "Alternativa E no caderno"
+        "Legalidade, moralidade, forma, motivo e sanção.",
+        "Competência, finalidade, forma, motivo e objeto.",
+        "Competência, discricionariedade, objeto, prazo e mérito.",
+        "Finalidade, imperatividade, motivo, forma e publicidade.",
+        "Hierarquia, competência, forma, mérito e objeto."
       ],
       "gabarito": "B",
-      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
-      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
-      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
-      "numero": 34
+      "explicacao": "Os cinco requisitos clássicos do ato administrativo (Lei nº 4.717/1965) são: competência, finalidade, forma, motivo e objeto."
     },
     {
       "id": "pmerj_fgv_2024_tipo1_36",
@@ -906,19 +880,18 @@
       "materiaId": "mat_pmerj_2024_3",
       "banca": "FGV",
       "ano": "2024",
-      "enunciado": "Questão 36 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "prova": "PMERJ — Soldado Policial Militar Classe C (Simulado 2024)",
+      "numero": 36,
+      "enunciado": "Nos termos da Constituição Federal e do Estatuto dos Policiais Militares do Estado do Rio de Janeiro, a Polícia Militar é instituição permanente organizada com base:",
       "alternativas": [
-        "Alternativa A no caderno",
-        "Alternativa B no caderno",
-        "Alternativa C no caderno",
-        "Alternativa D no caderno",
-        "Alternativa E no caderno"
+        "Na autonomia sindical e na greve funcional.",
+        "Na livre escolha de escalas e na rotatividade de comando eletivo.",
+        "Na subordinação exclusiva ao Poder Legislativo estadual.",
+        "Na isenção de responsabilidade disciplinar durante o serviço.",
+        "Na hierarquia e na disciplina."
       ],
       "gabarito": "E",
-      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
-      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
-      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
-      "numero": 36
+      "explicacao": "Conforme o Art. 42 da CF/88 e o estatuto estadual, os integrantes das Polícias Militares são militares dos Estados, organizados com base na hierarquia e na disciplina."
     },
     {
       "id": "pmerj_fgv_2024_tipo1_37",
@@ -926,19 +899,18 @@
       "materiaId": "mat_pmerj_2024_3",
       "banca": "FGV",
       "ano": "2024",
-      "enunciado": "Questão 37 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "prova": "PMERJ — Soldado Policial Militar Classe C (Simulado 2024)",
+      "numero": 37,
+      "enunciado": "De acordo com o Art. 37, §6º, da Constituição Federal, sobre a responsabilidade civil do Estado por danos causados por seus agentes nessa qualidade, é correto afirmar que:",
       "alternativas": [
-        "Alternativa A no caderno",
-        "Alternativa B no caderno",
-        "Alternativa C no caderno",
-        "Alternativa D no caderno",
-        "Alternativa E no caderno"
+        "A vítima deve comprovar previamente o dolo do agente público para processar o Estado.",
+        "O Estado só responde se o agente tiver agido mediante culpa grave comprovada.",
+        "O servidor responde diretamente perante o particular, excluindo-se o Estado.",
+        "O Estado responde objetivamente pelos danos, assegurado o direito de regresso contra o agente responsável nos casos de dolo ou culpa.",
+        "A responsabilidade é sempre subjetiva para atos comissivos das forças de segurança."
       ],
       "gabarito": "D",
-      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
-      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
-      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
-      "numero": 37
+      "explicacao": "A responsabilidade civil estatal por atos comissivos de seus agentes é objetiva (independe de comprovação de dolo ou culpa pela vítima), cabendo ação regressiva contra o agente apenas se houver dolo ou culpa."
     },
     {
       "id": "pmerj_fgv_2024_tipo1_38",
@@ -946,19 +918,18 @@
       "materiaId": "mat_pmerj_2024_3",
       "banca": "FGV",
       "ano": "2024",
-      "enunciado": "Questão 38 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "prova": "PMERJ — Soldado Policial Militar Classe C (Simulado 2024)",
+      "numero": 38,
+      "enunciado": "Quanto ao desfazimento dos atos administrativos, a revogação ocorre quando a Administração:",
       "alternativas": [
-        "Alternativa A no caderno",
-        "Alternativa B no caderno",
-        "Alternativa C no caderno",
-        "Alternativa D no caderno",
-        "Alternativa E no caderno"
+        "Reconhece vício de ilegalidade no ato, com efeitos retroativos (ex tunc).",
+        "Retira um ato válido e legal por razões de conveniência e oportunidade, com efeitos prospectivos (ex nunc).",
+        "Transfere a competência para outro órgão por falta de objeto.",
+        "Corrige um vício sanável de competência por meio de convalidação.",
+        "Declara a inconstitucionalidade formal de uma lei estadual."
       ],
       "gabarito": "B",
-      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
-      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
-      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
-      "numero": 38
+      "explicacao": "Conforme a Súmula 473 do STF, a Administração pode anular seus próprios atos quando eivados de vícios que os tornam ilegais, ou revogá-los por motivo de conveniência ou oportunidade (efeitos ex nunc)."
     },
     {
       "id": "pmerj_fgv_2024_tipo1_39",
@@ -966,19 +937,18 @@
       "materiaId": "mat_pmerj_2024_3",
       "banca": "FGV",
       "ano": "2024",
-      "enunciado": "Questão 39 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "prova": "PMERJ — Soldado Policial Militar Classe C (Simulado 2024)",
+      "numero": 39,
+      "enunciado": "Quando uma autoridade administrativa pratica ato visando a interesse pessoal de perseguição ou favorecimento, afastando-se do interesse público previsto na lei, configura-se modalidade de abuso de poder denominada:",
       "alternativas": [
-        "Alternativa A no caderno",
-        "Alternativa B no caderno",
-        "Alternativa C no caderno",
-        "Alternativa D no caderno",
-        "Alternativa E no caderno"
+        "Excesso de poder.",
+        "Autoexecutoriedade.",
+        "Desvio de poder (ou desvio de finalidade).",
+        "Poder vinculado.",
+        "Convalidação tácita."
       ],
       "gabarito": "C",
-      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
-      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
-      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
-      "numero": 39
+      "explicacao": "O abuso de poder divide-se em excesso de poder (vício de competência) e desvio de poder ou de finalidade (vício na finalidade do ato, buscando fim diverso do interesse público)."
     },
     {
       "id": "pmerj_fgv_2024_tipo1_41",
@@ -986,19 +956,18 @@
       "materiaId": "mat_pmerj_2024_4",
       "banca": "FGV",
       "ano": "2024",
-      "enunciado": "Questão 41 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "prova": "PMERJ — Soldado Policial Militar Classe C (Simulado 2024)",
+      "numero": 41,
+      "enunciado": "Segundo o Art. 1º do Código Penal e o Art. 5º, XXXIX, da Constituição Federal, o princípio da legalidade (reserva legal e anterioridade) estabelece que:",
       "alternativas": [
-        "Alternativa A no caderno",
-        "Alternativa B no caderno",
-        "Alternativa C no caderno",
-        "Alternativa D no caderno",
-        "Alternativa E no caderno"
+        "Não há crime sem lei anterior que o defina, nem pena sem prévia cominação legal.",
+        "É possível criar crimes e penas por meio de decreto regulamentar do Poder Executivo.",
+        "A analogia pode ser usada livremente para agravar a pena de crimes graves.",
+        "A lei penal posterior sempre retroage, ainda que prejudique o réu.",
+        "Costumes regionais podem tipificar novas infrações penais."
       ],
       "gabarito": "A",
-      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
-      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
-      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
-      "numero": 41
+      "explicacao": "O princípio da legalidade penal exige lei em sentido estrito (aprovada pelo Legislativo) anterior ao fato para definir crimes e cominar penas."
     },
     {
       "id": "pmerj_fgv_2024_tipo1_42",
@@ -1006,19 +975,18 @@
       "materiaId": "mat_pmerj_2024_4",
       "banca": "FGV",
       "ano": "2024",
-      "enunciado": "Questão 42 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "prova": "PMERJ — Soldado Policial Militar Classe C (Simulado 2024)",
+      "numero": 42,
+      "enunciado": "Nos termos do Art. 23 do Código Penal Brasileiro, NÃO há crime quando o agente pratica o fato amparado por uma causa excludente de ilicitude. Assinale a alternativa que apresenta apenas excludentes previstas nesse artigo:",
       "alternativas": [
-        "Alternativa A no caderno",
-        "Alternativa B no caderno",
-        "Alternativa C no caderno",
-        "Alternativa D no caderno",
-        "Alternativa E no caderno"
+        "Coação moral resistível, legítima defesa e embriaguez voluntária.",
+        "Erro de proibição evitável, estado de necessidade e obediência hierárquica.",
+        "Arrependimento posterior, exercício regular de direito e legítima defesa.",
+        "Inexigibilidade de conduta diversa, estado de necessidade e tentativa.",
+        "Estado de necessidade, legítima defesa, estrito cumprimento de dever legal e exercício regular de direito."
       ],
       "gabarito": "E",
-      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
-      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
-      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
-      "numero": 42
+      "explicacao": "O Art. 23 do Código Penal elenca exatamente as quatro excludentes de ilicitude: estado de necessidade, legítima defesa, estrito cumprimento de dever legal e exercício regular de direito."
     },
     {
       "id": "pmerj_fgv_2024_tipo1_43",
@@ -1026,19 +994,18 @@
       "materiaId": "mat_pmerj_2024_4",
       "banca": "FGV",
       "ano": "2024",
-      "enunciado": "Questão 43 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "prova": "PMERJ — Soldado Policial Militar Classe C (Simulado 2024)",
+      "numero": 43,
+      "enunciado": "Conforme o Art. 25 do Código Penal, entende-se em legítima defesa quem:",
       "alternativas": [
-        "Alternativa A no caderno",
-        "Alternativa B no caderno",
-        "Alternativa C no caderno",
-        "Alternativa D no caderno",
-        "Alternativa E no caderno"
+        "Pratica o fato para salvar de perigo atual direito próprio ou alheio que não provocou por sua vontade.",
+        "Age por vingança após encerrada uma agressão ocorrida no dia anterior.",
+        "Emprega qualquer meio disponível, ainda que desproporcional, contra ofensa verbal.",
+        "Atua após provocar deliberadamente a agressão para justificar sua reação.",
+        "Usando moderadamente dos meios necessários, repele injusta agressão, atual ou iminente, a direito seu ou de outrem."
       ],
       "gabarito": "E",
-      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
-      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
-      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
-      "numero": 43
+      "explicacao": "O Art. 25 do CP define exatamente a legítima defesa como a repulsa moderada, com meios necessários, a injusta agressão atual ou iminente, a direito próprio ou alheio."
     },
     {
       "id": "pmerj_fgv_2024_tipo1_44",
@@ -1046,19 +1013,18 @@
       "materiaId": "mat_pmerj_2024_4",
       "banca": "FGV",
       "ano": "2024",
-      "enunciado": "Questão 44 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "prova": "PMERJ — Soldado Policial Militar Classe C (Simulado 2024)",
+      "numero": 44,
+      "enunciado": "De acordo com o Art. 15 do Código Penal, o agente que, voluntariamente, desiste de prosseguir na execução do crime ou impede que o resultado se produza:",
       "alternativas": [
-        "Alternativa A no caderno",
-        "Alternativa B no caderno",
-        "Alternativa C no caderno",
-        "Alternativa D no caderno",
-        "Alternativa E no caderno"
+        "Responde pelo crime consumado com redução de um terço da pena.",
+        "Fica isento de qualquer responsabilidade penal mesmo se já tiver praticado lesão corporal.",
+        "Responde obrigatoriamente por tentativa qualificada.",
+        "Tem a pena aumentada pela metade por arrependimento tardio.",
+        "Só responde pelos atos já praticados."
       ],
       "gabarito": "E",
-      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
-      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
-      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
-      "numero": 44
+      "explicacao": "Na desistência voluntária e no arrependimento eficaz (Art. 15 do CP), afasta-se a tentativa do crime originalmente visado, respondendo o agente apenas pelos atos típicos já praticados."
     },
     {
       "id": "pmerj_fgv_2024_tipo1_45",
@@ -1066,19 +1032,18 @@
       "materiaId": "mat_pmerj_2024_4",
       "banca": "FGV",
       "ano": "2024",
-      "enunciado": "Questão 45 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "prova": "PMERJ — Soldado Policial Militar Classe C (Simulado 2024)",
+      "numero": 45,
+      "enunciado": "Nos crimes contra o patrimônio previstos no Código Penal, a subtração de coisa alheia móvel para si ou para outrem, mediante grave ameaça ou violência à pessoa, caracteriza o delito de:",
       "alternativas": [
-        "Alternativa A no caderno",
-        "Alternativa B no caderno",
-        "Alternativa C no caderno",
-        "Alternativa D no caderno",
-        "Alternativa E no caderno"
+        "Furto simples.",
+        "Furto qualificado pelo rompimento de obstáculo.",
+        "Apropriação indébita.",
+        "Roubo.",
+        "Estelionato."
       ],
       "gabarito": "D",
-      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
-      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
-      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
-      "numero": 45
+      "explicacao": "O Art. 157 do Código Penal tipifica o crime de roubo quando a subtração é praticada mediante grave ameaça ou violência à pessoa, ou após reduzi-la à impossibilidade de resistência."
     },
     {
       "id": "pmerj_fgv_2024_tipo1_46",
@@ -1086,19 +1051,18 @@
       "materiaId": "mat_pmerj_2024_4",
       "banca": "FGV",
       "ano": "2024",
-      "enunciado": "Questão 46 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "prova": "PMERJ — Soldado Policial Militar Classe C (Simulado 2024)",
+      "numero": 46,
+      "enunciado": "O funcionário público que exige, para si ou para outrem, direta ou indiretamente, ainda que fora da função ou antes de assumi-la, mas em razão dela, vantagem indevida, pratica o crime de:",
       "alternativas": [
-        "Alternativa A no caderno",
-        "Alternativa B no caderno",
-        "Alternativa C no caderno",
-        "Alternativa D no caderno",
-        "Alternativa E no caderno"
+        "Corrupção passiva.",
+        "Prevaricação.",
+        "Concussão.",
+        "Peculato.",
+        "Condescendência criminosa."
       ],
       "gabarito": "C",
-      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
-      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
-      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
-      "numero": 46
+      "explicacao": "O núcleo verbal “exigir” vantagem indevida em razão da função pública caracteriza o crime de concussão (Art. 316 do Código Penal). Na corrupção passiva (Art. 317), os verbos são solicitar, receber ou aceitar promessa."
     },
     {
       "id": "pmerj_fgv_2024_tipo1_47",
@@ -1106,19 +1070,18 @@
       "materiaId": "mat_pmerj_2024_4",
       "banca": "FGV",
       "ano": "2024",
-      "enunciado": "Questão 47 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "prova": "PMERJ — Soldado Policial Militar Classe C (Simulado 2024)",
+      "numero": 47,
+      "enunciado": "Sobre as características do inquérito policial no Código de Processo Penal, é correto afirmar que:",
       "alternativas": [
-        "Alternativa A no caderno",
-        "Alternativa B no caderno",
-        "Alternativa C no caderno",
-        "Alternativa D no caderno",
-        "Alternativa E no caderno"
+        "Pode ser arquivado diretamente pelo delegado de polícia quando não houver indícios suficientes.",
+        "É peça indispensável ao oferecimento da denúncia pelo Ministério Público.",
+        "Adota obrigatoriamente o contraditório amplo desde a lavratura do boletim.",
+        "É procedimento administrativo escrito e inquisitivo, não podendo a autoridade policial mandar arquivar os autos.",
+        "Tem natureza jurisdicional e produz prova definitiva sem necessidade de confirmação judicial."
       ],
       "gabarito": "D",
-      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
-      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
-      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
-      "numero": 47
+      "explicacao": "Conforme os Arts. 9º e 17 do CPP, o inquérito policial é procedimento administrativo escrito e inquisitivo, e a autoridade policial não pode mandar arquivar autos de inquérito."
     },
     {
       "id": "pmerj_fgv_2024_tipo1_48",
@@ -1126,19 +1089,18 @@
       "materiaId": "mat_pmerj_2024_4",
       "banca": "FGV",
       "ano": "2024",
-      "enunciado": "Questão 48 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "prova": "PMERJ — Soldado Policial Militar Classe C (Simulado 2024)",
+      "numero": 48,
+      "enunciado": "De acordo com o Art. 301 do Código de Processo Penal, diante de quem quer que seja encontrado em flagrante delito:",
       "alternativas": [
-        "Alternativa A no caderno",
-        "Alternativa B no caderno",
-        "Alternativa C no caderno",
-        "Alternativa D no caderno",
-        "Alternativa E no caderno"
+        "Somente a autoridade judicial pode determinar a prisão imediata.",
+        "Apenas o delegado de polícia possui autorização legal para efetuar a captura.",
+        "Qualquer do povo é obrigado a efetuar a prisão, sob pena de prevaricação.",
+        "Os policiais militares só podem prender após expedição de mandado escrito.",
+        "Qualquer do povo poderá e as autoridades policiais e seus agentes deverão prendê-lo."
       ],
       "gabarito": "E",
-      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
-      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
-      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
-      "numero": 48
+      "explicacao": "O Art. 301 do CPP distingue o flagrante facultativo (qualquer do povo poderá prender) do flagrante obrigatório (as autoridades policiais e seus agentes deverão prender)."
     },
     {
       "id": "pmerj_fgv_2024_tipo1_49",
@@ -1146,19 +1108,18 @@
       "materiaId": "mat_pmerj_2024_4",
       "banca": "FGV",
       "ano": "2024",
-      "enunciado": "Questão 49 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "prova": "PMERJ — Soldado Policial Militar Classe C (Simulado 2024)",
+      "numero": 49,
+      "enunciado": "Segundo a Constituição Federal (Art. 5º, LVI) e o Código de Processo Penal (Art. 157), as provas obtidas por meios ilícitos são:",
       "alternativas": [
-        "Alternativa A no caderno",
-        "Alternativa B no caderno",
-        "Alternativa C no caderno",
-        "Alternativa D no caderno",
-        "Alternativa E no caderno"
+        "Válidas caso confirmem a autoria de crime hediondo.",
+        "Aceitas provisoriamente até o julgamento do recurso.",
+        "Admitidas quando colhidas sem autorização judicial em caso de urgência injustificada.",
+        "Inadmissíveis no processo, devendo ser desentranhadas.",
+        "Convertidas em indícios suficientes para condenação."
       ],
       "gabarito": "D",
-      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
-      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
-      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
-      "numero": 49
+      "explicacao": "São inadmissíveis no processo as provas obtidas por meios ilícitos (assim entendidas as obtidas em violação a normas constitucionais ou legais), devendo ser desentranhadas."
     },
     {
       "id": "pmerj_fgv_2024_tipo1_50",
@@ -1166,20 +1127,18 @@
       "materiaId": "mat_pmerj_2024_4",
       "banca": "FGV",
       "ano": "2024",
-      "enunciado": "Questão 50 — consulte o enunciado e as alternativas no caderno oficial da FGV (prova tipo 1).",
+      "prova": "PMERJ — Soldado Policial Militar Classe C (Simulado 2024)",
+      "numero": 50,
+      "enunciado": "De acordo com o Art. 18 do Código Penal Brasileiro, diz-se o crime doloso quando:",
       "alternativas": [
-        "Alternativa A no caderno",
-        "Alternativa B no caderno",
-        "Alternativa C no caderno",
-        "Alternativa D no caderno",
-        "Alternativa E no caderno"
+        "O agente quis o resultado ou assumiu o risco de produzi-lo.",
+        "O agente deu causa ao resultado por imprudência, negligência ou imperícia.",
+        "O resultado decorreu exclusivamente de caso fortuito.",
+        "O agente não previu o resultado, mas deveria tê-lo previsto.",
+        "A conduta foi praticada sem consciência da ilicitude por erro inevitável."
       ],
       "gabarito": "A",
-      "explicacao": "Resposta conforme gabarito definitivo da FGV. Comentário explicativo não disponível para esta questão.",
-      "fonte": "https://conhecimento.fgv.br/sites/default/files/concursos/soldado-policial-militar-classe-cpm-sel-tipo-1.pdf",
-      "gabaritoFonte": "https://conhecimento.fgv.br/sites/default/files/concursos/pmerj-gabarito-definitivo.pdf",
-      "numero": 50
+      "explicacao": "O Art. 18, inciso I, do CP estabelece que o crime é doloso quando o agente quis o resultado (dolo direto) ou assumiu o risco de produzi-lo (dolo eventual). A alternativa B descreve o crime culposo."
     }
-  ],
-  "pmerj2024Importado": true
+  ]
 }

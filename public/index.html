@@ -133,6 +133,30 @@ footer a{color:#cbd5e1}
 .toast.show{display:block}
 .empty{text-align:center;padding:40px 20px;color:var(--muted)}
 .empty b{color:var(--text)}
+/* Coletor */
+.collector-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 18px}
+.collector-tabs button{border:2px solid var(--border);background:#fff;color:var(--muted);border-radius:12px;padding:10px 16px;font-weight:700;font-size:14px}
+.collector-tabs button.active{border-color:var(--primary);background:#eaf2fb;color:var(--primary)}
+.banca-checks{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.banca-check{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1.5px solid var(--border);border-radius:10px;background:#f8fafc;font-size:13px;font-weight:600;cursor:pointer;user-select:none}
+.banca-check input{width:auto!important;margin:0}
+.collector-item{border:1.5px solid var(--border);border-radius:14px;padding:18px;background:#fff;margin-bottom:14px;box-shadow:var(--shadow)}
+.collector-item.dup{border-color:#f59e0b;background:#fffbeb}
+.collector-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border)}
+.collector-badge-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.collector-alert{padding:12px 14px;border-radius:12px;font-size:14px;margin-top:12px}
+.collector-alert.error{background:#ffe8e3;color:#9a3412;border:1px solid #fdba74}
+.collector-alert.info{background:#eaf2fb;color:var(--primary);border:1px solid #bfdbfe}
+/* Auth */
+.auth-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:#f1f5f9;padding:4px;border-radius:12px;margin:14px 0 16px}
+.auth-tabs button{border:none;background:transparent;color:var(--muted);padding:9px 8px;border-radius:9px;font-weight:700;font-size:13px;transition:.15s}
+.auth-tabs button.active{background:#fff;color:var(--primary);box-shadow:0 2px 8px rgba(15,76,129,.08)}
+.auth-label{display:block;font-size:13px;font-weight:700;color:var(--muted)}
+.auth-divider{display:flex;align-items:center;gap:12px;margin:18px 0;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+.auth-divider::before,.auth-divider::after{content:'';flex:1;height:1px;background:var(--border)}
+.auth-msg{font-size:13px;padding:10px 12px;border-radius:10px;margin-bottom:12px}
+.auth-msg.error{background:#ffe8e3;color:#9a3412;border:1px solid #fdba74}
+.auth-msg.success{background:#e6f9f3;color:#0f5132;border:1px solid #a7f3d0}
 </style>
 </head>
 <body>
@@ -167,7 +191,7 @@ footer a{color:#cbd5e1}
     <div class="container">
       <span class="badge" style="background:rgba(255,255,255,.2);color:#fff">100% GRATUITO • COM GABARITO COMENTADO</span>
       <h1>Simulados de questões para concurso, separados por cargo e matéria</h1>
-      <p>Treine por cargo e matéria e acompanhe seu desempenho. A seleção PMERJ referencia a prova oficial da FGV; os demais cargos contêm exemplos didáticos não verificados. Gratuito para estudar.</p>
+      <p>Treine por cargo e matéria com enunciados completos, alternativas e gabarito comentado direto na plataforma. Gratuito para estudar.</p>
       <div class="search-box">
         <input id="heroSearch" placeholder="Busque por cargo, matéria ou palavra-chave...">
         <select id="heroCargo"><option value="">Todos os cargos</option></select>
@@ -308,10 +332,11 @@ footer a{color:#cbd5e1}
           <span class="badge badge-green" id="qMateriaBadge">Matéria</span>
           <span class="badge badge-gray" id="qModoBadge">Modo Treino</span>
         </div>
-        <div style="display:flex;gap:16px;align-items:center">
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
           <span class="timer" id="qTimer">⏱️ 00:00</span>
           <span id="qCounter" style="font-weight:700;color:var(--muted)">Questão 1 de 10</span>
-          <button class="btn btn-danger btn-sm" onclick="confirmFinish()">Finalizar</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="cancelSimulado()">Cancelar</button>
+          <button type="button" class="btn btn-danger btn-sm" onclick="confirmFinish()">Finalizar</button>
         </div>
       </div>
       <div class="q-progress"><div id="qProgressBar" style="width:0%"></div></div>
@@ -377,6 +402,7 @@ footer a{color:#cbd5e1}
       <div class="admin-side">
         <h3>🔐 Painel Admin</h3>
         <button data-tab="dash" class="active" onclick="adminTab('dash')">📊 Dashboard</button>
+        <button data-tab="coletor" onclick="adminTab('coletor')">🤖 Coletor de Bancas</button>
         <button data-tab="questoes" onclick="adminTab('questoes')">📝 Questões</button>
         <button data-tab="cargos" onclick="adminTab('cargos')">💼 Cargos</button>
         <button data-tab="materias" onclick="adminTab('materias')">📚 Matérias</button>
@@ -398,6 +424,7 @@ footer a{color:#cbd5e1}
           <div class="card">
             <h3>🚀 Ações rápidas</h3>
             <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
+              <button class="btn btn-accent" onclick="adminTab('coletor')">🤖 Coletar questões de bancas</button>
               <button class="btn btn-primary" onclick="adminTab('questoes');openQuestaoModal()">+ Nova questão</button>
               <button class="btn btn-outline" onclick="adminTab('cargos')">+ Novo cargo</button>
               <button class="btn btn-outline" onclick="adminTab('materias')">+ Nova matéria</button>
@@ -415,6 +442,104 @@ footer a{color:#cbd5e1}
           </div>
         </div>
 
+        <!-- COLETOR DE BANCAS -->
+        <div id="admin-coletor" class="hidden">
+          <div class="card">
+            <h2 style="color:var(--primary)">🤖 Coletor de Bancas</h2>
+            <p style="color:var(--muted);font-size:14px;margin-top:4px">Busque questões na web ou extraia de links, PDFs e textos de provas. O algoritmo identifica a <b>banca</b> e a <b>prova</b> de origem, vincula a cargos e matérias existentes (ou cria novos quando necessário) e prepara o lote para sua aprovação.</p>
+
+            <div class="collector-tabs" role="tablist">
+              <button type="button" class="active" data-cmode="search" onclick="setCollectorMode('search')">🌐 Busca na Web</button>
+              <button type="button" data-cmode="url" onclick="setCollectorMode('url')">🔗 Link / URL</button>
+              <button type="button" data-cmode="text_pdf" onclick="setCollectorMode('text_pdf')">📄 PDF ou Texto</button>
+            </div>
+
+            <datalist id="colCargosDatalist"></datalist>
+            <datalist id="colMateriasDatalist"></datalist>
+
+            <!-- Modo 1: Busca na Web -->
+            <div id="colMode-search">
+              <div style="margin-bottom:14px">
+                <label style="font-size:13px;font-weight:700;color:var(--muted);display:block">Bancas organizadoras</label>
+                <div class="banca-checks" id="colBancaChecks">
+                  <label class="banca-check"><input type="checkbox" value="FGV" checked> FGV</label>
+                  <label class="banca-check"><input type="checkbox" value="Cebraspe" checked> Cebraspe</label>
+                  <label class="banca-check"><input type="checkbox" value="FCC"> FCC</label>
+                  <label class="banca-check"><input type="checkbox" value="Vunesp"> Vunesp</label>
+                  <label class="banca-check"><input type="checkbox" value="Instituto AOCP"> Instituto AOCP</label>
+                  <label class="banca-check"><input type="checkbox" value="IBFC"> IBFC</label>
+                  <label class="banca-check"><input type="checkbox" value="Cesgranrio"> Cesgranrio</label>
+                  <label class="banca-check"><input type="checkbox" value="Fundatec"> Fundatec</label>
+                </div>
+              </div>
+              <div class="form-grid">
+                <div><label>Outras bancas (opcional, separadas por vírgula)</label><input id="colBancasCustom" placeholder="Ex: Idecan, Quadrix, Ibam"></div>
+                <div><label>Cargo alvo (existente ou novo)</label><input id="colSearchCargo" list="colCargosDatalist" placeholder="Ex: Analista Administrativo, Polícia Civil..."></div>
+                <div><label>Matéria alvo (opcional)</label><input id="colSearchMateria" list="colMateriasDatalist" placeholder="Ex: Direito Constitucional, Língua Portuguesa..."></div>
+                <div><label>Ano preferencial (opcional)</label><input id="colSearchAno" placeholder="Ex: 2024"></div>
+                <div><label>Assunto / tema específico (opcional)</label><input id="colSearchTema" placeholder="Ex: Atos administrativos, Crase, Licitações..."></div>
+                <div><label>Quantidade de questões (1 a 15)</label><select id="colSearchQtd"><option value="3">3 questões</option><option value="5" selected>5 questões</option><option value="10">10 questões</option><option value="15">15 questões</option></select></div>
+              </div>
+            </div>
+
+            <!-- Modo 2: URL -->
+            <div id="colMode-url" class="hidden">
+              <div class="form-grid">
+                <div style="grid-column:1/-1"><label>URL pública da prova ou página de questões *</label><input id="colUrl" type="url" placeholder="https://..."></div>
+                <div><label>Cargo de referência (opcional)</label><input id="colUrlCargo" list="colCargosDatalist" placeholder="Se a página não informar o cargo"></div>
+                <div><label>Matéria de referência (opcional)</label><input id="colUrlMateria" list="colMateriasDatalist" placeholder="Se a página não informar a matéria"></div>
+                <div><label>Quantidade máxima</label><select id="colUrlQtd"><option value="3">3 questões</option><option value="5" selected>5 questões</option><option value="10">10 questões</option><option value="15">15 questões</option></select></div>
+              </div>
+            </div>
+
+            <!-- Modo 3: PDF ou Texto -->
+            <div id="colMode-text_pdf" class="hidden">
+              <div class="form-grid">
+                <div style="grid-column:1/-1">
+                  <label>Enviar PDF da prova / caderno de questões (até 6 MB)</label>
+                  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+                    <input id="colPdfFile" type="file" accept=".pdf,application/pdf" onchange="handleCollectorPdf(event)" style="max-width:360px">
+                    <button type="button" class="btn btn-outline btn-sm hidden" id="colPdfClearBtn" onclick="clearCollectorPdf()">Limpar PDF</button>
+                    <span id="colPdfStatus" style="font-size:13px;color:var(--muted)">Nenhum arquivo selecionado.</span>
+                  </div>
+                </div>
+                <div style="grid-column:1/-1"><label>Ou cole o texto das questões / prova</label><textarea id="colRawText" style="min-height:140px" placeholder="Cole aqui o cabeçalho da prova (banca, concurso, ano), enunciados, alternativas e gabarito..."></textarea></div>
+                <div><label>Banca (opcional)</label><input id="colTextBanca" placeholder="Ex: FGV, Cebraspe..."></div>
+                <div><label>Cargo (opcional)</label><input id="colTextCargo" list="colCargosDatalist" placeholder="Ex: Técnico Judiciário"></div>
+                <div><label>Matéria (opcional)</label><input id="colTextMateria" list="colMateriasDatalist" placeholder="Ex: Direito Administrativo"></div>
+                <div><label>Ano (opcional)</label><input id="colTextAno" placeholder="Ex: 2024"></div>
+                <div><label>Quantidade máxima</label><select id="colTextQtd"><option value="5" selected>5 questões</option><option value="10">10 questões</option><option value="15">15 questões</option></select></div>
+              </div>
+            </div>
+
+            <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:18px">
+              <button type="button" class="btn btn-primary" id="colCollectBtn" onclick="runCollector()">🔎 Coletar questões</button>
+              <span id="colLoading" class="hidden" style="font-size:14px;color:var(--primary);font-weight:700">⏳ Coletando e analisando questões, bancas e provas...</span>
+            </div>
+            <div id="colError" class="collector-alert error hidden" role="alert"></div>
+          </div>
+
+          <!-- Fila de revisão em lote -->
+          <div id="colReviewWrap" class="hidden" style="margin-top:18px">
+            <div class="card" style="margin-bottom:14px">
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">
+                <div>
+                  <h3>📋 Revisão em lote antes de publicar</h3>
+                  <p id="colSummaryText" style="font-size:13px;color:var(--muted)"></p>
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap">
+                  <button type="button" class="btn btn-outline btn-sm" onclick="collectorSelectAll(true)">Selecionar todas</button>
+                  <button type="button" class="btn btn-outline btn-sm" onclick="collectorDeselectDuplicates()">Desmarcar duplicadas</button>
+                  <button type="button" class="btn btn-outline btn-sm" onclick="clearCollectorQueue()">Limpar lote</button>
+                  <button type="button" class="btn btn-accent" id="colPublishBtn" onclick="publishCollectedBatch()">✅ Aprovar selecionadas e publicar</button>
+                </div>
+              </div>
+              <div id="colSourcesBox" class="hidden" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);font-size:13px"></div>
+            </div>
+            <div id="colQueueList"></div>
+          </div>
+        </div>
+
         <!-- QUESTÕES -->
         <div id="admin-questoes" class="hidden">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px">
@@ -424,7 +549,7 @@ footer a{color:#cbd5e1}
           <div class="filters" style="margin-bottom:14px">
             <div><label>Cargo</label><select id="admFilterCargo" onchange="renderAdminQuestoes()"><option value="">Todos</option></select></div>
             <div><label>Matéria</label><select id="admFilterMateria" onchange="renderAdminQuestoes()"><option value="">Todas</option></select></div>
-            <div><label>Buscar</label><input id="admSearch" placeholder="Buscar no enunciado..." oninput="renderAdminQuestoes()"></div>
+            <div><label>Buscar</label><input id="admSearch" placeholder="Buscar no enunciado, banca ou prova..." oninput="renderAdminQuestoes()"></div>
           </div>
           <div class="table-wrap"><table class="table"><thead><tr><th>#</th><th>Questão</th><th>Cargo / Matéria</th><th>Gabarito</th><th>Ações</th></tr></thead><tbody id="admQuestoesBody"></tbody></table></div>
         </div>
@@ -452,7 +577,7 @@ footer a{color:#cbd5e1}
               <button class="btn btn-danger" onclick="resetData()">🗑️ Restaurar dados de exemplo</button>
             </div>
             <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:14px;margin-top:16px;font-size:13px;color:#92400e">
-              <b>Formato do JSON:</b> <code>{ cargos:[{id,nome,descricao}], materias:[{id,nome,cargoId}], questoes:[{id,cargoId,materiaId,enunciado,alternativas:[...],gabarito,explicacao,banca,ano}] }</code>
+              <b>Formato do JSON:</b> <code>{ cargos:[{id,nome,descricao}], materias:[{id,nome,cargoId}], questoes:[{id,cargoId,materiaId,enunciado,alternativas:[...],gabarito,explicacao,banca,prova,ano,fonte}] }</code>
             </div>
           </div>
         </div>
@@ -481,15 +606,74 @@ footer a{color:#cbd5e1}
 <!-- CONTA -->
 <section id="authScreen" class="hidden" style="min-height:90vh;padding:40px 20px;display:flex;align-items:center;justify-content:center">
  <div class="modal" style="max-width:480px;box-shadow:var(--shadow)">
-  <div class="logo" style="margin-bottom:20px"><div class="logo-badge">🎯</div><span>Simula<em>Concurso</em></span></div>
-  <h2>Entre para estudar</h2><p style="color:var(--muted);font-size:14px;margin:8px 0 18px">Crie uma conta gratuita ou entre para acessar os simulados, matérias e seu desempenho.</p>
-  <form id="accountForm" onsubmit="submitAccount(event)">
-   <label for="accountEmail">E-mail</label><input type="email" id="accountEmail" required maxlength="254" autocomplete="email" placeholder="voce@exemplo.com">
-   <label for="accountPassword">Senha</label><input type="password" id="accountPassword" required minlength="10" maxlength="128" autocomplete="current-password" placeholder="Mínimo de 10 caracteres">
-   <p id="accountError" style="color:#b42318;font-size:13px" role="alert"></p>
-   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button type="submit" class="btn btn-primary">Entrar</button><button type="button" class="btn btn-outline" onclick="submitAccount(event,true)">Criar conta</button></div>
-  </form>
-  <p style="margin-top:18px;font-size:12px;color:var(--muted)">O cadastro é gratuito. Ainda não há recuperação de senha por e-mail.</p>
+  <div class="logo" style="margin-bottom:14px"><div class="logo-badge">🎯</div><span>Simula<em>Concurso</em></span></div>
+  <h2 id="authTitle">Entre para estudar</h2>
+  <p id="authSubtitle" style="color:var(--muted);font-size:14px;margin:6px 0 12px">Acesse com seu e-mail e senha ou conta Google para fazer simulados e salvar seu desempenho no Firebase.</p>
+
+  <p id="accountError" class="auth-msg error hidden" role="alert"></p>
+  <p id="accountSuccess" class="auth-msg success hidden" role="status"></p>
+
+  <div id="authMainBox">
+   <div class="auth-tabs" role="tablist">
+    <button type="button" class="active" data-amode="login" onclick="setAuthMode('login')">Entrar</button>
+    <button type="button" data-amode="register" onclick="setAuthMode('register')">Criar conta</button>
+    <button type="button" data-amode="reset" onclick="setAuthMode('reset')">Recuperar senha</button>
+   </div>
+
+   <!-- Login com E-mail -->
+   <form id="authPanel-login" onsubmit="signInEmailAccount(event)">
+    <label class="auth-label" for="loginEmail">E-mail</label>
+    <input id="loginEmail" type="email" autocomplete="email" placeholder="seuemail@exemplo.com" required>
+    <label class="auth-label" for="loginPassword">Senha</label>
+    <input id="loginPassword" type="password" autocomplete="current-password" placeholder="Sua senha" required>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:4px">
+     <button type="submit" id="emailLoginBtn" class="btn btn-primary" style="flex:1;justify-content:center">Entrar com e-mail</button>
+     <button type="button" class="btn btn-ghost btn-sm" onclick="setAuthMode('reset')">Esqueci minha senha</button>
+    </div>
+   </form>
+
+   <!-- Cadastro com E-mail -->
+   <form id="authPanel-register" class="hidden" onsubmit="registerEmailAccount(event)">
+    <label class="auth-label" for="regName">Nome (opcional)</label>
+    <input id="regName" type="text" autocomplete="name" maxlength="120" placeholder="Como prefere ser chamado">
+    <label class="auth-label" for="regEmail">E-mail *</label>
+    <input id="regEmail" type="email" autocomplete="email" placeholder="seuemail@exemplo.com" required>
+    <label class="auth-label" for="regPassword">Senha * (mínimo 8 caracteres)</label>
+    <input id="regPassword" type="password" autocomplete="new-password" minlength="8" placeholder="Crie uma senha forte" required>
+    <label class="auth-label" for="regPasswordConfirm">Confirmar senha *</label>
+    <input id="regPasswordConfirm" type="password" autocomplete="new-password" minlength="8" placeholder="Repita a senha" required>
+    <button type="submit" id="emailRegisterBtn" class="btn btn-primary" style="width:100%;justify-content:center;margin-top:4px">Criar conta com e-mail</button>
+   </form>
+
+   <!-- Recuperação de Senha -->
+   <form id="authPanel-reset" class="hidden" onsubmit="sendPasswordResetAccount(event)">
+    <p style="font-size:13px;color:var(--muted);margin-bottom:10px">Informe o e-mail cadastrado. Enviaremos um link para você escolher uma nova senha.</p>
+    <label class="auth-label" for="resetEmail">E-mail cadastrado *</label>
+    <input id="resetEmail" type="email" autocomplete="email" placeholder="seuemail@exemplo.com" required>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:4px">
+     <button type="submit" id="resetPassBtn" class="btn btn-primary" style="flex:1;justify-content:center">📧 Enviar link de recuperação</button>
+     <button type="button" class="btn btn-outline btn-sm" onclick="setAuthMode('login')">Voltar</button>
+    </div>
+   </form>
+
+   <div class="auth-divider">ou</div>
+   <button type="button" id="googleSignInBtn" class="btn btn-outline" style="width:100%;justify-content:center" onclick="signInGoogleAccount()">🔐 Entrar com Google</button>
+  </div>
+
+  <!-- Confirmação de E-mail -->
+  <div id="verifyEmailBox" class="hidden" style="margin-top:8px">
+   <div style="background:#f8fafc;border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:14px">
+    <h3 style="font-size:16px;margin-bottom:6px">📩 Confirme seu e-mail para continuar</h3>
+    <p style="font-size:14px;color:var(--muted)">Enviamos um link de verificação para <b id="verifyEmailAddr" style="color:var(--text)"></b>. Abra sua caixa de entrada (ou pasta de spam), clique no link e depois toque em continuar.</p>
+   </div>
+   <div style="display:flex;flex-direction:column;gap:8px">
+    <button type="button" id="refreshVerifyBtn" class="btn btn-primary" style="justify-content:center" onclick="refreshEmailVerification()">✅ Já confirmei meu e-mail, entrar</button>
+    <button type="button" id="resendVerifyBtn" class="btn btn-outline" style="justify-content:center" onclick="resendEmailVerification()">📩 Reenviar e-mail de confirmação</button>
+    <button type="button" class="btn btn-ghost btn-sm" style="justify-content:center" onclick="logoutAccount()">← Usar outra conta</button>
+   </div>
+  </div>
+
+  <p style="margin-top:18px;font-size:12px;color:var(--muted)">Autenticação gratuita via Google Firebase. Seus simulados e evolução ficam salvos na sua conta.</p>
  </div>
 </section>
 
@@ -502,8 +686,10 @@ footer a{color:#cbd5e1}
     <div class="form-grid" style="margin-top:12px">
       <div><label>Cargo *</label><select id="qCargo"></select></div>
       <div><label>Matéria *</label><select id="qMateria"></select></div>
-      <div><label>Banca</label><input id="qBanca" placeholder="Ex: FGV, Cebraspe, FCC..."></div>
+      <div><label>Banca *</label><input id="qBanca" placeholder="Ex: FGV, Cebraspe, FCC..."></div>
+      <div><label>Prova / Concurso *</label><input id="qProva" placeholder="Ex: PMERJ — Soldado Policial Militar (Tipo 1)"></div>
       <div><label>Ano</label><input id="qAno" placeholder="Ex: 2024"></div>
+      <div><label>Fonte (URL opcional)</label><input id="qFonteInput" type="url" placeholder="https://..."></div>
     </div>
     <label style="font-weight:700;font-size:13px;display:block;margin-top:12px">Enunciado *</label>
     <textarea id="qEnunciadoAdmin" placeholder="Digite o enunciado da questão..."></textarea>
@@ -545,8 +731,21 @@ footer a{color:#cbd5e1}
   </div>
 </div>
 
+<!-- MODAL CONFIRMAÇÃO -->
+<div class="modal-back" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+  <div class="modal" style="max-width:440px">
+    <h3 id="confirmModalTitle">Confirmar ação</h3>
+    <p id="confirmModalMsg" style="color:var(--muted);font-size:14px;margin:10px 0 18px"></p>
+    <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap">
+      <button type="button" class="btn btn-outline" id="confirmModalCancel" onclick="resolveConfirm(false)">Voltar</button>
+      <button type="button" class="btn btn-danger" id="confirmModalOk" onclick="resolveConfirm(true)">Confirmar</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
+<script src="/firebase-client.js"></script>
 <script>
 let isAdmin = false;
 let currentUser = null;
@@ -557,6 +756,47 @@ let siteReady = false;
 function uid(){ return 'id_' + Math.random().toString(36).slice(2,9) + Date.now().toString(36); }
 function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2600); }
 function esc(s){ return String(s??'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+let confirmResolver=null;
+function resolveConfirm(answer){
+  const modal=document.getElementById('confirmModal');
+  if(modal) modal.classList.remove('open');
+  if(confirmResolver){ const fn=confirmResolver; confirmResolver=null; fn(Boolean(answer)); }
+}
+function askConfirm({title='Confirmar ação', message='', confirmText='Confirmar', cancelText='Cancelar', danger=true}={}){
+  if(confirmResolver) resolveConfirm(false);
+  document.getElementById('confirmModalTitle').textContent=title;
+  document.getElementById('confirmModalMsg').textContent=message;
+  const okBtn=document.getElementById('confirmModalOk');
+  const cancelBtn=document.getElementById('confirmModalCancel');
+  okBtn.textContent=confirmText;
+  cancelBtn.textContent=cancelText;
+  okBtn.className='btn '+(danger?'btn-danger':'btn-primary');
+  document.getElementById('confirmModal').classList.add('open');
+  return new Promise(resolve=>{ confirmResolver=resolve; });
+}
+function safeUrl(u){
+  if(typeof u!=='string') return '';
+  const trimmed=u.trim();
+  if(!trimmed) return '';
+  try{
+    const parsed=new URL(trimmed);
+    return (parsed.protocol==='http:'||parsed.protocol==='https:') ? parsed.toString() : '';
+  }catch(_){return '';}
+}
+function formatProvaCitation(q){
+  if(q?.prova && String(q.prova).trim()) return String(q.prova).trim();
+  if(q?.banca) return 'Prova da banca '+q.banca+(q.ano?' ('+q.ano+')':'');
+  return 'Prova não informada';
+}
+function formatFirebaseError(e){
+  const msg = e?.message || String(e || 'Erro de comunicação com o Firebase.');
+  if(msg.includes('Quota exceeded')){
+    const fb = window.FirebaseBridge;
+    const url = fb ? `https://console.firebase.google.com/project/${fb.projectId}/firestore/databases/${fb.firestoreDatabaseId}/data?openUpgradeDialog=true` : '';
+    return 'Cota diária do Firestore excedida. A cota é reiniciada no dia seguinte.' + (url ? ' Detalhes: ' + url : '');
+  }
+  return msg;
+}
 
 let DB = {cargos:[],materias:[],questoes:[]};
 async function api(path, method='GET', body){
@@ -565,37 +805,128 @@ async function api(path, method='GET', body){
   if(!r.ok){if(r.status===401 && !['login','register'].includes(path))showGuest('Sua sessão terminou. Entre novamente.');throw new Error(data.error||'Erro de comunicação com o servidor.');}return data;
 }
 async function saveData(d){
-  try {const saved=await api('catalog','PUT',{catalog:d,version:catalogVersion});catalogVersion=saved.version;return true;}
-  catch(e){toast('Não foi possível salvar: '+e.message);try{const fresh=await api('catalog');DB=fresh.catalog;catalogVersion=fresh.version;refreshSelects();renderAdminAll();renderHome();}catch(_){}return false;}
+  try {
+    const fb = window.FirebaseBridge;
+    const saved = fb ? await fb.saveCatalog(d, catalogVersion) : await api('catalog','PUT',{catalog:d,version:catalogVersion});
+    catalogVersion = saved.version;
+    return true;
+  }
+  catch(e){
+    toast('Não foi possível salvar: '+formatFirebaseError(e));
+    try{
+      const fb = window.FirebaseBridge;
+      const fresh = fb ? await fb.loadCatalog(isAdmin) : await api('catalog');
+      DB=fresh.catalog;catalogVersion=fresh.version;refreshSelects();renderAdminAll();renderHome();
+    }catch(_){}
+    return false;
+  }
 }
 function loadHist(){return historyCache;}
-async function reloadHistory(){historyCache=currentUser?(await api('results')).results:[];}
-function showGuest(message=''){
+async function reloadHistory(){
+  const fb = window.FirebaseBridge;
+  historyCache = currentUser ? (fb ? (await fb.loadResults(currentUser.id)).results : (await api('results')).results) : [];
+}
+function setAuthMessages(errorMsg='', successMsg=''){
+ const errEl=document.getElementById('accountError');
+ const okEl=document.getElementById('accountSuccess');
+ if(errEl){ errEl.textContent=errorMsg||''; errEl.classList.toggle('hidden', !errorMsg); }
+ if(okEl){ okEl.textContent=successMsg||''; okEl.classList.toggle('hidden', !successMsg); }
+}
+function setAuthMode(mode){
+ ['login','register','reset'].forEach(m=>{
+   const panel=document.getElementById('authPanel-'+m);
+   if(panel) panel.classList.toggle('hidden', m!==mode);
+ });
+ document.querySelectorAll('.auth-tabs button[data-amode]').forEach(b=>b.classList.toggle('active', b.dataset.amode===mode));
+ if(mode==='reset'){
+   const le=document.getElementById('loginEmail')?.value.trim();
+   const re=document.getElementById('resetEmail');
+   if(le && re && !re.value.trim()) re.value=le;
+ }
+ setAuthMessages('','');
+}
+function showVerifyEmailScreen(user, notice=''){
+ const samePendingUser=currentUser && user && currentUser.id===user.id && !document.getElementById('verifyEmailBox').classList.contains('hidden');
+ const prevSuccess=samePendingUser ? (document.getElementById('accountSuccess')?.textContent || '') : '';
+ currentUser=user; isAdmin=false; siteReady=false;
+ document.getElementById('appShell').classList.add('hidden');
+ document.getElementById('loadingScreen').classList.add('hidden');
+ document.getElementById('authScreen').classList.remove('hidden');
+ document.getElementById('authMainBox').classList.add('hidden');
+ document.getElementById('verifyEmailBox').classList.remove('hidden');
+ document.getElementById('verifyEmailAddr').textContent=user?.email || '';
+ document.getElementById('authTitle').textContent='Verifique seu e-mail';
+ document.getElementById('authSubtitle').textContent='Falta só confirmar seu endereço de e-mail para liberar o acesso ao SimulaConcurso.';
+ setAuthMessages('', notice || prevSuccess || 'Confira sua caixa de entrada e clique no link enviado para ativar sua conta.');
+}
+function showGuest(message='', successMsg=''){
+ resolveConfirm(false);
  if(currentSim?.timerInt)clearInterval(currentSim.timerInt);currentSim=null;lastResult=null;currentUser=null;isAdmin=false;siteReady=false;historyCache=[];DB={cargos:[],materias:[],questoes:[]};catalogVersion=0;
  document.querySelectorAll('.modal-back.open').forEach(el=>el.classList.remove('open'));
  for(const id of ['homeCargos','homeMaterias','allCargos','allMaterias','historicoBox','perfConteudo','resRevisao','resPorMateria','qAlternativas','qExplicacaoBox','qFonte','admQuestoesBody','admCargosGrid','admMateriasGrid']){const el=document.getElementById(id);if(el)el.innerHTML='';}
- document.getElementById('qEnunciado').textContent='';document.getElementById('accountPassword').value='';
- document.getElementById('appShell').classList.add('hidden');document.getElementById('loadingScreen').classList.add('hidden');document.getElementById('authScreen').classList.remove('hidden');document.getElementById('accountError').textContent=message;
+ document.getElementById('qEnunciado').textContent='';
+ document.getElementById('authTitle').textContent='Entre para estudar';
+ document.getElementById('authSubtitle').textContent='Acesse com seu e-mail e senha ou conta Google para fazer simulados e salvar seu desempenho no Firebase.';
+ document.getElementById('authMainBox').classList.remove('hidden');
+ document.getElementById('verifyEmailBox').classList.add('hidden');
+ document.getElementById('appShell').classList.add('hidden');document.getElementById('loadingScreen').classList.add('hidden');document.getElementById('authScreen').classList.remove('hidden');
+ setAuthMessages(message, successMsg);
 }
+let activatingPromise = null;
 async function activateUser(user){
- currentUser=user;isAdmin=user.role==='admin';
- const [catalog,history]=await Promise.all([api('catalog'),api('results')]);
- DB=catalog.catalog;catalogVersion=catalog.version;historyCache=history.results;siteReady=true;
- refreshSelects();renderHome();renderCargosPage();renderMateriasPage();renderHistorico();updateAccountButton();
- document.getElementById('loadingScreen').classList.add('hidden');document.getElementById('authScreen').classList.add('hidden');document.getElementById('appShell').classList.remove('hidden');
- showSection('inicio');
+ if(!user) return;
+ if(!user.emailVerified){
+   showVerifyEmailScreen(user);
+   return;
+ }
+ if(currentUser && currentUser.id === user.id && currentUser.role === user.role && siteReady) return;
+ if(activatingPromise) return activatingPromise;
+ activatingPromise = (async()=>{
+   currentUser=user;isAdmin=user.role==='admin';
+   const fb = window.FirebaseBridge;
+   const [catalog,history] = fb
+     ? await Promise.all([fb.loadCatalog(isAdmin), fb.loadResults(user.id)])
+     : await Promise.all([api('catalog'), api('results')]);
+   DB=catalog.catalog;catalogVersion=catalog.version;historyCache=history.results;siteReady=true;
+   if(catalog.seededLocally){
+     document.getElementById('serverNotice').textContent='Catálogo inicial carregado localmente. Um administrador precisa entrar uma vez para gravar o catálogo no Firestore.';
+     document.getElementById('serverNotice').classList.remove('hidden');
+   } else {
+     document.getElementById('serverNotice').classList.add('hidden');
+   }
+   refreshSelects();renderHome();renderCargosPage();renderMateriasPage();renderHistorico();updateAccountButton();
+   document.getElementById('verifyEmailBox').classList.add('hidden');
+   document.getElementById('authMainBox').classList.remove('hidden');
+   document.getElementById('loadingScreen').classList.add('hidden');document.getElementById('authScreen').classList.add('hidden');document.getElementById('appShell').classList.remove('hidden');
+   showSection('inicio');
+ })();
+ try { await activatingPromise; }
+ finally { activatingPromise = null; }
 }
 async function boot(){
- try {const me=await api('me');if(me.demo){document.getElementById('serverNotice').textContent='Demonstração temporária: o Firebase ainda não está conectado. Contas e resultados serão apagados ao reiniciar.';document.getElementById('serverNotice').classList.remove('hidden');}if(!me.user){showGuest();return;}await activateUser(me.user);}
- catch(e){showGuest('Não foi possível iniciar a sessão. Verifique a conexão e tente entrar novamente.');}
+ const fb = window.FirebaseBridge;
+ if(!fb){
+   showGuest('Não foi possível inicializar o SDK do Firebase.');
+   return;
+ }
+ let initialResolved = false;
+ fb.subscribeAuth(async (user)=>{
+   if(!user){
+     if(currentUser || !initialResolved){
+       initialResolved = true;
+       showGuest();
+     }
+     return;
+   }
+   initialResolved = true;
+   if(currentUser && currentUser.id === user.id && currentUser.role === user.role && siteReady) return;
+   try { await activateUser(user); }
+   catch(e){ showGuest('Não foi possível carregar seus dados no Firebase: ' + formatFirebaseError(e)); }
+ });
 }
 async function checkSession(){
- if(!currentUser||!siteReady)return;
- try{const {user}=await api('me');if(!user||user.id!==currentUser?.id||user.role!==currentUser.role)showGuest('Sua sessão terminou ou suas permissões mudaram. Entre novamente.');}
- catch(e){document.getElementById('serverNotice').textContent='Não foi possível verificar sua sessão. Verifique sua conexão.';document.getElementById('serverNotice').classList.remove('hidden');}
+ // Gerenciado em tempo real via Firebase onAuthStateChanged
 }
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkSession();});
-setInterval(checkSession,60000);
 let currentSim = null; // {questoes, respostas:{idx:letra}, idx, modo, tempoLimite, startTime, timerInt, cargoNome}
 let lastResult = null;
 
@@ -670,7 +1001,7 @@ function heroSearchGo(){
   const cargoId = document.getElementById('heroCargo').value;
   showSection('questoes');
   // Busca simples: filtra questões e inicia treino com as encontradas
-  let list = DB.questoes.filter(x=>(!cargoId||x.cargoId===cargoId) && (!q || (x.enunciado+' '+materiaNome(x.materiaId)+' '+cargoNome(x.cargoId)).toLowerCase().includes(q)));
+  let list = DB.questoes.filter(x=>(!cargoId||x.cargoId===cargoId) && (!q || (x.enunciado+' '+(x.banca||'')+' '+(x.prova||'')+' '+materiaNome(x.materiaId)+' '+cargoNome(x.cargoId)).toLowerCase().includes(q)));
   if(list.length===0){ toast('Nenhuma questão encontrada para essa busca.'); showSection('simulados'); return; }
   startWithList(list.slice(0,10), 'treino', 90);
 }
@@ -776,9 +1107,13 @@ function renderQuestion(){
   const total = currentSim.questoes.length;
   document.getElementById('qCounter').textContent = `Questão ${currentSim.idx+1} de ${total}`;
   document.getElementById('qProgressBar').style.width = ((currentSim.idx+1)/total*100)+'%';
-  document.getElementById('qMeta').innerHTML = `📖 ${esc(materiaNome(q.materiaId))} &nbsp;•&nbsp; 🏛️ ${esc(q.banca||'—')} &nbsp;•&nbsp; 📅 ${esc(q.ano||'—')}`;
+  document.getElementById('qMeta').innerHTML = `📖 ${esc(materiaNome(q.materiaId))} &nbsp;•&nbsp; 🏛️ <b>${esc(q.banca||'—')}</b> &nbsp;•&nbsp; 📝 ${esc(formatProvaCitation(q))} &nbsp;•&nbsp; 📅 ${esc(q.ano||'—')}`;
   document.getElementById('qEnunciado').textContent = q.enunciado;
-  document.getElementById('qFonte').innerHTML = q.fonte ? `<a href="${esc(q.fonte)}" target="_blank" rel="noopener noreferrer">📄 Abrir caderno oficial da FGV — questão ${Number(q.numero)}</a><br><small>Leia a questão e as alternativas no PDF antes de marcar sua resposta aqui.</small>` : ''; 
+  const fonteSegura = safeUrl(q.fonte);
+  const gabFonteSegura = safeUrl(q.gabaritoFonte);
+  document.getElementById('qFonte').innerHTML = fonteSegura
+    ? `<a href="${esc(fonteSegura)}" target="_blank" rel="noopener noreferrer">🔗 Fonte de referência da questão</a>`
+    : '';
   const letters = ['A','B','C','D','E'];
   const resp = currentSim.respostas[currentSim.idx];
   const showGabarito = currentSim.modo==='treino' && resp;
@@ -793,7 +1128,7 @@ function renderQuestion(){
   const box = document.getElementById('qExplicacaoBox');
   if(showGabarito){
     const ok = resp===q.gabarito;
-    box.innerHTML = `<div class="explicacao"><h4>${ok?'✅ Correto!':'❌ Incorreto — gabarito: '+q.gabarito}</h4><p style="font-size:14px">${esc(q.explicacao||'Sem explicação cadastrada.')}</p>${q.gabaritoFonte?`<a href="${esc(q.gabaritoFonte)}" target="_blank" rel="noopener noreferrer">Consultar gabarito definitivo da FGV</a>`:''}</div>`;
+    box.innerHTML = `<div class="explicacao"><h4>${ok?'✅ Correto!':'❌ Incorreto — gabarito: '+q.gabarito}</h4><p style="font-size:14px">${esc(q.explicacao||'Sem explicação cadastrada.')}</p>${gabFonteSegura?`<a href="${esc(gabFonteSegura)}" target="_blank" rel="noopener noreferrer">Consultar gabarito definitivo</a>`:''}</div>`;
   } else box.innerHTML='';
   document.getElementById('btnPrev').disabled = currentSim.idx===0;
   document.getElementById('btnPrev').style.opacity = currentSim.idx===0?'.5':'1';
@@ -825,10 +1160,40 @@ function renderNav(){
     return `<button onclick="goToQuestion(${i})" style="width:38px;height:38px;border-radius:10px;border:none;background:${bg};color:${col};font-weight:800">${i+1}</button>`;
   }).join('');
 }
-function confirmFinish(){
+async function cancelSimulado(){
+  if(!currentSim) return;
   const total = currentSim.questoes.length;
   const done = Object.keys(currentSim.respostas).length;
-  if(done<total && !confirm(`Você respondeu ${done} de ${total} questões. Finalizar mesmo assim?`)) return;
+  const ok = await askConfirm({
+    title: 'Cancelar simulado?',
+    message: `Você respondeu ${done} de ${total} questão(ões). Se cancelar agora, este simulado será encerrado sem salvar o resultado.`,
+    confirmText: 'Sim, cancelar',
+    cancelText: 'Continuar simulado',
+    danger: true
+  });
+  if(!ok || !currentSim) return;
+  if(currentSim.timerInt) clearInterval(currentSim.timerInt);
+  currentSim = null;
+  document.getElementById('questoesActive').classList.add('hidden');
+  document.getElementById('resultadoBox').classList.add('hidden');
+  document.getElementById('questoesEmpty').classList.remove('hidden');
+  toast('Simulado cancelado.');
+  showSection('simulados');
+}
+async function confirmFinish(){
+  if(!currentSim) return;
+  const total = currentSim.questoes.length;
+  const done = Object.keys(currentSim.respostas).length;
+  if(done<total){
+    const ok = await askConfirm({
+      title: 'Finalizar simulado?',
+      message: `Você respondeu ${done} de ${total} questões. As não respondidas contarão como erro. Deseja finalizar agora?`,
+      confirmText: 'Finalizar agora',
+      cancelText: 'Continuar respondendo',
+      danger: false
+    });
+    if(!ok) return;
+  }
   finishSimulado();
 }
 async function finishSimulado(){
@@ -855,9 +1220,11 @@ async function finishSimulado(){
   lastResult = {revisao, acertos, erros, pct, tempoTotal, cargo:currentSim.cargoNome, modo:currentSim.modo, data:new Date().toISOString()};
   // salva histórico
   try {
-    const saved=await api('results','POST',{modo:currentSim.modo,tempoTotal,answers:currentSim.questoes.map((q,i)=>({id:q.id,resposta:currentSim.respostas[i]||null}))});
+    const fb = window.FirebaseBridge;
+    const payload = {modo:currentSim.modo,tempoTotal,answers:currentSim.questoes.map((q,i)=>({id:q.id,resposta:currentSim.respostas[i]||null}))};
+    const saved = fb ? await fb.saveResult(currentUser.id, payload, DB) : await api('results','POST',payload);
     lastResult=saved.result;historyCache.unshift(saved.result);
-  } catch(e){currentSim.saving=false;toast('Resultado não salvo: '+e.message+'. Tente finalizar novamente.');return;}
+  } catch(e){currentSim.saving=false;toast('Resultado não salvo: '+formatFirebaseError(e)+'. Tente finalizar novamente.');return;}
   clearInterval(currentSim.timerInt);
   // mostra resultado
   document.getElementById('questoesActive').classList.add('hidden');
@@ -874,12 +1241,18 @@ async function finishSimulado(){
     return `<div class="bar-row"><span>${esc(m)}</span><div class="bar"><div style="width:${p}%"></div></div><b>${v.acertos}/${v.total} (${p}%)</b></div>`;
   }).join('');
   document.getElementById('resRevisao').innerHTML = revisao.map((it,i)=>{
-    const letters=['A','B','C','D','E'];
+    const fUrl = safeUrl(it.q.fonte);
+    const gUrl = safeUrl(it.q.gabaritoFonte);
+    const links = [
+      fUrl ? `<a href="${esc(fUrl)}" target="_blank" rel="noopener noreferrer">Fonte / Caderno oficial</a>` : '',
+      gUrl ? `<a href="${esc(gUrl)}" target="_blank" rel="noopener noreferrer">Gabarito definitivo</a>` : ''
+    ].filter(Boolean).join(' · ');
     return `<div style="border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:10px;background:${it.ok?'#f0fdf4':'#fff7ed'}">
-      <b>Questão ${i+1} ${it.ok?'✅':'❌'}</b> <span class="badge badge-gray">${esc(materiaNome(it.q.materiaId))}</span>
+      <b>Questão ${i+1} ${it.ok?'✅':'❌'}</b> <span class="badge badge-gray">${esc(materiaNome(it.q.materiaId))}</span> <span class="badge badge-blue">${esc(it.q.banca||'—')}</span>
+      <p style="font-size:12px;color:var(--muted);margin-top:6px">📝 ${esc(formatProvaCitation(it.q))}${it.q.ano?' • '+esc(it.q.ano):''}</p>
       <p style="margin:8px 0;font-size:14px">${esc(it.q.enunciado)}</p>
       <p style="font-size:13px">Sua resposta: <b>${it.r||'—'}</b> • Gabarito: <b>${it.q.gabarito}</b></p>
-      <p style="font-size:13px;color:#166534;margin-top:6px"><b>Explicação:</b> ${esc(it.q.explicacao||'—')}</p>${it.q.fonte?`<p><a href="${esc(it.q.fonte)}" target="_blank" rel="noopener noreferrer">Caderno oficial</a> · <a href="${esc(it.q.gabaritoFonte)}" target="_blank" rel="noopener noreferrer">Gabarito definitivo</a></p>`:''}
+      <p style="font-size:13px;color:#166534;margin-top:6px"><b>Explicação:</b> ${esc(it.q.explicacao||'—')}</p>${links?`<p style="font-size:12px;margin-top:6px">${links}</p>`:''}
     </div>`;
   }).join('');
   window.scrollTo({top:0,behavior:'smooth'});
@@ -917,29 +1290,156 @@ function renderDesempenho(){
 }
 
 /* ADMIN */
-function openAccount(){
- if(currentUser){if(confirm('Sair da conta '+currentUser.email+'?'))logoutAccount();return;}
+async function openAccount(){
+ if(currentUser){
+   const ok=await askConfirm({title:'Sair da conta',message:'Deseja sair da conta '+currentUser.email+'?',confirmText:'Sair',cancelText:'Cancelar',danger:true});
+   if(ok) logoutAccount();
+   return;
+ }
  showGuest();
 }
 function openAdminLogin(){if(isAdmin){showSection('admin');return;} if(currentUser){toast('Esta conta não é administradora. Saia e entre com a conta de admin.');return;} openAccount();}
 function closeModal(id){ document.getElementById(id).classList.remove('open'); }
 function updateAccountButton(){document.getElementById('accountButton').textContent=currentUser?'👤 Minha conta / sair':'👤 Entrar / cadastrar';}
 let accountBusy=false;
-async function submitAccount(event,register=false){
- event.preventDefault();if(accountBusy)return;const email=document.getElementById('accountEmail').value.trim();const password=document.getElementById('accountPassword').value;const err=document.getElementById('accountError');err.textContent='';
- if(!email||password.length<10){err.textContent='Informe um e-mail válido e senha com pelo menos 10 caracteres.';return;}
- accountBusy=true;document.querySelectorAll('#accountForm button').forEach(b=>b.disabled=true);
- try{const data=await api(register?'register':'login','POST',{email,password});document.getElementById('accountPassword').value='';await activateUser(data.user);toast(register?'Conta criada!':'Login realizado!');}
- catch(e){showGuest(e.message);}
- finally{accountBusy=false;document.querySelectorAll('#accountForm button').forEach(b=>b.disabled=false);}
+async function signInGoogleAccount(){
+ if(accountBusy)return;
+ const btn=document.getElementById('googleSignInBtn');
+ setAuthMessages('','');
+ accountBusy=true;
+ if(btn)btn.disabled=true;
+ try{
+   const user=await window.FirebaseBridge.signInWithGoogle();
+   await activateUser(user);
+   if(user?.emailVerified) toast('Login realizado com Google!');
+ }catch(e){
+   showGuest(formatFirebaseError(e));
+ }finally{
+   accountBusy=false;
+   if(btn)btn.disabled=false;
+ }
+}
+async function signInEmailAccount(event){
+ if(event) event.preventDefault();
+ if(accountBusy) return;
+ const email=document.getElementById('loginEmail').value.trim();
+ const password=document.getElementById('loginPassword').value;
+ if(!email || !password){ setAuthMessages('Informe seu e-mail e senha.'); return; }
+ const btn=document.getElementById('emailLoginBtn');
+ setAuthMessages('','');
+ accountBusy=true;
+ if(btn) btn.disabled=true;
+ try{
+   const user=await window.FirebaseBridge.signInWithEmail(email, password);
+   await activateUser(user);
+   if(user.emailVerified){
+     document.getElementById('loginPassword').value='';
+     toast('Login realizado com sucesso!');
+   }
+ }catch(e){
+   setAuthMessages(formatFirebaseError(e));
+ }finally{
+   accountBusy=false;
+   if(btn) btn.disabled=false;
+ }
+}
+async function registerEmailAccount(event){
+ if(event) event.preventDefault();
+ if(accountBusy) return;
+ const name=document.getElementById('regName').value.trim();
+ const email=document.getElementById('regEmail').value.trim();
+ const password=document.getElementById('regPassword').value;
+ const confirmPwd=document.getElementById('regPasswordConfirm').value;
+ if(!email){ setAuthMessages('Informe um e-mail válido.'); return; }
+ if(password.length < 8){ setAuthMessages('A senha deve ter pelo menos 8 caracteres.'); return; }
+ if(password !== confirmPwd){ setAuthMessages('As senhas digitadas não conferem.'); return; }
+ const btn=document.getElementById('emailRegisterBtn');
+ setAuthMessages('','');
+ accountBusy=true;
+ if(btn) btn.disabled=true;
+ try{
+   const user=await window.FirebaseBridge.registerWithEmail(name, email, password);
+   document.getElementById('regPassword').value='';
+   document.getElementById('regPasswordConfirm').value='';
+   showVerifyEmailScreen(user, `Conta criada! Enviamos um link de verificação para ${user.email || email}.`);
+   toast('Conta criada! Verifique seu e-mail para continuar.');
+ }catch(e){
+   setAuthMessages(formatFirebaseError(e));
+ }finally{
+   accountBusy=false;
+   if(btn) btn.disabled=false;
+ }
+}
+async function sendPasswordResetAccount(event){
+ if(event) event.preventDefault();
+ if(accountBusy) return;
+ const email=document.getElementById('resetEmail').value.trim();
+ if(!email){ setAuthMessages('Informe o e-mail cadastrado.'); return; }
+ const btn=document.getElementById('resetPassBtn');
+ setAuthMessages('','');
+ accountBusy=true;
+ if(btn) btn.disabled=true;
+ try{
+   await window.FirebaseBridge.sendPasswordReset(email);
+   setAuthMessages('', 'Se houver uma conta associada a este e-mail, enviaremos um link para redefinir sua senha. Confira também a pasta de spam.');
+   toast('Solicitação de recuperação enviada!');
+ }catch(e){
+   setAuthMessages(formatFirebaseError(e));
+ }finally{
+   accountBusy=false;
+   if(btn) btn.disabled=false;
+ }
+}
+async function refreshEmailVerification(){
+ if(accountBusy) return;
+ const btn=document.getElementById('refreshVerifyBtn');
+ setAuthMessages('','');
+ accountBusy=true;
+ if(btn) btn.disabled=true;
+ try{
+   const res=await window.FirebaseBridge.refreshVerification();
+   if(!res.verified || !res.user){
+     setAuthMessages('Seu e-mail ainda consta como não verificado. Clique no link recebido por e-mail e tente novamente.');
+     return;
+   }
+   await activateUser(res.user);
+   toast('E-mail verificado com sucesso!');
+ }catch(e){
+   setAuthMessages(formatFirebaseError(e));
+ }finally{
+   accountBusy=false;
+   if(btn) btn.disabled=false;
+ }
+}
+async function resendEmailVerification(){
+ if(accountBusy) return;
+ const btn=document.getElementById('resendVerifyBtn');
+ setAuthMessages('','');
+ accountBusy=true;
+ if(btn) btn.disabled=true;
+ try{
+   await window.FirebaseBridge.resendVerificationEmail();
+   setAuthMessages('', 'Novo e-mail de confirmação enviado! Verifique sua caixa de entrada e a pasta de spam.');
+   toast('E-mail reenviado!');
+ }catch(e){
+   setAuthMessages(formatFirebaseError(e));
+ }finally{
+   accountBusy=false;
+   if(btn) btn.disabled=false;
+ }
 }
 async function logoutAccount(){
- try{await api('logout','POST',{});showGuest('Você saiu da conta.');}catch(e){toast('Não foi possível sair: '+e.message);}
+ try{
+   if(window.FirebaseBridge) await window.FirebaseBridge.signOutUser();
+   else await api('logout','POST',{});
+   showGuest('', 'Você saiu da conta.');
+ }catch(e){toast('Não foi possível sair: '+formatFirebaseError(e));}
 }
 function adminLogout(){logoutAccount();}
 function adminTab(tab){
-  ['dash','questoes','cargos','materias','backup'].forEach(t=>document.getElementById('admin-'+t).classList.toggle('hidden', t!==tab));
+  ['dash','coletor','questoes','cargos','materias','backup'].forEach(t=>document.getElementById('admin-'+t).classList.toggle('hidden', t!==tab));
   document.querySelectorAll('.admin-side button[data-tab]').forEach(b=>b.classList.toggle('active', b.dataset.tab===tab));
+  if(tab==='coletor') refreshCollectorDatalists();
   renderAdminAll();
 }
 function renderAdminAll(){
@@ -954,10 +1454,10 @@ function renderAdminQuestoes(){
   const cargoId = document.getElementById('admFilterCargo').value;
   const materiaId = document.getElementById('admFilterMateria').value;
   const q = (document.getElementById('admSearch').value||'').toLowerCase();
-  const list = DB.questoes.filter(x=>(!cargoId||x.cargoId===cargoId)&&(!materiaId||x.materiaId===materiaId)&&(!q||x.enunciado.toLowerCase().includes(q)));
+  const list = DB.questoes.filter(x=>(!cargoId||x.cargoId===cargoId)&&(!materiaId||x.materiaId===materiaId)&&(!q||(x.enunciado+' '+(x.banca||'')+' '+(x.prova||'')).toLowerCase().includes(q)));
   document.getElementById('admQuestoesBody').innerHTML = list.map((x,i)=>`<tr>
     <td>${i+1}</td>
-    <td style="max-width:380px"><b>${esc(x.enunciado.slice(0,140))}${x.enunciado.length>140?'...':''}</b><br><small style="color:var(--muted)">${esc(x.banca||'')} ${esc(x.ano||'')}</small></td>
+    <td style="max-width:380px"><b>${esc(x.enunciado.slice(0,140))}${x.enunciado.length>140?'...':''}</b><br><small style="color:var(--muted)">🏛️ ${esc(x.banca||'—')} • 📝 ${esc(formatProvaCitation(x))}${x.ano?' • '+esc(x.ano):''}</small></td>
     <td><span class="badge badge-blue">${esc(cargoNome(x.cargoId))}</span><br><span class="badge badge-green" style="margin-top:4px">${esc(materiaNome(x.materiaId))}</span></td>
     <td><b>${esc(x.gabarito)}</b></td>
     <td style="white-space:nowrap"><button class="btn btn-outline btn-sm" onclick="editQuestao('${x.id}')">✏️</button> <button class="btn btn-danger btn-sm" onclick="deleteQuestao('${x.id}')">🗑️</button></td>
@@ -965,7 +1465,7 @@ function renderAdminQuestoes(){
 }
 function openQuestaoModal(){
   document.getElementById('questaoModalTitle').textContent='Nova questão';
-  ['qId','qEnunciadoAdmin','qBanca','qAno','altA','altB','altC','altD','altE','qExplicacao'].forEach(id=>document.getElementById(id).value='');
+  ['qId','qEnunciadoAdmin','qBanca','qProva','qAno','qFonteInput','altA','altB','altC','altD','altE','qExplicacao'].forEach(id=>document.getElementById(id).value='');
   document.getElementById('qGabarito').value='A';
   refreshSelects();
   document.getElementById('questaoModal').classList.add('open');
@@ -976,7 +1476,10 @@ function editQuestao(id){
   document.getElementById('qId').value=x.id;
   document.getElementById('qCargo').value=x.cargoId; updateQFormMateria();
   document.getElementById('qMateria').value=x.materiaId;
-  document.getElementById('qBanca').value=x.banca||''; document.getElementById('qAno').value=x.ano||'';
+  document.getElementById('qBanca').value=x.banca||'';
+  document.getElementById('qProva').value=x.prova||'';
+  document.getElementById('qAno').value=x.ano||'';
+  document.getElementById('qFonteInput').value=x.fonte||'';
   document.getElementById('qEnunciadoAdmin').value=x.enunciado;
   ['A','B','C','D','E'].forEach((L,i)=>{ document.getElementById('alt'+L).value = x.alternativas[i]||''; });
   document.getElementById('qGabarito').value=x.gabarito;
@@ -989,27 +1492,405 @@ async function saveQuestao(){
   const alts=['A','B','C','D','E'].map(L=>document.getElementById('alt'+L).value.trim()).filter(Boolean);
   const gabarito=document.getElementById('qGabarito').value;
   const explicacao=document.getElementById('qExplicacao').value.trim();
-  if(!cargoId||!materiaId||!enunciado||alts.length<2||!explicacao){ toast('Preencha cargo, matéria, enunciado, ao menos 2 alternativas e explicação.'); return; }
+  const banca=document.getElementById('qBanca').value.trim();
+  const prova=document.getElementById('qProva').value.trim();
+  const fonteRaw=document.getElementById('qFonteInput').value.trim();
+  const fonte=fonteRaw?safeUrl(fonteRaw):'';
+  if(fonteRaw&&!fonte){ toast('A URL da fonte deve começar com http:// ou https://.'); return; }
+  if(!cargoId||!materiaId||!banca||!prova||!enunciado||alts.length<2||!explicacao){ toast('Preencha cargo, matéria, banca, prova, enunciado, ao menos 2 alternativas e explicação.'); return; }
   const id=document.getElementById('qId').value;
-  const obj={id:id||uid(), cargoId, materiaId, enunciado, alternativas:alts, gabarito, explicacao, banca:document.getElementById('qBanca').value.trim(), ano:document.getElementById('qAno').value.trim()};
+  const existing = id ? DB.questoes.find(q=>q.id===id) : null;
+  const obj={...(existing||{}), id:id||uid(), cargoId, materiaId, enunciado, alternativas:alts, gabarito, explicacao, banca, prova, ano:document.getElementById('qAno').value.trim()};
+  if(fonte) obj.fonte=fonte; else delete obj.fonte;
   if(id){ const i=DB.questoes.findIndex(q=>q.id===id); DB.questoes[i]=obj; } else DB.questoes.unshift(obj);
   if(!await saveData(DB)) return; closeModal('questaoModal'); refreshSelects(); renderAdminAll(); renderHome(); toast('Questão salva com sucesso!');
 }
-async function deleteQuestao(id){ if(!confirm('Excluir esta questão?')) return; DB.questoes=DB.questoes.filter(q=>q.id!==id); if(!await saveData(DB)) return; renderAdminAll(); renderHome(); toast('Questão excluída.'); }
+
+/* COLETOR DE BANCAS */
+let collectorMode = 'search';
+let collectorPdfBase64 = '';
+let collectorPdfName = '';
+let collectorQueue = [];
+let collectorSources = [];
+let collectorBusy = false;
+
+function normalizeSlug(str, prefix){
+  const base = String(str||'')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+    .toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'').slice(0,48);
+  return `${prefix}_${base||'item'}_${Math.random().toString(36).slice(2,6)}`;
+}
+function normKey(str){
+  return String(str||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
+}
+function refreshCollectorDatalists(){
+  const cd=document.getElementById('colCargosDatalist');
+  const md=document.getElementById('colMateriasDatalist');
+  if(cd) cd.innerHTML=DB.cargos.map(c=>`<option value="${esc(c.nome)}"></option>`).join('');
+  const uniqueMats=[...new Set(DB.materias.map(m=>m.nome))];
+  if(md) md.innerHTML=uniqueMats.map(n=>`<option value="${esc(n)}"></option>`).join('');
+}
+function setCollectorMode(mode){
+  collectorMode=mode;
+  document.querySelectorAll('.collector-tabs button[data-cmode]').forEach(b=>b.classList.toggle('active', b.dataset.cmode===mode));
+  ['search','url','text_pdf'].forEach(m=>{
+    const el=document.getElementById('colMode-'+m);
+    if(el) el.classList.toggle('hidden', m!==mode);
+  });
+}
+function clearCollectorPdf(){
+  collectorPdfBase64=''; collectorPdfName='';
+  const inp=document.getElementById('colPdfFile');
+  if(inp) inp.value='';
+  document.getElementById('colPdfStatus').textContent='Nenhum arquivo selecionado.';
+  document.getElementById('colPdfClearBtn').classList.add('hidden');
+}
+function handleCollectorPdf(e){
+  const file=e.target.files && e.target.files[0];
+  if(!file){ clearCollectorPdf(); return; }
+  if(file.size > 6*1024*1024){
+    toast('O arquivo PDF excede o limite de 6 MB.');
+    clearCollectorPdf();
+    return;
+  }
+  const reader=new FileReader();
+  reader.onload=()=>{
+    collectorPdfBase64=String(reader.result||'');
+    collectorPdfName=file.name;
+    document.getElementById('colPdfStatus').textContent=`📄 ${file.name} (${Math.round(file.size/1024)} KB)`;
+    document.getElementById('colPdfClearBtn').classList.remove('hidden');
+  };
+  reader.onerror=()=>{ toast('Não foi possível ler o arquivo PDF.'); clearCollectorPdf(); };
+  reader.readAsDataURL(file);
+}
+function setCollectorError(msg){
+  const box=document.getElementById('colError');
+  if(!box) return;
+  if(!msg){ box.classList.add('hidden'); box.textContent=''; return; }
+  box.textContent=msg;
+  box.classList.remove('hidden');
+}
+async function runCollector(){
+  if(collectorBusy) return;
+  setCollectorError('');
+  const payload={
+    mode: collectorMode,
+    catalog: {
+      cargos: DB.cargos.map(c=>({id:c.id,nome:c.nome,descricao:c.descricao||''})),
+      materias: DB.materias.map(m=>({id:m.id,nome:m.nome,cargoId:m.cargoId})),
+      questoes: DB.questoes.map(q=>({id:q.id,enunciado:q.enunciado,banca:q.banca||'',prova:q.prova||'',ano:q.ano||''}))
+    }
+  };
+  if(collectorMode==='search'){
+    const checked=[...document.querySelectorAll('#colBancaChecks input:checked')].map(el=>el.value);
+    const custom=document.getElementById('colBancasCustom').value.split(',').map(x=>x.trim()).filter(Boolean);
+    payload.bancas=[...new Set([...checked,...custom])];
+    payload.cargo=document.getElementById('colSearchCargo').value.trim();
+    payload.materia=document.getElementById('colSearchMateria').value.trim();
+    payload.ano=document.getElementById('colSearchAno').value.trim();
+    payload.tema=document.getElementById('colSearchTema').value.trim();
+    payload.quantidade=Number(document.getElementById('colSearchQtd').value)||5;
+  } else if(collectorMode==='url'){
+    payload.url=document.getElementById('colUrl').value.trim();
+    payload.cargo=document.getElementById('colUrlCargo').value.trim();
+    payload.materia=document.getElementById('colUrlMateria').value.trim();
+    payload.quantidade=Number(document.getElementById('colUrlQtd').value)||5;
+    if(!safeUrl(payload.url)){ setCollectorError('Informe uma URL pública válida começando com http:// ou https://.'); return; }
+  } else {
+    payload.rawText=document.getElementById('colRawText').value.trim();
+    payload.pdfBase64=collectorPdfBase64;
+    payload.pdfName=collectorPdfName;
+    payload.cargo=document.getElementById('colTextCargo').value.trim();
+    payload.materia=document.getElementById('colTextMateria').value.trim();
+    payload.ano=document.getElementById('colTextAno').value.trim();
+    const b=document.getElementById('colTextBanca').value.trim();
+    if(b) payload.bancas=[b];
+    payload.quantidade=Number(document.getElementById('colTextQtd').value)||5;
+    if(!payload.rawText && !payload.pdfBase64){ setCollectorError('Envie um arquivo PDF ou cole o texto das questões.'); return; }
+  }
+
+  collectorBusy=true;
+  const btn=document.getElementById('colCollectBtn');
+  const loading=document.getElementById('colLoading');
+  btn.disabled=true;
+  loading.classList.remove('hidden');
+
+  try{
+    const headers={'Content-Type':'application/json'};
+    if(window.FirebaseBridge && typeof window.FirebaseBridge.getIdToken==='function'){
+      const token=await window.FirebaseBridge.getIdToken();
+      headers['Authorization']='Bearer '+token;
+    }
+    const resp=await fetch('/api/collector/collect',{method:'POST',headers,body:JSON.stringify(payload)});
+    const data=await resp.json().catch(()=>({}));
+    if(!resp.ok) throw new Error(data.error||'Falha ao coletar questões.');
+
+    const candidates=Array.isArray(data.candidates)?data.candidates:[];
+    collectorSources=Array.isArray(data.sources)?data.sources:[];
+    if(candidates.length===0){
+      setCollectorError('Nenhuma questão estruturada foi encontrada para os critérios informados. Tente ampliar ou colar o texto da prova.');
+      return;
+    }
+    collectorQueue=candidates.map(c=>({
+      ...c,
+      selected: !c.possibleDuplicate,
+      cargoChoice: c.matchedCargoId || '__new__',
+      newCargoNome: c.matchedCargoId ? '' : (c.cargoSugerido || 'Concursos Gerais'),
+      newCargoDesc: c.cargoDescricaoSugerida || '',
+      materiaChoice: c.matchedMateriaId || '__new__',
+      newMateriaNome: c.matchedMateriaId ? '' : (c.materiaSugerida || 'Conhecimentos Gerais')
+    }));
+    renderCollectorQueue();
+    toast(`${collectorQueue.length} questão(ões) coletada(s) para revisão em lote!`);
+  }catch(err){
+    setCollectorError(err?.message || 'Erro ao executar coleta.');
+  }finally{
+    collectorBusy=false;
+    btn.disabled=false;
+    loading.classList.add('hidden');
+  }
+}
+function updateCollectorCountLabel(){
+  const selected=collectorQueue.filter(c=>c.selected).length;
+  const dupCount=collectorQueue.filter(c=>c.possibleDuplicate).length;
+  const el=document.getElementById('colSummaryText');
+  if(el) el.textContent=`${collectorQueue.length} questão(ões) no lote • ${selected} selecionada(s) para publicação${dupCount?` • ${dupCount} possível(is) duplicata(s)`:''}.`;
+}
+function collectorSelectAll(val){
+  collectorQueue.forEach(c=>{c.selected=Boolean(val);});
+  renderCollectorQueue();
+}
+function collectorDeselectDuplicates(){
+  collectorQueue.forEach(c=>{if(c.possibleDuplicate)c.selected=false;});
+  renderCollectorQueue();
+}
+function clearCollectorQueue(){
+  collectorQueue=[]; collectorSources=[];
+  document.getElementById('colReviewWrap').classList.add('hidden');
+  document.getElementById('colQueueList').innerHTML='';
+}
+function removeCollectorCandidate(idx){
+  collectorQueue.splice(idx,1);
+  if(collectorQueue.length===0) clearCollectorQueue();
+  else renderCollectorQueue();
+}
+function onCollectorCargoChange(idx, val){
+  const item=collectorQueue[idx]; if(!item) return;
+  item.cargoChoice=val;
+  if(val==='__new__'){
+    if(!item.newCargoNome) item.newCargoNome=item.cargoSugerido||'Novo Cargo';
+    item.materiaChoice='__new__';
+    if(!item.newMateriaNome) item.newMateriaNome=item.materiaSugerida||'Conhecimentos Gerais';
+  } else {
+    const scoped=DB.materias.filter(m=>m.cargoId===val);
+    const matched=scoped.find(m=>normKey(m.nome)===normKey(item.materiaSugerida||item.newMateriaNome));
+    if(matched){
+      item.materiaChoice=matched.id;
+    } else {
+      item.materiaChoice='__new__';
+      if(!item.newMateriaNome) item.newMateriaNome=item.materiaSugerida||'Conhecimentos Gerais';
+    }
+  }
+  renderCollectorQueue();
+}
+function onCollectorMateriaChange(idx, val){
+  const item=collectorQueue[idx]; if(!item) return;
+  item.materiaChoice=val;
+  if(val==='__new__' && !item.newMateriaNome) item.newMateriaNome=item.materiaSugerida||'Nova Matéria';
+  renderCollectorQueue();
+}
+function updateCollectorField(idx, field, val){
+  const item=collectorQueue[idx]; if(!item) return;
+  if(field==='alternativasText'){
+    item.alternativas=String(val||'').split('\n').map(l=>l.replace(/^[A-Ea-e]\)\s*/,'').trim()).filter(Boolean).slice(0,5);
+    return;
+  }
+  item[field]=val;
+  if(field==='selected') updateCollectorCountLabel();
+}
+function renderCollectorQueue(){
+  const wrap=document.getElementById('colReviewWrap');
+  const listEl=document.getElementById('colQueueList');
+  const srcBox=document.getElementById('colSourcesBox');
+  if(!collectorQueue.length){ wrap.classList.add('hidden'); return; }
+  wrap.classList.remove('hidden');
+  updateCollectorCountLabel();
+
+  const safeSources=collectorSources.map(s=>({title:s.title||s.uri,uri:safeUrl(s.uri)})).filter(s=>s.uri);
+  if(safeSources.length){
+    srcBox.classList.remove('hidden');
+    srcBox.innerHTML='<b>Fontes consultadas na busca:</b> '+safeSources.map(s=>`<a href="${esc(s.uri)}" target="_blank" rel="noopener noreferrer" style="margin-right:10px">🔗 ${esc(s.title)}</a>`).join('');
+  } else {
+    srcBox.classList.add('hidden');
+    srcBox.innerHTML='';
+  }
+
+  const letters=['A','B','C','D','E'];
+  listEl.innerHTML=collectorQueue.map((c,i)=>{
+    const isNewCargo=c.cargoChoice==='__new__';
+    const scopedMats=isNewCargo?[]:DB.materias.filter(m=>m.cargoId===c.cargoChoice);
+    const isNewMateria=isNewCargo||c.materiaChoice==='__new__';
+    const cargoOpts=DB.cargos.map(cg=>`<option value="${esc(cg.id)}" ${c.cargoChoice===cg.id?'selected':''}>${esc(cg.nome)}</option>`).join('')+`<option value="__new__" ${isNewCargo?'selected':''}>+ Criar novo cargo</option>`;
+    const matOpts=scopedMats.map(mt=>`<option value="${esc(mt.id)}" ${c.materiaChoice===mt.id?'selected':''}>${esc(mt.nome)}</option>`).join('')+`<option value="__new__" ${isNewMateria?'selected':''}>+ Criar nova matéria</option>`;
+    const validFonte=safeUrl(c.fonte);
+    const altsText=(c.alternativas||[]).join('\n');
+    const gabOpts=letters.slice(0,Math.max(2,(c.alternativas||[]).length)).map(L=>`<option value="${L}" ${c.gabarito===L?'selected':''}>${L}</option>`).join('');
+
+    return `<div class="collector-item ${c.possibleDuplicate?'dup':''}">
+      <div class="collector-head">
+        <label style="display:flex;align-items:center;gap:8px;font-weight:800;cursor:pointer">
+          <input type="checkbox" ${c.selected?'checked':''} onchange="updateCollectorField(${i},'selected',this.checked)">
+          Questão #${i+1}
+        </label>
+        <div class="collector-badge-row">
+          ${c.possibleDuplicate?'<span class="badge badge-orange">⚠️ Possível duplicata</span>':''}
+          <span class="badge ${isNewCargo?'badge-orange':'badge-blue'}">${isNewCargo?'✨ Novo cargo':'🔗 Cargo existente'}</span>
+          <span class="badge ${isNewMateria?'badge-orange':'badge-green'}">${isNewMateria?'✨ Nova matéria':'🔗 Matéria existente'}</span>
+          <button type="button" class="btn btn-danger btn-sm" onclick="removeCollectorCandidate(${i})">🗑️ Remover</button>
+        </div>
+      </div>
+      <div class="form-grid">
+        <div><label>Banca *</label><input value="${esc(c.banca)}" oninput="updateCollectorField(${i},'banca',this.value)" placeholder="Ex: FGV, Cebraspe..."></div>
+        <div><label>Prova / Concurso *</label><input value="${esc(c.prova)}" oninput="updateCollectorField(${i},'prova',this.value)" placeholder="Ex: TRT 2ª Região — Analista Judiciário"></div>
+        <div><label>Ano</label><input value="${esc(c.ano||'')}" oninput="updateCollectorField(${i},'ano',this.value)" placeholder="Ex: 2024"></div>
+        <div><label>Fonte (URL) ${validFonte?`<a href="${esc(validFonte)}" target="_blank" rel="noopener noreferrer" style="margin-left:6px">Abrir ↗</a>`:''}</label><input value="${esc(c.fonte||'')}" oninput="updateCollectorField(${i},'fonte',this.value)" placeholder="https://..."></div>
+        <div>
+          <label>Cargo *</label>
+          <select onchange="onCollectorCargoChange(${i},this.value)">${cargoOpts}</select>
+          ${isNewCargo?`<div style="margin-top:8px"><input value="${esc(c.newCargoNome||'')}" oninput="updateCollectorField(${i},'newCargoNome',this.value)" placeholder="Nome do novo cargo *"><input style="margin-top:6px" value="${esc(c.newCargoDesc||'')}" oninput="updateCollectorField(${i},'newCargoDesc',this.value)" placeholder="Descrição do novo cargo (opcional)"></div>`:''}
+        </div>
+        <div>
+          <label>Matéria *</label>
+          <select onchange="onCollectorMateriaChange(${i},this.value)">${matOpts}</select>
+          ${isNewMateria?`<div style="margin-top:8px"><input value="${esc(c.newMateriaNome||'')}" oninput="updateCollectorField(${i},'newMateriaNome',this.value)" placeholder="Nome da nova matéria *"></div>`:''}
+        </div>
+      </div>
+      <div class="form-grid" style="margin-top:12px">
+        <div style="grid-column:1/-1"><label>Enunciado *</label><textarea oninput="updateCollectorField(${i},'enunciado',this.value)">${esc(c.enunciado)}</textarea></div>
+        <div><label>Alternativas (1 por linha, 2 a 5) *</label><textarea style="min-height:110px" oninput="updateCollectorField(${i},'alternativasText',this.value)">${esc(altsText)}</textarea></div>
+        <div>
+          <label>Gabarito *</label>
+          <select onchange="updateCollectorField(${i},'gabarito',this.value)">${gabOpts}</select>
+          <label style="margin-top:10px">Explicação / Comentário *</label>
+          <textarea style="min-height:70px" oninput="updateCollectorField(${i},'explicacao',this.value)">${esc(c.explicacao)}</textarea>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+async function publishCollectedBatch(){
+  const chosen=collectorQueue.filter(c=>c.selected);
+  if(!chosen.length){ toast('Selecione ao menos uma questão para publicar.'); return; }
+
+  const nextDB={
+    cargos: DB.cargos.map(c=>({...c})),
+    materias: DB.materias.map(m=>({...m})),
+    questoes: DB.questoes.map(q=>({...q}))
+  };
+  const letters=['A','B','C','D','E'];
+  const newQuestions=[];
+
+  for(let idx=0; idx<chosen.length; idx++){
+    const c=chosen[idx];
+    const banca=String(c.banca||'').trim();
+    const prova=String(c.prova||'').trim();
+    const enunciado=String(c.enunciado||'').trim();
+    const explicacao=String(c.explicacao||'').trim();
+    const alts=Array.isArray(c.alternativas)?c.alternativas.map(a=>String(a||'').trim()).filter(Boolean).slice(0,5):[];
+    const fonteRaw=String(c.fonte||'').trim();
+    const fonte=fonteRaw?safeUrl(fonteRaw):'';
+    if(fonteRaw && !fonte){ toast(`Questão selecionada #${idx+1}: URL de fonte inválida.`); return; }
+    if(!banca || !prova || enunciado.length<10 || alts.length<2 || !explicacao){
+      toast(`Questão selecionada #${idx+1}: preencha banca, prova, enunciado, explicação e ao menos 2 alternativas.`);
+      return;
+    }
+
+    let cargoId=c.cargoChoice;
+    if(cargoId==='__new__'){
+      const cargoNomeStr=String(c.newCargoNome||'').trim();
+      if(!cargoNomeStr){ toast(`Questão selecionada #${idx+1}: informe o nome do novo cargo.`); return; }
+      const existingCargo=nextDB.cargos.find(cg=>normKey(cg.nome)===normKey(cargoNomeStr));
+      if(existingCargo){
+        cargoId=existingCargo.id;
+      } else {
+        cargoId=normalizeSlug(cargoNomeStr,'cargo');
+        nextDB.cargos.push({
+          id: cargoId,
+          nome: cargoNomeStr,
+          descricao: String(c.newCargoDesc||'').trim() || `Questões de concursos para ${cargoNomeStr}.`
+        });
+      }
+    }
+
+    let materiaId=(c.cargoChoice==='__new__'?'__new__':c.materiaChoice);
+    if(materiaId==='__new__'){
+      const matNomeStr=String(c.newMateriaNome||c.materiaSugerida||'').trim();
+      if(!matNomeStr){ toast(`Questão selecionada #${idx+1}: informe o nome da nova matéria.`); return; }
+      const existingMat=nextDB.materias.find(mt=>mt.cargoId===cargoId && normKey(mt.nome)===normKey(matNomeStr));
+      if(existingMat){
+        materiaId=existingMat.id;
+      } else {
+        materiaId=normalizeSlug(matNomeStr,'mat');
+        nextDB.materias.push({id:materiaId, nome:matNomeStr, cargoId});
+      }
+    }
+
+    const validGab=letters.slice(0,alts.length).includes(c.gabarito)?c.gabarito:'A';
+    const qObj={
+      id: uid(),
+      cargoId,
+      materiaId,
+      enunciado,
+      alternativas: alts,
+      gabarito: validGab,
+      explicacao,
+      banca,
+      prova,
+      ano: String(c.ano||'').trim()
+    };
+    if(fonte) qObj.fonte=fonte;
+    newQuestions.push(qObj);
+  }
+
+  nextDB.questoes=[...newQuestions, ...nextDB.questoes];
+  if(nextDB.cargos.length>200 || nextDB.materias.length>1000 || nextDB.questoes.length>2000){
+    toast('O lote excede o limite permitido pelo catálogo (200 cargos, 1000 matérias ou 2000 questões).');
+    return;
+  }
+
+  const pubBtn=document.getElementById('colPublishBtn');
+  pubBtn.disabled=true;
+  try{
+    const ok=await saveData(nextDB);
+    if(!ok) return;
+    DB=nextDB;
+    collectorQueue=collectorQueue.filter(c=>!c.selected);
+    if(!collectorQueue.length) clearCollectorQueue();
+    else renderCollectorQueue();
+    refreshSelects();
+    refreshCollectorDatalists();
+    renderAdminAll();
+    renderHome();
+    toast(`${newQuestions.length} questão(ões) publicada(s) no catálogo com sucesso!`);
+  }finally{
+    pubBtn.disabled=false;
+  }
+}
+async function deleteQuestao(id){ if(!await askConfirm({title:'Excluir questão?',message:'Esta questão será removida do catálogo.',confirmText:'Excluir',cancelText:'Cancelar'})) return; DB.questoes=DB.questoes.filter(q=>q.id!==id); if(!await saveData(DB)) return; renderAdminAll(); renderHome(); toast('Questão excluída.'); }
 function renderAdminCargos(){
   document.getElementById('admCargosGrid').innerHTML = DB.cargos.map(c=>`<div class="card"><h3>${esc(c.nome)}</h3><p>${esc(c.descricao||'')}</p><div class="meta"><span>${countQ(c.id)} questões</span><span>${DB.materias.filter(m=>m.cargoId===c.id).length} matérias</span></div><div style="display:flex;gap:8px;margin-top:12px"><button class="btn btn-outline btn-sm" onclick="editCargo('${c.id}')">✏️ Editar</button><button class="btn btn-danger btn-sm" onclick="deleteCargo('${c.id}')">🗑️</button></div></div>`).join('')||'<div class="card empty">Nenhum cargo.</div>';
 }
 function openCargoModal(){ document.getElementById('cargoModalTitle').textContent='Novo cargo'; document.getElementById('cargoId').value=''; document.getElementById('cargoNome').value=''; document.getElementById('cargoDesc').value=''; document.getElementById('cargoModal').classList.add('open'); }
 function editCargo(id){ const c=DB.cargos.find(x=>x.id===id); if(!c)return; document.getElementById('cargoModalTitle').textContent='Editar cargo'; document.getElementById('cargoId').value=c.id; document.getElementById('cargoNome').value=c.nome; document.getElementById('cargoDesc').value=c.descricao||''; document.getElementById('cargoModal').classList.add('open'); }
 async function saveCargo(){ const nome=document.getElementById('cargoNome').value.trim(); if(!nome){toast('Informe o nome do cargo.');return;} const id=document.getElementById('cargoId').value; const obj={id:id||uid(), nome, descricao:document.getElementById('cargoDesc').value.trim()}; if(id){const i=DB.cargos.findIndex(x=>x.id===id);DB.cargos[i]=obj;}else DB.cargos.push(obj); if(!await saveData(DB)) return; closeModal('cargoModal'); refreshSelects(); renderAdminAll(); renderHome(); toast('Cargo salvo!'); }
-async function deleteCargo(id){ if(!confirm('Excluir cargo? Questões e matérias dele também serão removidas.'))return; DB.cargos=DB.cargos.filter(x=>x.id!==id); DB.materias=DB.materias.filter(x=>x.cargoId!==id); DB.questoes=DB.questoes.filter(x=>x.cargoId!==id); if(!await saveData(DB)) return; refreshSelects(); renderAdminAll(); renderHome(); toast('Cargo excluído.'); }
+async function deleteCargo(id){ if(!await askConfirm({title:'Excluir cargo?',message:'As matérias e questões vinculadas a este cargo também serão removidas.',confirmText:'Excluir',cancelText:'Cancelar'}))return; DB.cargos=DB.cargos.filter(x=>x.id!==id); DB.materias=DB.materias.filter(x=>x.cargoId!==id); DB.questoes=DB.questoes.filter(x=>x.cargoId!==id); if(!await saveData(DB)) return; refreshSelects(); renderAdminAll(); renderHome(); toast('Cargo excluído.'); }
 function renderAdminMaterias(){
   document.getElementById('admMateriasGrid').innerHTML = DB.materias.map(m=>`<div class="card"><span class="badge badge-blue">${esc(cargoNome(m.cargoId))}</span><h3 style="margin-top:8px">${esc(m.nome)}</h3><div class="meta"><span>${countQ(m.cargoId,m.id)} questões</span></div><div style="display:flex;gap:8px;margin-top:12px"><button class="btn btn-outline btn-sm" onclick="editMateria('${m.id}')">✏️ Editar</button><button class="btn btn-danger btn-sm" onclick="deleteMateria('${m.id}')">🗑️</button></div></div>`).join('')||'<div class="card empty">Nenhuma matéria.</div>';
 }
 function openMateriaModal(){ document.getElementById('materiaModalTitle').textContent='Nova matéria'; document.getElementById('materiaId').value=''; document.getElementById('materiaNome').value=''; refreshSelects(); document.getElementById('materiaModal').classList.add('open'); }
 function editMateria(id){ const m=DB.materias.find(x=>x.id===id); if(!m)return; document.getElementById('materiaModalTitle').textContent='Editar matéria'; document.getElementById('materiaId').value=m.id; document.getElementById('materiaCargo').value=m.cargoId; document.getElementById('materiaNome').value=m.nome; document.getElementById('materiaModal').classList.add('open'); }
 async function saveMateria(){ const nome=document.getElementById('materiaNome').value.trim(); const cargoId=document.getElementById('materiaCargo').value; if(!nome||!cargoId){toast('Informe cargo e nome da matéria.');return;} const id=document.getElementById('materiaId').value; const obj={id:id||uid(), nome, cargoId}; if(id){const i=DB.materias.findIndex(x=>x.id===id);DB.materias[i]=obj;}else DB.materias.push(obj); if(!await saveData(DB)) return; closeModal('materiaModal'); refreshSelects(); renderAdminAll(); renderHome(); toast('Matéria salva!'); }
-async function deleteMateria(id){ if(!confirm('Excluir matéria? As questões dela também serão removidas.'))return; DB.materias=DB.materias.filter(x=>x.id!==id); DB.questoes=DB.questoes.filter(x=>x.materiaId!==id); if(!await saveData(DB)) return; refreshSelects(); renderAdminAll(); renderHome(); toast('Matéria excluída.'); }
+async function deleteMateria(id){ if(!await askConfirm({title:'Excluir matéria?',message:'As questões vinculadas a esta matéria também serão removidas.',confirmText:'Excluir',cancelText:'Cancelar'}))return; DB.materias=DB.materias.filter(x=>x.id!==id); DB.questoes=DB.questoes.filter(x=>x.materiaId!==id); if(!await saveData(DB)) return; refreshSelects(); renderAdminAll(); renderHome(); toast('Matéria excluída.'); }
 function exportData(){
   const blob=new Blob([JSON.stringify(DB,null,2)],{type:'application/json'});
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='simulaconcurso-backup.json'; a.click(); toast('Backup exportado!');
@@ -1018,10 +1899,10 @@ function importData(e){
   const f=e.target.files[0]; if(!f)return;
   const r=new FileReader(); r.onload=async()=>{ try{ const d=JSON.parse(r.result); if(!d.cargos||!d.materias||!d.questoes) throw new Error('formato inválido'); DB=d; if(!await saveData(DB)) return; refreshSelects(); renderAdminAll(); renderHome(); toast('Backup importado com sucesso!'); }catch(err){ toast('Arquivo inválido. Verifique o formato JSON.'); } }; r.readAsText(f);
 }
-async function resetData(){if(!confirm('Restaurar dados de exemplo? Suas questões atuais serão substituídas.'))return;try{const r=await api('catalog/reset','POST',{version:catalogVersion});DB=r.catalog;catalogVersion=r.version;refreshSelects();renderAdminAll();renderHome();toast('Dados de exemplo restaurados.');}catch(e){toast('Não foi possível restaurar: '+e.message);}}
+async function resetData(){if(!await askConfirm({title:'Restaurar dados de exemplo?',message:'Suas questões, cargos e matérias atuais serão substituídos pelo catálogo inicial.',confirmText:'Restaurar',cancelText:'Cancelar'}))return;try{const fb=window.FirebaseBridge;const r=fb?await fb.resetCatalog(catalogVersion):await api('catalog/reset','POST',{version:catalogVersion});DB=r.catalog;catalogVersion=r.version;refreshSelects();renderAdminAll();renderHome();toast('Dados de exemplo restaurados.');}catch(e){toast('Não foi possível restaurar: '+formatFirebaseError(e));}}
 
 /* Fecha modal clicando fora */
-document.querySelectorAll('.modal-back').forEach(m=>m.addEventListener('click',e=>{ if(e.target===m) m.classList.remove('open'); }));
+document.querySelectorAll('.modal-back').forEach(m=>m.addEventListener('click',e=>{ if(e.target===m){ if(m.id==='confirmModal') resolveConfirm(false); else m.classList.remove('open'); } }));
 
 /* Init */
 boot();

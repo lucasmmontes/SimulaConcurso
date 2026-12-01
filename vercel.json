@@ -1,1 +1,15 @@
-{"$schema":"https://openapi.vercel.sh/vercel.json","functions":{"app.js":{"includeFiles":"public/**"}}}
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "npm run vercel-build",
+  "functions": {
+    "app.js": {
+      "includeFiles": "{public/**,server/**,seed.json,firebase-applet-config.json}",
+      "maxDuration": 60
+    }
+  },
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "/app.js" },
+    { "source": "/(.*)", "destination": "/app.js" }
+  ]
+}
+

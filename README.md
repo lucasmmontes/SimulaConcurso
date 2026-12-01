@@ -47,15 +47,28 @@ npm run admin
 
 Digite o e-mail da conta. O comando configura a permissão administrativa e revoga sessões existentes; saia e entre novamente. Apenas uma pessoa com acesso administrativo ao Firebase deve executar esse comando. Não existe senha padrão. Não crie um endpoint público de promoção.
 
-## 4. Publicar na Vercel
+## 4. Conectar ao GitHub e Publicar na Vercel (`*.vercel.app`)
 
-Atenção: o [plano Hobby da Vercel é para uso pessoal/não comercial](https://vercel.com/legal/terms). Se pretende obter receita com anúncios, consulte a Vercel sobre a adequação do plano antes de publicar. Também não há garantia de que serviços gratuitos ficarão disponíveis para sempre; mantenha backups.
+O projeto já está configurado com `vercel.json` (build automático via `npm run vercel-build`, inclusão dos arquivos estáticos e do Coletor de Bancas na função serverless) e `.gitignore` para proteger segredos.
 
-1. Coloque **esta pasta JavaScript** num repositório GitHub. Não inclua o arquivo JSON da conta de serviço, o banco SQLite, senhas nem arquivos `.env` reais. Antes do upload, revise o conteúdo: `.gitignore` ajuda, mas não protege segredos com outros nomes nem remove segredos já enviados.
-2. Na Vercel, crie um projeto a partir do repositório. O ponto de entrada é `app.js`; a Vercel detecta Express e executa como Function. Consulte [Express na Vercel](https://vercel.com/docs/frameworks/backend/express).
-3. Configure as variáveis no painel da Vercel para produção: `FIREBASE_PROJECT_ID`, `FIREBASE_WEB_API_KEY`, `COOKIE_SECURE=1` e `FIREBASE_SERVICE_ACCOUNT_JSON`. Nesta última, insira **o JSON completo da conta de serviço em uma variável sensível**, diretamente no painel privado, nunca no código nem no chat. Restrinja o acesso dos membros da equipe e as permissões IAM. Uma identidade federada sem chave é preferível quando disponível, mas não está configurada neste projeto.
-4. Faça o deploy. O catálogo precisa já ter sido preparado pelo comando local. Acesse a URL da Vercel e teste cadastro, simulado, desempenho, logout e admin.
-5. Se houver falha, verifique logs e variáveis sem expor credenciais. Este código ainda não foi testado numa implantação real; podem ser necessários ajustes de empacotamento ou compatibilidade de dependências.
+1. **Envie o projeto para o GitHub**: faça commit e `git push` para o seu repositório GitHub. Nunca envie arquivos `.env`, `node_modules` ou JSONs de conta de serviço.
+2. **Conecte o repositório na Vercel**:
+   - No painel da [Vercel](https://vercel.com/new), clique em **Add New… → Project** e importe o repositório do GitHub.
+   - O `vercel.json` já define automaticamente o comando de build (`npm run vercel-build`) e o roteamento para `app.js` com suporte aos ativos em `public/`.
+3. **Configure as Variáveis de Ambiente na Vercel** (*Project Settings → Environment Variables*):
+   - `GEMINI_API_KEY`: **obrigatória** para o **Coletor de Bancas com IA** funcionar em produção.
+   - `ADMIN_EMAILS`: *(opcional)* lista de e-mails de administradores separados por vírgula autorizados a usar o Coletor (padrão: `lucascgr8@gmail.com`).
+   - *Nota*: não é necessário configurar `FIREBASE_SERVICE_ACCOUNT_JSON` na Vercel, pois o front-end já se conecta diretamente ao Firebase (`firebase-applet-config.json`) e o servidor valida os tokens de administrador sem precisar de chave privada de serviço.
+4. **Autorize o domínio `.vercel.app` no Firebase Authentication**:
+   - Após o primeiro deploy, copie o domínio gerado pela Vercel (ex.: `simulaconcurso.vercel.app`).
+   - Acesse o **Firebase Console** → projeto `simulaconcurso-ddd4d` → **Authentication → Settings → Authorized domains** → **Add domain** e adicione o seu subdomínio `.vercel.app`.
+   - Esse passo é obrigatório para que **Login com Google**, **confirmação de e-mail** e **recuperação de senha** funcionem no endereço publicado.
+5. **Verifique o deploy**:
+   - Acesse `https://seu-projeto.vercel.app/api/health` e confirme `"ok": true`, `"firebaseConfigured": true` e `"collectorConfigured": true`.
+   - Teste o cadastro/login, simulados, histórico no Firestore e o Coletor de Bancas no painel administrativo.
+
+Atenção: consulte os [termos do plano Hobby da Vercel](https://vercel.com/legal/terms) caso pretenda monetizar o site com anúncios.
+
 
 ## Migração do SQLite anterior (opcional)
 

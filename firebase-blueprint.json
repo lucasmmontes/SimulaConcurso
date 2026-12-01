@@ -1,0 +1,181 @@
+{
+  "entities": {
+    "Catalog": {
+      "title": "Catalog",
+      "description": "Catálogo de cargos, matérias e questões do SimulaConcurso.",
+      "type": "object",
+      "properties": {
+        "version": {
+          "type": "integer",
+          "description": "Versão otimista de controle de concorrência do catálogo."
+        },
+        "cargos": {
+          "type": "array",
+          "description": "Lista de cargos disponíveis (máximo 200 itens)."
+        },
+        "materias": {
+          "type": "array",
+          "description": "Lista de matérias vinculadas aos cargos (máximo 1000 itens)."
+        },
+        "questoes": {
+          "type": "array",
+          "description": "Lista de questões cadastradas (máximo 2000 itens)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp do servidor da última atualização do catálogo."
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID do administrador responsável pela última atualização."
+        }
+      },
+      "required": ["version", "cargos", "materias", "questoes", "updatedAt", "updatedBy"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Perfil privado do estudante autenticado (PII isolado).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID do usuário autenticado."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254,
+          "description": "E-mail do usuário."
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Nome de exibição do usuário."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["student"],
+          "description": "Papel padrão atribuído na criação da conta."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Data de criação do perfil no servidor."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Data da última atualização do perfil no servidor."
+        }
+      },
+      "required": ["uid", "email", "displayName", "role", "createdAt", "updatedAt"]
+    },
+    "AdminEntry": {
+      "title": "AdminEntry",
+      "description": "Registro de administrador autorizado a gerenciar o catálogo.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID do administrador."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254,
+          "description": "E-mail verificado do administrador."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Data de concessão do acesso administrativo."
+        }
+      },
+      "required": ["uid", "email", "createdAt"]
+    },
+    "Resultado": {
+      "title": "Resultado",
+      "description": "Resultado de simulado ou treino concluído por um usuário.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID do dono do resultado."
+        },
+        "acertos": {
+          "type": "integer",
+          "description": "Quantidade de questões respondidas corretamente."
+        },
+        "erros": {
+          "type": "integer",
+          "description": "Quantidade de questões erradas ou em branco."
+        },
+        "pct": {
+          "type": "integer",
+          "description": "Percentual de aproveitamento (0 a 100)."
+        },
+        "tempoTotal": {
+          "type": "integer",
+          "description": "Duração total da sessão em segundos (0 a 86400)."
+        },
+        "cargo": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Nome do cargo avaliado no simulado."
+        },
+        "modo": {
+          "type": "string",
+          "enum": ["treino", "simulado"],
+          "description": "Modo de execução da prova."
+        },
+        "data": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 40,
+          "description": "Data/hora ISO da conclusão."
+        },
+        "revisao": {
+          "type": "array",
+          "description": "Lista de itens revisados do simulado (1 a 50 questões)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp do servidor de gravação do resultado."
+        }
+      },
+      "required": ["userId", "acertos", "erros", "pct", "tempoTotal", "cargo", "modo", "data", "revisao", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/config/{docId}": {
+      "schema": { "$ref": "#/entities/Catalog" },
+      "description": "Documento 'catalogo' contendo cargos, matérias e questões."
+    },
+    "/usuarios/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Perfil privado de cada usuário autenticado."
+    },
+    "/usuarios/{userId}/resultados/{resultId}": {
+      "schema": { "$ref": "#/entities/Resultado" },
+      "description": "Histórico de simulados concluídos pelo usuário."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminEntry" },
+      "description": "Controle de acesso administrativo por UID."
+    }
+  }
+}

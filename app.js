@@ -5,18 +5,29 @@ const DEFAULT_COOKIE_AGE=5*86400*1000;
 function createApp(options={}) {
   const app=express();
   app.disable('x-powered-by');
+  app.set('trust proxy',1);
   const provider=options.services || (()=>firebaseServices());
   app.use((req,res,next)=>{res.set('X-Content-Type-Options','nosniff');res.set('Cache-Control','no-store');next();});
   app.use((req,res,next)=>{
     if(['POST','PUT','DELETE'].includes(req.method)){
       if(!req.is('application/json'))return res.status(415).json({error:'Formato JSON obrigatório.'});
       if(req.get('sec-fetch-site')==='cross-site')return res.status(403).json({error:'Origem não permitida.'});
-      if(req.get('origin')){try{if(new URL(req.get('origin')).host!==req.get('host'))return res.status(403).json({error:'Origem não permitida.'});}catch(_){return res.status(403).json({error:'Origem não permitida.'});}}
+      if(req.get('origin')){try{const originHost=new URL(req.get('origin')).host;const expectedHost=(req.get('x-forwarded-host')||req.get('host')||'').split(',')[0].trim();if(!expectedHost||originHost!==expectedHost)return res.status(403).json({error:'Origem não permitida.'});}catch(_){return res.status(403).json({error:'Origem não permitida.'});}}
     }next();
   });
-  app.use(express.json({limit:'2mb'}));
+  app.use(express.json({limit:'10mb'}));
   app.get('/',(req,res)=>res.sendFile(path.join(__dirname,'public','index.html')));
-  const cookieOptions={httpOnly:true,sameSite:'lax',secure:process.env.COOKIE_SECURE==='1'||Boolean(process.env.VERCEL),maxAge:DEFAULT_COOKIE_AGE,path:'/'};
+  app.use(express.static(path.join(__dirname,'public')));
+  app.get('/api/health',(req,res)=>{
+    let projectId='';
+    try{projectId=require('./firebase-applet-config.json').projectId||'';}catch(_){}
+    res.json({ok:true,runtime:process.env.VERCEL?'vercel':'node',firebaseConfigured:Boolean(projectId||process.env.FIREBASE_PROJECT_ID),collectorConfigured:Boolean(process.env.GEMINI_API_KEY&&process.env.GEMINI_API_KEY.trim())});
+  });
+  app.get('/api/seed',(req,res)=>res.json(require('./seed.json')));
+  const getCookieOptions=req=>{
+    const isHttps=req.secure||req.get('x-forwarded-proto')==='https'||process.env.COOKIE_SECURE==='1'||Boolean(process.env.VERCEL);
+    return {httpOnly:true,sameSite:isHttps?'none':'lax',secure:isHttps,maxAge:DEFAULT_COOKIE_AGE,path:'/'};
+  };
   function getCookie(req){const item=(req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith('simula_firebase='));if(!item)return '';try{return decodeURIComponent(item.slice('simula_firebase='.length));}catch(_){return '';}}
   const wrap=fn=>(req,res,next)=>Promise.resolve(fn(req,res)).catch(next);
   const getUser=async req=>{const cookie=getCookie(req);return cookie?provider().user(cookie):null;};
@@ -25,11 +36,11 @@ function createApp(options={}) {
     const password=req.body.password;
     if(email.length>254 || !/^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/.test(email))return res.status(400).json({error:'Informe um e-mail válido.'});
     if(typeof password!=='string'||password.length<10||password.length>128)return res.status(400).json({error:'A senha deve ter entre 10 e 128 caracteres.'});
-    const result=await provider().signIn(email,password,register);res.cookie('simula_firebase',result.cookie,cookieOptions);res.json({user:result.user});
+    const result=await provider().signIn(email,password,register);res.cookie('simula_firebase',result.cookie,getCookieOptions(req));res.json({user:result.user});
   });
   app.post('/api/register',authHandler(true));app.post('/api/login',authHandler(false));
-  app.post('/api/logout',(req,res)=>{res.clearCookie('simula_firebase',{path:'/',sameSite:'lax',secure:cookieOptions.secure,httpOnly:true});res.json({ok:true});});
-  app.get('/api/me',wrap(async(req,res)=>res.json({user:await getUser(req),demo:process.env.DEMO_MODE==='1'&&!process.env.VERCEL})));
+  app.post('/api/logout',(req,res)=>{const opts=getCookieOptions(req);res.clearCookie('simula_firebase',{path:'/',sameSite:opts.sameSite,secure:opts.secure,httpOnly:true});res.json({ok:true});});
+  app.get('/api/me',wrap(async(req,res)=>res.json({user:await getUser(req),demo:Boolean(options.demo)||(process.env.DEMO_MODE==='1'&&!process.env.VERCEL)})));
   app.get('/api/catalog',wrap(async(req,res)=>{const user=await getUser(req);if(!user)return res.status(401).json({error:'Entre na sua conta para acessar o catálogo.'});res.json(await provider().catalog());}));
   app.put('/api/catalog',wrap(async(req,res)=>{
     const user=await getUser(req);if(!user||user.role!=='admin')return res.status(403).json({error:'Acesso restrito ao administrador.'});
@@ -66,11 +77,48 @@ function createApp(options={}) {
     if(Buffer.byteLength(JSON.stringify(result))>750000)return res.status(400).json({error:'Resultado grande demais para salvar.'});
     await provider().saveResult(user.id,result);res.status(201).json({result});
   }));
-  app.use((err,req,res,next)=>{if(err.type==='entity.too.large')return res.status(413).json({error:'Pedido muito grande.'});if(err instanceof SyntaxError && err.status===400)return res.status(400).json({error:'JSON inválido.'});if(err.status)return res.status(err.status).json({error:err.message});console.error('Falha no serviço:',err.code||err.message);res.status(503).json({error:'Não foi possível acessar o Firebase. Confira a configuração do servidor.'});});
+  const verifyCollectorAdmin=async req=>{
+    const authHeader=req.get('authorization')||'';
+    if(authHeader.startsWith('Bearer ')){
+      const token=authHeader.slice(7).trim();
+      if(!token)return null;
+      let projectId=process.env.FIREBASE_PROJECT_ID||'';
+      if(!projectId){
+        try{projectId=require('./firebase-applet-config.json').projectId||'';}catch(_){}
+      }
+      if(!projectId)return null;
+      const {initializeApp,getApps}=require('firebase-admin/app');
+      const {getAuth}=require('firebase-admin/auth');
+      const verifier=getApps().find(a=>a.name==='tokenVerifier')||initializeApp({projectId},'tokenVerifier');
+      try{
+        const decoded=await getAuth(verifier).verifyIdToken(token);
+        const email=typeof decoded.email==='string'?decoded.email.toLowerCase():'';
+        const allowedAdmins=(process.env.ADMIN_EMAILS||'lucascgr8@gmail.com').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean);
+        if(decoded.email_verified===true && allowedAdmins.includes(email)){
+          return {id:decoded.uid,email,role:'admin'};
+        }
+        return {id:decoded.uid,email,role:'student'};
+      }catch(_){return null;}
+    }
+    return getUser(req);
+  };
+  app.post('/api/collector/collect',wrap(async(req,res)=>{
+    const user=await verifyCollectorAdmin(req);
+    if(!user||user.role!=='admin')return res.status(403).json({error:'Acesso restrito ao administrador.'});
+    const runCollector=options.collector||require('./server/collector.cjs').collectQuestions;
+    const result=await runCollector(req.body||{});
+    res.json(result);
+  }));
+  app.use((err,req,res,next)=>{if(err.type==='entity.too.large')return res.status(413).json({error:'Pedido muito grande.'});if(err instanceof SyntaxError && err.status===400)return res.status(400).json({error:'JSON inválido.'});if(err.status)return res.status(err.status).json({error:err.message});console.error('Falha no serviço:',err.code||err.message);res.status(503).json({error:'Não foi possível acessar o serviço solicitado. Confira a configuração do servidor.'});});
   return app;
 }
-let services;
-if(process.env.DEMO_MODE==='1' && !process.env.VERCEL){services=require('./tests/demo').createDemo();console.log('DEMONSTRAÇÃO: dados temporários, sem Firebase.');}
-const app=createApp(services?{services:()=>services}:{});
+let services,demoActive=false;
+const missingFirebase=!process.env.FIREBASE_PROJECT_ID||!process.env.FIREBASE_WEB_API_KEY;
+if((process.env.DEMO_MODE==='1'||missingFirebase)&&!process.env.VERCEL){
+  services=require('./tests/demo').createDemo();
+  demoActive=true;
+  console.log('DEMONSTRAÇÃO: dados temporários, sem Firebase.');
+}
+const app=createApp(services?{services:()=>services,demo:demoActive}:{});
 module.exports=app;module.exports.createApp=createApp;
 if(require.main===module)app.listen(process.env.PORT||3000,'0.0.0.0',()=>console.log('SimulaConcurso aberto na porta '+(process.env.PORT||3000)));
