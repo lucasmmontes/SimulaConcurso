@@ -1,4 +1,4 @@
-import { GoogleGenAI, Type } from '@google/genai';
+import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 
 export interface CatalogCargoInput {
   id: string;
@@ -15,6 +15,7 @@ export interface CatalogMateriaInput {
 export interface CatalogQuestaoInput {
   id: string;
   enunciado: string;
+  alternativas?: string[];
   banca?: string;
   prova?: string;
   ano?: string;
@@ -33,7 +34,8 @@ export interface CollectRequest {
   materia?: string;
   ano?: string;
   tema?: string;
-  quantidade?: number;
+  quantidade?: number | string | null;
+  removeDuplicates?: boolean;
   url?: string;
   rawText?: string;
   pdfBase64?: string;
@@ -59,6 +61,13 @@ export interface CollectedCandidate {
   isNewCargo: boolean;
   isNewMateria: boolean;
   possibleDuplicate: boolean;
+}
+
+export interface CollectStats {
+  totalExtracted: number;
+  withinBatchRemoved: number;
+  catalogRemoved: number;
+  totalRemoved: number;
 }
 
 function getAiClient(): GoogleGenAI {
@@ -87,6 +96,13 @@ function normalizeText(value: unknown): string {
     .replace(/[^a-z0-9\s]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+function normalizeQuestionStem(enunciado: unknown): string {
+  const stripped = String(enunciado ?? '')
+    .replace(/^\s*(?:quest[aã]o\s*)?\d{1,4}\s*(?:[).:\-–—]|º|ª)?\s+/i, '')
+    .replace(/^\s*\(\s*[^)]{2,40}\s*\)\s*/i, '');
+  return normalizeText(stripped);
 }
 
 function isPrivateOrBlockedHost(hostname: string): boolean {
@@ -156,6 +172,160 @@ function sanitizeHttpUrl(rawUrl: unknown): string {
   return '';
 }
 
+function decodeHtmlEntities(text: string): string {
+  return text
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&ndash;|&mdash;/gi, '-')
+    .replace(/&ordm;/gi, 'º')
+    .replace(/&ordf;/gi, 'ª')
+    .replace(/&#(\d+);/g, (_, num) => {
+      const code = Number(num);
+      return Number.isFinite(code) && code > 0 && code < 65535 ? String.fromCharCode(code) : ' ';
+    });
+}
+
+function htmlToReadableText(html: string): string {
+  const withoutNoise = html
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '\n')
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '\n')
+    .replace(/<noscript\b[^>]*>[\s\S]*?<\/noscript>/gi, '\n')
+    .replace(/<svg\b[^>]*>[\s\S]*?<\/svg>/gi, '\n')
+    .replace(/<header\b[^>]*>[\s\S]*?<\/header>/gi, '\n')
+    .replace(/<footer\b[^>]*>[\s\S]*?<\/footer>/gi, '\n')
+    .replace(/<nav\b[^>]*>[\s\S]*?<\/nav>/gi, '\n')
+    .replace(/<(?:br|p|div|li|tr|h[1-6]|section|article)\b[^>]*>/gi, '\n')
+    .replace(/<[^>]+>/g, ' ');
+  return decodeHtmlEntities(withoutNoise)
+    .replace(/[ \t\r]+/g, ' ')
+    .replace(/\n\s+/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+async function resolvePublicRedirectUrl(startUrl: string): Promise<string> {
+  let current = sanitizeHttpUrl(startUrl);
+  if (!current) return '';
+  for (let hop = 0; hop < 4; hop++) {
+    let parsed: URL;
+    try {
+      parsed = new URL(current);
+    } catch {
+      return '';
+    }
+    if (isPrivateOrBlockedHost(parsed.hostname)) return '';
+    // Só resolve redirecionamentos automaticamente se for o redirector do grounding ou outro HTTP redirect
+    try {
+      const resp = await fetch(current, {
+        method: 'GET',
+        redirect: 'manual',
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (compatible; SimulaConcurso/1.0)',
+          Accept: 'text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.8',
+        },
+        signal: AbortSignal.timeout(4500),
+      });
+      if (resp.status >= 300 && resp.status < 400) {
+        const loc = resp.headers.get('location');
+        if (!loc) break;
+        const nextUrl = new URL(loc, current).toString();
+        const safeNext = sanitizeHttpUrl(nextUrl);
+        if (!safeNext) return '';
+        current = safeNext;
+        continue;
+      }
+      // Consome/cancela body para liberar socket
+      try {
+        await resp.body?.cancel();
+      } catch {
+        // ignore
+      }
+      break;
+    } catch {
+      break;
+    }
+  }
+  return current;
+}
+
+async function fetchReadablePageText(targetUrl: string): Promise<{ url: string; text: string }> {
+  let current = sanitizeHttpUrl(targetUrl);
+  if (!current) return { url: '', text: '' };
+
+  for (let hop = 0; hop < 4; hop++) {
+    let parsed: URL;
+    try {
+      parsed = new URL(current);
+    } catch {
+      return { url: '', text: '' };
+    }
+    if (!['http:', 'https:'].includes(parsed.protocol) || isPrivateOrBlockedHost(parsed.hostname)) {
+      return { url: '', text: '' };
+    }
+
+    try {
+      const resp = await fetch(current, {
+        method: 'GET',
+        redirect: 'manual',
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+          Accept: 'text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.8',
+          'Accept-Language': 'pt-BR,pt;q=0.9,en;q=0.8',
+        },
+        signal: AbortSignal.timeout(6500),
+      });
+
+      if (resp.status >= 300 && resp.status < 400) {
+        const loc = resp.headers.get('location');
+        if (!loc) return { url: current, text: '' };
+        const nextUrl = sanitizeHttpUrl(new URL(loc, current).toString());
+        if (!nextUrl) return { url: '', text: '' };
+        current = nextUrl;
+        continue;
+      }
+
+      if (!resp.ok) {
+        return { url: current, text: '' };
+      }
+
+      const contentType = (resp.headers.get('content-type') || '').toLowerCase();
+      if (
+        !contentType.includes('text/html') &&
+        !contentType.includes('text/plain') &&
+        !contentType.includes('application/xhtml')
+      ) {
+        try {
+          await resp.body?.cancel();
+        } catch {
+          // ignore
+        }
+        return { url: current, text: '' };
+      }
+
+      const buf = await resp.arrayBuffer();
+      let decoded = '';
+      if (/iso-8859-1|latin1|windows-1252/i.test(contentType)) {
+        decoded = new TextDecoder('windows-1252').decode(buf);
+      } else {
+        decoded = new TextDecoder('utf-8').decode(buf);
+        if (/<meta[^>]+charset=["']?(?:iso-8859-1|windows-1252)/i.test(decoded.slice(0, 2000))) {
+          decoded = new TextDecoder('windows-1252').decode(buf);
+        }
+      }
+      const raw = decoded.slice(0, 850000);
+      const readable = htmlToReadableText(raw);
+      return { url: current, text: readable.slice(0, 45000) };
+    } catch {
+      return { url: current, text: '' };
+    }
+  }
+  return { url: current, text: '' };
+}
+
 const EXTRACTION_SCHEMA = {
   type: Type.ARRAY,
   items: {
@@ -168,7 +338,7 @@ const EXTRACTION_SCHEMA = {
       alternativas: {
         type: Type.ARRAY,
         items: { type: Type.STRING },
-        description: 'Lista com 2 a 5 alternativas (sem prefixo A), B), etc.). Para Certo/Errado use ["Certo", "Errado"].',
+        description: 'Lista com 2 a 5 alternativas completas (sem prefixo A), B), etc.). Para Certo/Errado use ["Certo", "Errado"].',
       },
       gabarito: {
         type: Type.STRING,
@@ -184,7 +354,7 @@ const EXTRACTION_SCHEMA = {
       },
       prova: {
         type: Type.STRING,
-        description: 'Nome completo da prova/concurso onde a questão foi aplicada (ex: "PMERJ — Soldado Policial Militar (2024)" ou "TRT 2ª Região — Analista Judiciário"). Obrigatório.',
+        description: 'Nome da prova/concurso onde a questão foi aplicada (ex: "TRT 2ª Região — Analista Judiciário" ou "Prova oficial FGV (2024)"). Obrigatório.',
       },
       ano: {
         type: Type.STRING,
@@ -313,27 +483,152 @@ function matchExistingMateria(
   return undefined;
 }
 
-function isDuplicateQuestion(enunciado: string, existing: CatalogQuestaoInput[]): boolean {
-  const norm = normalizeText(enunciado);
-  if (!norm) return false;
-  const prefix = norm.slice(0, 90);
-  const tokens = norm.split(' ').filter((w) => w.length >= 4);
-  return existing.some((q) => {
-    const qNorm = normalizeText(q.enunciado);
-    if (!qNorm) return false;
-    if (qNorm === norm || (prefix.length >= 30 && qNorm.includes(prefix))) {
-      return true;
-    }
-    if (tokens.length >= 6) {
-      const qTokens = new Set(qNorm.split(' ').filter((w) => w.length >= 4));
-      const overlap = tokens.filter((t) => qTokens.has(t)).length / tokens.length;
-      if (overlap >= 0.85) return true;
-    }
-    return false;
-  });
+interface QuestionFingerprint {
+  stem: string;
+  prefix: string;
+  tokens: string[];
+  tokenSet: Set<string>;
+  altsKey: string;
 }
 
-function linkAndNormalizeCandidates(
+function buildFingerprint(enunciado: string, alternativas: string[] = []): QuestionFingerprint {
+  const stem = normalizeQuestionStem(enunciado);
+  const tokens = stem.split(' ').filter((w) => w.length >= 3);
+  const altsKey = alternativas
+    .slice(0, 3)
+    .map((a) => normalizeText(a).slice(0, 40))
+    .filter(Boolean)
+    .join('|');
+  return {
+    stem,
+    prefix: stem.slice(0, 90),
+    tokens,
+    tokenSet: new Set(tokens),
+    altsKey,
+  };
+}
+
+function areFingerprintsDuplicate(a: QuestionFingerprint, b: QuestionFingerprint): boolean {
+  if (!a.stem || !b.stem) return false;
+  if (a.stem === b.stem) return true;
+  if (a.prefix.length >= 28 && (b.stem.includes(a.prefix) || a.stem.includes(b.prefix))) {
+    return true;
+  }
+
+  const minTokens = Math.min(a.tokens.length, b.tokens.length);
+  if (minTokens >= 5) {
+    let hits = 0;
+    for (const t of a.tokenSet) {
+      if (b.tokenSet.has(t)) hits++;
+    }
+    const overlapMin = hits / Math.max(minTokens, 1);
+    const overlapUnion = hits / Math.max(a.tokenSet.size + b.tokenSet.size - hits, 1);
+    if (overlapMin >= 0.84 || overlapUnion >= 0.78) {
+      return true;
+    }
+    if (overlapMin >= 0.65 && a.altsKey && b.altsKey && a.altsKey === b.altsKey) {
+      return true;
+    }
+  } else if (a.altsKey && b.altsKey && a.altsKey === b.altsKey) {
+    let hits = 0;
+    for (const t of a.tokenSet) {
+      if (b.tokenSet.has(t)) hits++;
+    }
+    if (hits / Math.max(minTokens, 1) >= 0.6) return true;
+  }
+
+  return false;
+}
+
+function candidateRichnessScore(c: CollectedCandidate): number {
+  return (
+    (c.fonte ? 10 : 0) +
+    (c.ano ? 4 : 0) +
+    Math.min(c.alternativas.length, 5) * 3 +
+    Math.min(c.explicacao.length, 300) / 30 +
+    Math.min(c.enunciado.length, 400) / 80
+  );
+}
+
+export function filterAndDeduplicateCandidates(
+  candidates: CollectedCandidate[],
+  existingQuestoes: CatalogQuestaoInput[],
+  removeDuplicates: boolean
+): { candidates: CollectedCandidate[]; stats: CollectStats } {
+  const existingFingerprints = existingQuestoes
+    .map((q) => buildFingerprint(q.enunciado, Array.isArray(q.alternativas) ? q.alternativas : []))
+    .filter((fp) => Boolean(fp.stem));
+
+  const uniqueInBatch: Array<{ candidate: CollectedCandidate; fp: QuestionFingerprint }> = [];
+  let withinBatchRemoved = 0;
+
+  for (const cand of candidates) {
+    const fp = buildFingerprint(cand.enunciado, cand.alternativas);
+    const dupIdx = uniqueInBatch.findIndex((entry) => areFingerprintsDuplicate(fp, entry.fp));
+    if (dupIdx >= 0) {
+      withinBatchRemoved++;
+      if (candidateRichnessScore(cand) > candidateRichnessScore(uniqueInBatch[dupIdx].candidate)) {
+        uniqueInBatch[dupIdx] = { candidate: cand, fp };
+      }
+      continue;
+    }
+    uniqueInBatch.push({ candidate: cand, fp });
+  }
+
+  let catalogRemoved = 0;
+  const finalCandidates: CollectedCandidate[] = [];
+
+  for (const { candidate, fp } of uniqueInBatch) {
+    const matchesCatalog = existingFingerprints.some((efp) => areFingerprintsDuplicate(fp, efp));
+    if (matchesCatalog) {
+      if (removeDuplicates) {
+        catalogRemoved++;
+        continue;
+      }
+      finalCandidates.push({ ...candidate, possibleDuplicate: true });
+    } else {
+      finalCandidates.push({ ...candidate, possibleDuplicate: false });
+    }
+  }
+
+  return {
+    candidates: finalCandidates,
+    stats: {
+      totalExtracted: candidates.length,
+      withinBatchRemoved,
+      catalogRemoved,
+      totalRemoved: withinBatchRemoved + catalogRemoved,
+    },
+  };
+}
+
+function parseJsonArraySafe(raw: string): Array<Record<string, unknown>> {
+  const cleaned = String(raw || '')
+    .trim()
+    .replace(/^```json\s*/i, '')
+    .replace(/^```\s*/i, '')
+    .replace(/\s*```$/i, '')
+    .trim();
+  if (!cleaned) return [];
+  try {
+    const parsed = JSON.parse(cleaned);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    const start = cleaned.indexOf('[');
+    const end = cleaned.lastIndexOf(']');
+    if (start >= 0 && end > start) {
+      try {
+        const sliced = JSON.parse(cleaned.slice(start, end + 1));
+        return Array.isArray(sliced) ? sliced : [];
+      } catch {
+        return [];
+      }
+    }
+    return [];
+  }
+}
+
+export function linkAndNormalizeCandidates(
   rawItems: Array<Record<string, unknown>>,
   catalog: CatalogSnapshot,
   fallbackUrls: string[] = []
@@ -348,7 +643,7 @@ function linkAndNormalizeCandidates(
 
     const rawAlts = Array.isArray(item.alternativas)
       ? item.alternativas
-          .map((a) => String(a || '').replace(/^[A-Ea-e]\)\s*/, '').trim())
+          .map((a) => String(a || '').replace(/^[A-Ea-e][).:\-]\s*/, '').trim())
           .filter((a) => Boolean(a) && !/alternativa [a-e] no caderno/i.test(a))
           .slice(0, 5)
       : [];
@@ -360,8 +655,9 @@ function linkAndNormalizeCandidates(
     const gabarito = letters[gabIdx >= 0 && gabIdx <= maxLetterIdx ? gabIdx : 0];
 
     const banca = String(item.banca || '').trim().slice(0, 120) || 'Banca não informada';
-    const prova = String(item.prova || '').trim().slice(0, 240) || 'Prova oficial não especificada';
     const ano = String(item.ano || '').trim().slice(0, 20);
+    const provaRaw = String(item.prova || '').trim().slice(0, 240);
+    const prova = provaRaw || `Prova oficial ${banca}${ano ? ' (' + ano + ')' : ''}`;
     const explicacao =
       String(item.explicacao || '').trim().slice(0, 3000) ||
       `Gabarito oficial: alternativa ${gabarito} (${banca}${ano ? ' - ' + ano : ''}).`;
@@ -380,7 +676,7 @@ function linkAndNormalizeCandidates(
     const itemUrl = sanitizeHttpUrl(item.fonte) || sanitizeHttpUrl(fallbackUrls[0]) || '';
 
     out.push({
-      tempId: `cand_${Date.now().toString(36)}_${idx}`,
+      tempId: `cand_${Date.now().toString(36)}_${idx}_${Math.random().toString(36).slice(2, 6)}`,
       enunciado,
       alternativas: rawAlts,
       gabarito,
@@ -396,7 +692,7 @@ function linkAndNormalizeCandidates(
       matchedMateriaId: matchedMateria ? matchedMateria.id : '',
       isNewCargo: !matchedCargo,
       isNewMateria: !matchedMateria,
-      possibleDuplicate: isDuplicateQuestion(enunciado, catalog.questoes),
+      possibleDuplicate: false,
     });
   }
 
@@ -407,28 +703,41 @@ async function normalizeToStructuredJson(
   ai: GoogleGenAI,
   sourceMaterial: string,
   catalog: CatalogSnapshot,
-  hints: { bancas?: string[]; cargo?: string; materia?: string; ano?: string; quantidade: number; sourceUrls?: string[] }
+  hints: {
+    bancas?: string[];
+    cargo?: string;
+    materia?: string;
+    ano?: string;
+    targetCount: number;
+    isUnlimited: boolean;
+    sourceUrls?: string[];
+  }
 ): Promise<Array<Record<string, unknown>>> {
+  if (!sourceMaterial.trim()) return [];
   const catalogContext = buildCatalogContext(catalog);
+  const limitRule = hints.isUnlimited
+    ? '1. Extraia TODAS as questões completas presentes no material abaixo, sem omitir nenhuma.'
+    : `1. Extraia até ${hints.targetCount} questões completas presentes no material abaixo.`;
+
   const prompt = [
-    'Converta o material de questões de concursos abaixo em um array JSON estrito.',
+    'Converta as questões de concursos presentes no material abaixo em um array JSON estrito.',
     'REGRAS OBRIGATÓRIAS:',
-    '1. Extraia no máximo ' + hints.quantidade + ' questões completas e reais presentes no material.',
-    '2. TODA questão DEVE citar explicitamente a "banca" (ex: FGV, Cebraspe, FCC, Vunesp, Instituto AOCP, IBFC, Cesgranrio) e a "prova" (concurso, órgão e nome/tipo da prova em que a questão estava presente, ex: "TRT 2ª Região — Analista Judiciário").',
-    '3. Nunca invente uma prova ou banca falsa; use exatamente a banca e prova indicadas no material.',
+    limitRule,
+    '2. TODA questão deve informar "banca" e "prova". Se o material trouxer apenas a banca e ano sem citar o órgão específico, preencha "prova" com a referência disponível (ex.: "Prova comentada FGV (2024)" ou o título do concurso citado).',
+    '3. Inclua toda questão que possua enunciado e alternativas completas (A–E ou Certo/Errado). Se o gabarito estiver indicado ou comentado no material, preencha a letra correta e a explicação.',
     '4. Para questões estilo Cebraspe Certo/Errado, use alternativas ["Certo", "Errado"] e gabarito "A" (Certo) ou "B" (Errado).',
-    '5. Transcreva SEMPRE o enunciado e todas as alternativas por completo no JSON; NUNCA responda "consulte o PDF" ou "alternativa no caderno".',
+    '5. Transcreva sempre o enunciado e as alternativas na íntegra; nunca responda "consulte o PDF" ou "alternativa no caderno".',
     '6. Em cargoSugerido e materiaSugerida, reutilize exatamente o nome de um cargo/matéria existente abaixo quando corresponder; caso contrário, proponha um nome claro e padronizado.',
-    hints.bancas?.length ? `Bancas desejadas: ${hints.bancas.join(', ')}` : '',
+    hints.bancas?.length ? `Bancas de referência: ${hints.bancas.join(', ')}` : '',
     hints.cargo ? `Cargo alvo sugerido: ${hints.cargo}` : '',
     hints.materia ? `Matéria alvo sugerida: ${hints.materia}` : '',
     hints.ano ? `Ano de referência: ${hints.ano}` : '',
-    hints.sourceUrls?.length ? `Fontes web encontradas:\n${hints.sourceUrls.slice(0, 8).join('\n')}` : '',
+    hints.sourceUrls?.length ? `Fontes web encontradas:\n${hints.sourceUrls.slice(0, 12).join('\n')}` : '',
     '',
     catalogContext,
     '',
     'MATERIAL EXTRAÍDO:',
-    sourceMaterial.slice(0, 60000),
+    sourceMaterial.slice(0, 75000),
   ]
     .filter(Boolean)
     .join('\n');
@@ -441,12 +750,11 @@ async function normalizeToStructuredJson(
         'Você é um especialista em organização de bancos de questões de concursos públicos brasileiros. Responda somente com JSON válido seguindo o schema.',
       responseMimeType: 'application/json',
       responseSchema: EXTRACTION_SCHEMA,
+      thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
     },
   });
 
-  const text = (response.text ?? '[]').trim();
-  const parsed = JSON.parse(text);
-  return Array.isArray(parsed) ? parsed : [];
+  return parseJsonArraySafe(response.text ?? '[]');
 }
 
 function mapGeminiError(err: unknown): never {
@@ -456,7 +764,7 @@ function mapGeminiError(err: unknown): never {
   }
   if (msg.includes('403') || msg.includes('PERMISSION_DENIED') || msg.includes('API_KEY_INVALID')) {
     throw Object.assign(
-      new Error('Chave da API Gemini inválida ou sem permissão. Verifique GEMINI_API_KEY em Settings > Secrets.'),
+      new Error('Chave da API Gemini inválida ou sem permissão. Verifique GEMINI_API_KEY nas variáveis de ambiente.'),
       { status: 503 }
     );
   }
@@ -470,26 +778,301 @@ function mapGeminiError(err: unknown): never {
   throw Object.assign(new Error(`Falha ao coletar questões: ${msg}`), { status });
 }
 
+function extractGroundingSources(response: {
+  candidates?: Array<{
+    groundingMetadata?: {
+      groundingChunks?: Array<{ web?: { uri?: string; title?: string } }>;
+    };
+  }>;
+}): Array<{ title: string; uri: string }> {
+  const chunks = response.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
+  const seen = new Set<string>();
+  const sources: Array<{ title: string; uri: string }> = [];
+  for (const c of chunks) {
+    const uri = sanitizeHttpUrl(c.web?.uri);
+    if (!uri || seen.has(uri)) continue;
+    seen.add(uri);
+    sources.push({
+      uri,
+      title: String(c.web?.title || uri).slice(0, 140),
+    });
+  }
+  return sources;
+}
+
+function splitTextIntoChunks(text: string, chunkSize = 24000, overlap = 1200): string[] {
+  const clean = text.trim();
+  if (!clean) return [];
+  if (clean.length <= chunkSize) return [clean];
+  const chunks: string[] = [];
+  let start = 0;
+  while (start < clean.length && chunks.length < 8) {
+    let end = Math.min(start + chunkSize, clean.length);
+    if (end < clean.length) {
+      const lastBreak = clean.lastIndexOf('\n', end);
+      if (lastBreak > start + chunkSize * 0.65) {
+        end = lastBreak;
+      }
+    }
+    chunks.push(clean.slice(start, end));
+    if (end >= clean.length) break;
+    start = Math.max(0, end - overlap);
+  }
+  return chunks;
+}
+
+function parseMultipleUrls(rawUrlField: string): string[] {
+  const tokens = String(rawUrlField || '')
+    .split(/[\n,\s]+/)
+    .map((x) => x.trim())
+    .filter(Boolean);
+  if (!tokens.length) {
+    throw Object.assign(new Error('Informe pelo menos uma URL válida.'), { status: 400 });
+  }
+  const unique: string[] = [];
+  const seen = new Set<string>();
+  for (const t of tokens.slice(0, 15)) {
+    const safe = validatePublicHttpUrl(t);
+    if (!seen.has(safe)) {
+      seen.add(safe);
+      unique.push(safe);
+    }
+  }
+  return unique;
+}
+
+function scoreSourceUrlPriority(url: string): number {
+  const lower = url.toLowerCase();
+  let score = 0;
+  if (/quest[oõ]es|simulado|prova|gabarito|comentad/i.test(lower)) score += 5;
+  if (/estrategiaconcursos|grancursosonline|direcaoconcursos|gabarite|todamateria|brasilescola|novaconcursos|pciconcursos|concursosnobrasil|descomplica|stoodi/i.test(lower)) score += 6;
+  if (/qconcursos\.com\/questoes|tecconcursos\.com/i.test(lower)) score -= 4;
+  return score;
+}
+
+async function runSearchPass(
+  ai: GoogleGenAI,
+  queryParts: {
+    bancas: string[];
+    cargo: string;
+    materia: string;
+    ano: string;
+    tema: string;
+    wantLabel: string;
+  }
+): Promise<{ text: string; sources: Array<{ title: string; uri: string }> }> {
+  const bancaText = queryParts.bancas.length
+    ? queryParts.bancas.join(' ou ')
+    : 'FGV, Cebraspe, FCC, Vunesp, Instituto AOCP, IBFC, Cesgranrio';
+  const focusTerms = [
+    queryParts.materia ? `matéria "${queryParts.materia}"` : '',
+    queryParts.tema ? `assunto "${queryParts.tema}"` : '',
+    queryParts.cargo ? `cargo "${queryParts.cargo}"` : '',
+    queryParts.ano ? `ano ${queryParts.ano}` : '',
+  ]
+    .filter(Boolean)
+    .join(', ');
+
+  const prompt = [
+    `Faça uma busca no Google por páginas abertas em português contendo questões comentadas reais de concursos públicos brasileiros com enunciado e alternativas completas.`,
+    `Critérios: banca ${bancaText}${focusTerms ? '; ' + focusTerms : ''}.`,
+    `Objetivo: reunir ${queryParts.wantLabel} questões completas e reais.`,
+    '',
+    'DICAS DE BUSCA:',
+    '- Busque termos como "questões comentadas" "gabarito" "A)" "B)" em portais abertos (como Estratégia Concursos blog, Gran Cursos blog, Direção Concursos, Gabarite, Toda Matéria, Brasil Escola, Nova Concursos, PCI Concursos, Jusbrasil e provas comentadas).',
+    '- Transcreva na sua resposta o máximo de questões completas que encontrar nos resultados, incluindo para cada uma: banca, prova/concurso, ano, enunciado completo, TODAS as alternativas (A, B, C, D, E ou Certo/Errado), gabarito oficial e explicação.',
+  ].join('\n');
+
+  const response = await ai.models.generateContent({
+    model: 'gemini-4-hydrogen',
+    contents: prompt,
+    config: {
+      tools: [{ googleSearch: {} }],
+      thinkingConfig: { thinkingLevel: ThinkingLevel.MEDIUM },
+    },
+  });
+
+  return {
+    text: (response.text ?? '').trim(),
+    sources: extractGroundingSources(response),
+  };
+}
+
+async function extractFromUrlsViaContext(
+  ai: GoogleGenAI,
+  urls: string[],
+  hints: { cargo?: string; materia?: string; bancas?: string[]; wantLabel: string }
+): Promise<string> {
+  if (!urls.length) return '';
+  const urlList = urls.slice(0, 6).join('\n');
+  const prompt = [
+    `Leia o conteúdo das páginas públicas abaixo e extraia ${hints.wantLabel} questões de concurso público com enunciado e alternativas completas:`,
+    urlList,
+    '',
+    hints.bancas?.length ? `Bancas de referência: ${hints.bancas.join(', ')}.` : '',
+    hints.cargo ? `Cargo de referência (se não constar na página): ${hints.cargo}.` : '',
+    hints.materia ? `Matéria de referência (se não constar na página): ${hints.materia}.` : '',
+    'Transcreva integralmente: banca, prova/concurso, ano, enunciado completo, todas as alternativas (ou Certo/Errado), gabarito, breve explicação e URL.',
+  ]
+    .filter(Boolean)
+    .join('\n');
+
+  const response = await ai.models.generateContent({
+    model: 'gemini-4-hydrogen',
+    contents: prompt,
+    config: {
+      tools: [{ urlContext: {} }],
+      thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+    },
+  });
+
+  return (response.text ?? '').trim();
+}
+
+async function harvestGroundedSources(
+  ai: GoogleGenAI,
+  rawSources: Array<{ title: string; uri: string }>,
+  catalog: CatalogSnapshot,
+  hints: {
+    bancas: string[];
+    cargo: string;
+    materia: string;
+    ano: string;
+    targetCount: number;
+    isUnlimited: boolean;
+    wantLabel: string;
+  },
+  alreadyFetchedUrls: Set<string>,
+  hasTimeBudget: (ms?: number) => boolean
+): Promise<{ items: Array<Record<string, unknown>>; resolvedSources: Array<{ title: string; uri: string }> }> {
+  const items: Array<Record<string, unknown>> = [];
+  const resolvedList: Array<{ title: string; uri: string }> = [];
+
+  // Resolve os links de redirect do Google Grounding em paralelo para obter os URLs reais
+  const toResolve = rawSources.slice(0, 8);
+  const resolvedResults = await Promise.allSettled(
+    toResolve.map(async (src) => {
+      const realUri = /vertexaisearch\.cloud\.google\.com/i.test(src.uri)
+        ? await resolvePublicRedirectUrl(src.uri)
+        : src.uri;
+      const finalUri = sanitizeHttpUrl(realUri) || src.uri;
+      return { title: src.title, uri: finalUri };
+    })
+  );
+
+  for (const r of resolvedResults) {
+    if (r.status === 'fulfilled' && r.value.uri) {
+      resolvedList.push(r.value);
+    }
+  }
+
+  const candidateUrls = resolvedList
+    .map((s) => s.uri)
+    .filter((u) => !alreadyFetchedUrls.has(u) && !/vertexaisearch\.cloud\.google\.com/i.test(u))
+    .sort((a, b) => scoreSourceUrlPriority(b) - scoreSourceUrlPriority(a))
+    .slice(0, 6);
+
+  if (!candidateUrls.length || !hasTimeBudget(36000)) {
+    return { items, resolvedSources: resolvedList };
+  }
+
+  candidateUrls.forEach((u) => alreadyFetchedUrls.add(u));
+
+  // Busca direta do HTML das páginas em Node.js (muito mais confiável para páginas comentadas em português)
+  const fetchedPages = await Promise.allSettled(candidateUrls.map((u) => fetchReadablePageText(u)));
+  const richPageTexts: string[] = [];
+  const urlsForContextFallback: string[] = [];
+
+  for (let i = 0; i < fetchedPages.length; i++) {
+    const res = fetchedPages[i];
+    const origUrl = candidateUrls[i];
+    if (res.status === 'fulfilled' && res.value.text.length >= 600) {
+      richPageTexts.push(`=== FONTE: ${res.value.url || origUrl} ===\n${res.value.text.slice(0, 18000)}`);
+    } else {
+      urlsForContextFallback.push(origUrl);
+    }
+  }
+
+  if (richPageTexts.length > 0 && hasTimeBudget(42000)) {
+    const combinedText = richPageTexts.join('\n\n');
+    const extracted = await normalizeToStructuredJson(ai, combinedText, catalog, {
+      bancas: hints.bancas,
+      cargo: hints.cargo,
+      materia: hints.materia,
+      ano: hints.ano,
+      targetCount: hints.targetCount,
+      isUnlimited: hints.isUnlimited,
+      sourceUrls: candidateUrls,
+    });
+    items.push(...extracted);
+  }
+
+  // Se ainda precisarmos de questões e houver URLs bloqueadas no fetch direto, tenta via urlContext do Gemini
+  const needMore = hints.isUnlimited || items.length < hints.targetCount;
+  if (needMore && urlsForContextFallback.length > 0 && hasTimeBudget(40000)) {
+    try {
+      const ctxText = await extractFromUrlsViaContext(ai, urlsForContextFallback.slice(0, 4), {
+        cargo: hints.cargo,
+        materia: hints.materia,
+        bancas: hints.bancas,
+        wantLabel: hints.wantLabel,
+      });
+      if (ctxText) {
+        const extractedCtx = await normalizeToStructuredJson(ai, ctxText, catalog, {
+          bancas: hints.bancas,
+          cargo: hints.cargo,
+          materia: hints.materia,
+          ano: hints.ano,
+          targetCount: hints.targetCount,
+          isUnlimited: hints.isUnlimited,
+          sourceUrls: urlsForContextFallback,
+        });
+        items.push(...extractedCtx);
+      }
+    } catch {
+      // ignora erro de URL individual protegida
+    }
+  }
+
+  return { items, resolvedSources: resolvedList };
+}
+
 export async function collectQuestions(req: CollectRequest): Promise<{
   candidates: CollectedCandidate[];
   sources: Array<{ title: string; uri: string }>;
+  stats: CollectStats;
 }> {
   const mode = req.mode;
   if (!['search', 'url', 'text_pdf'].includes(mode)) {
     throw Object.assign(new Error('Modo de coleta inválido.'), { status: 400 });
   }
   const catalog: CatalogSnapshot = {
-    cargos: Array.isArray(req.catalog?.cargos) ? req.catalog.cargos.slice(0, 200) : [],
-    materias: Array.isArray(req.catalog?.materias) ? req.catalog.materias.slice(0, 1000) : [],
-    questoes: Array.isArray(req.catalog?.questoes) ? req.catalog.questoes.slice(0, 2000) : [],
+    cargos: Array.isArray(req.catalog?.cargos) ? req.catalog.cargos.slice(0, 500) : [],
+    materias: Array.isArray(req.catalog?.materias) ? req.catalog.materias.slice(0, 2000) : [],
+    questoes: Array.isArray(req.catalog?.questoes) ? req.catalog.questoes.slice(0, 5000) : [],
   };
-  const quantidade = Math.max(1, Math.min(15, Math.round(Number(req.quantidade) || 5)));
+
+  const rawQtd = req.quantidade;
+  const parsedQtd = Number(rawQtd);
+  const isUnlimited =
+    rawQtd === undefined ||
+    rawQtd === null ||
+    rawQtd === '' ||
+    rawQtd === 'unlimited' ||
+    rawQtd === 'ilimitado' ||
+    !Number.isFinite(parsedQtd) ||
+    parsedQtd <= 0;
+  const targetCount = isUnlimited ? Infinity : Math.max(1, Math.round(parsedQtd));
+  const removeDuplicates = req.removeDuplicates !== false;
+
   const ai = getAiClient();
+  const startedAt = Date.now();
+  const hasTimeBudget = (marginMs = 44000): boolean => Date.now() - startedAt < marginMs;
 
   try {
     if (mode === 'search') {
       const bancas = Array.isArray(req.bancas)
-        ? req.bancas.map((b) => String(b).trim()).filter(Boolean).slice(0, 8)
+        ? req.bancas.map((b) => String(b).trim()).filter(Boolean).slice(0, 12)
         : [];
       const cargo = String(req.cargo || '').trim().slice(0, 120);
       const materia = String(req.materia || '').trim().slice(0, 120);
@@ -503,106 +1086,189 @@ export async function collectQuestions(req: CollectRequest): Promise<{
         );
       }
 
-      const searchPrompt = [
-        `Pesquise na web ${quantidade} questões reais de concursos públicos brasileiros já aplicadas em provas oficiais.`,
-        bancas.length ? `Bancas organizadoras prioritárias: ${bancas.join(', ')}.` : 'Bancas brasileiras variadas (FGV, Cebraspe, FCC, Vunesp, Instituto AOCP, IBFC, Cesgranrio).',
-        cargo ? `Cargo / área relacionada: ${cargo}.` : '',
-        materia ? `Matéria / disciplina: ${materia}.` : '',
-        ano ? `Ano preferencial: ${ano}.` : '',
-        tema ? `Assunto específico: ${tema}.` : '',
-        '',
-        'Para CADA questão encontrada, transcreva obrigatoriamente:',
-        '- Banca organizadora',
-        '- Nome completo da prova / concurso / órgão e ano em que ela foi aplicada',
-        '- Cargo e matéria da prova',
-        '- Enunciado completo',
-        '- Todas as alternativas (ou Certo/Errado no padrão Cebraspe)',
-        '- Gabarito oficial e breve explicação',
-        '- URL da fonte encontrada',
-      ]
-        .filter(Boolean)
-        .join('\n');
+      const wantLabel = isUnlimited ? 'o máximo possível de (todas as encontradas)' : `até ${targetCount}`;
+      const allSourcesMap = new Map<string, { title: string; uri: string }>();
+      const alreadyFetchedUrls = new Set<string>();
+      const collectedStructured: Array<Record<string, unknown>> = [];
 
-      const searchResponse = await ai.models.generateContent({
-        model: 'gemini-4-hydrogen',
-        contents: searchPrompt,
-        config: {
-          tools: [{ googleSearch: {} }],
-        },
-      });
+      const recordSources = (list: Array<{ title: string; uri: string }>): void => {
+        for (const s of list) {
+          if (s.uri && !/vertexaisearch\.cloud\.google\.com/i.test(s.uri) && !allSourcesMap.has(s.uri)) {
+            allSourcesMap.set(s.uri, s);
+          }
+        }
+      };
 
-      const chunks =
-        searchResponse.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
-      const sources = chunks
-        .map((c) => c.web)
-        .filter((w): w is { uri: string; title?: string } => Boolean(w?.uri))
-        .map((w) => ({
-          uri: sanitizeHttpUrl(w.uri),
-          title: String(w.title || w.uri).slice(0, 140),
-        }))
-        .filter((s) => Boolean(s.uri));
+      // Passo 1: Google Search principal
+      const pass1 = await runSearchPass(ai, { bancas, cargo, materia, ano, tema, wantLabel });
 
-      const rawText = (searchResponse.text ?? '').trim();
-      if (!rawText) {
-        throw Object.assign(new Error('Nenhuma questão encontrada para os critérios informados.'), { status: 404 });
+      if (pass1.text) {
+        const items1 = await normalizeToStructuredJson(ai, pass1.text, catalog, {
+          bancas,
+          cargo,
+          materia,
+          ano,
+          targetCount,
+          isUnlimited,
+          sourceUrls: pass1.sources.map((s) => s.uri),
+        });
+        collectedStructured.push(...items1);
       }
 
-      const structured = await normalizeToStructuredJson(ai, rawText, catalog, {
-        bancas,
-        cargo,
-        materia,
-        ano,
-        quantidade,
-        sourceUrls: sources.map((s) => s.uri),
-      });
+      // Passo 2: Resolve URLs do Google Grounding e lê as páginas reais encontradas
+      const needMoreAfterPass1 = isUnlimited || collectedStructured.length < targetCount;
+      if (needMoreAfterPass1 && pass1.sources.length > 0 && hasTimeBudget(38000)) {
+        const harvested = await harvestGroundedSources(
+          ai,
+          pass1.sources,
+          catalog,
+          { bancas, cargo, materia, ano, targetCount, isUnlimited, wantLabel },
+          alreadyFetchedUrls,
+          hasTimeBudget
+        );
+        recordSources(harvested.resolvedSources);
+        collectedStructured.push(...harvested.items);
+      } else {
+        recordSources(pass1.sources);
+      }
 
-      const candidates = linkAndNormalizeCandidates(
-        structured,
+      // Passo 3: Se ainda não encontrou nada, faz busca mais ampla focada em questões comentadas abertas
+      if (collectedStructured.length === 0 && hasTimeBudget(42000)) {
+        const primaryBanca = bancas.slice(0, 2);
+        const mainTopic = materia || tema || cargo || 'Conhecimentos Gerais';
+        const pass2 = await runSearchPass(ai, {
+          bancas: primaryBanca,
+          cargo: '',
+          materia: mainTopic,
+          ano: '',
+          tema: materia && tema ? tema : '',
+          wantLabel,
+        });
+        if (pass2.text) {
+          const items2 = await normalizeToStructuredJson(ai, pass2.text, catalog, {
+            bancas: primaryBanca,
+            cargo,
+            materia: mainTopic,
+            ano,
+            targetCount,
+            isUnlimited,
+            sourceUrls: pass2.sources.map((s) => s.uri),
+          });
+          collectedStructured.push(...items2);
+        }
+        if ((isUnlimited || collectedStructured.length < targetCount) && pass2.sources.length > 0 && hasTimeBudget(44000)) {
+          const harvested2 = await harvestGroundedSources(
+            ai,
+            pass2.sources,
+            catalog,
+            { bancas: primaryBanca, cargo, materia: mainTopic, ano, targetCount, isUnlimited, wantLabel },
+            alreadyFetchedUrls,
+            hasTimeBudget
+          );
+          recordSources(harvested2.resolvedSources);
+          collectedStructured.push(...harvested2.items);
+        } else {
+          recordSources(pass2.sources);
+        }
+      }
+
+      const sources = [...allSourcesMap.values()];
+      const normalized = linkAndNormalizeCandidates(
+        collectedStructured,
         catalog,
         sources.map((s) => s.uri)
       );
-      return { candidates, sources };
+      const { candidates, stats } = filterAndDeduplicateCandidates(
+        normalized,
+        catalog.questoes,
+        removeDuplicates
+      );
+      const finalList = isUnlimited ? candidates : candidates.slice(0, targetCount);
+      return { candidates: finalList, sources, stats };
     }
 
     if (mode === 'url') {
-      const safeUrl = validatePublicHttpUrl(req.url || '');
+      const urls = parseMultipleUrls(req.url || '');
       const cargo = String(req.cargo || '').trim().slice(0, 120);
       const materia = String(req.materia || '').trim().slice(0, 120);
+      const wantLabel = isUnlimited ? 'TODAS as' : `até ${targetCount}`;
 
-      const urlPrompt = [
-        `Acesse e leia o conteúdo da página ${safeUrl}.`,
-        `Extraia até ${quantidade} questões de concurso público presentes nesta página.`,
-        cargo ? `Cargo de referência (caso a página não cite): ${cargo}.` : '',
-        materia ? `Matéria de referência (caso a página não cite): ${materia}.` : '',
-        'Transcreva banca, nome completo da prova/concurso, ano, enunciado completo, alternativas, gabarito oficial e explicação.',
-      ]
-        .filter(Boolean)
-        .join('\n');
+      const collectedStructured: Array<Record<string, unknown>> = [];
 
-      const urlResponse = await ai.models.generateContent({
-        model: 'gemini-4-hydrogen',
-        contents: urlPrompt,
-        config: {
-          tools: [{ urlContext: {} }],
-        },
-      });
+      // Tenta primeiro leitura HTML direta em paralelo (rápida e lida páginas grandes)
+      const directFetched = await Promise.allSettled(urls.map((u) => fetchReadablePageText(u)));
+      const directTexts: string[] = [];
+      const fallbackUrls: string[] = [];
 
-      const extractedText = (urlResponse.text ?? '').trim();
-      if (!extractedText) {
-        throw Object.assign(new Error('Não foi possível extrair questões desta URL.'), { status: 422 });
+      for (let i = 0; i < directFetched.length; i++) {
+        const res = directFetched[i];
+        if (res.status === 'fulfilled' && res.value.text.length >= 400) {
+          directTexts.push(`=== FONTE: ${res.value.url || urls[i]} ===\n${res.value.text}`);
+        } else {
+          fallbackUrls.push(urls[i]);
+        }
       }
 
-      const structured = await normalizeToStructuredJson(ai, extractedText, catalog, {
-        cargo,
-        materia,
-        quantidade,
-        sourceUrls: [safeUrl],
-      });
+      for (const pageText of directTexts) {
+        if (!hasTimeBudget(44000)) break;
+        const chunks = splitTextIntoChunks(pageText, 24000, 1000);
+        for (const chunk of chunks) {
+          if (!hasTimeBudget(44000)) break;
+          const structured = await normalizeToStructuredJson(ai, chunk, catalog, {
+            cargo,
+            materia,
+            targetCount,
+            isUnlimited,
+            sourceUrls: urls,
+          });
+          collectedStructured.push(...structured);
+          if (!isUnlimited && collectedStructured.length >= targetCount) break;
+        }
+        if (!isUnlimited && collectedStructured.length >= targetCount) break;
+      }
 
-      const candidates = linkAndNormalizeCandidates(structured, catalog, [safeUrl]);
+      for (let i = 0; i < fallbackUrls.length; i += 4) {
+        if (!hasTimeBudget(44000)) break;
+        if (!isUnlimited && collectedStructured.length >= targetCount) break;
+        const batchUrls = fallbackUrls.slice(i, i + 4);
+        let extractedText = '';
+        try {
+          extractedText = await extractFromUrlsViaContext(ai, batchUrls, {
+            cargo,
+            materia,
+            wantLabel,
+          });
+        } catch {
+          extractedText = '';
+        }
+
+        if (extractedText) {
+          const structured = await normalizeToStructuredJson(ai, extractedText, catalog, {
+            cargo,
+            materia,
+            targetCount,
+            isUnlimited,
+            sourceUrls: batchUrls,
+          });
+          collectedStructured.push(...structured);
+        }
+      }
+
+      if (!collectedStructured.length) {
+        throw Object.assign(new Error('Não foi possível extrair questões completas desta URL. Tente colar o texto da prova na aba PDF ou Texto.'), { status: 422 });
+      }
+
+      const normalized = linkAndNormalizeCandidates(collectedStructured, catalog, urls);
+      const { candidates, stats } = filterAndDeduplicateCandidates(
+        normalized,
+        catalog.questoes,
+        removeDuplicates
+      );
+      const finalList = isUnlimited ? candidates : candidates.slice(0, targetCount);
       return {
-        candidates,
-        sources: [{ title: safeUrl, uri: safeUrl }],
+        candidates: finalList,
+        sources: urls.map((u) => ({ title: u, uri: u })),
+        stats,
       };
     }
 
@@ -627,52 +1293,73 @@ export async function collectQuestions(req: CollectRequest): Promise<{
       : [];
 
     const catalogContext = buildCatalogContext(catalog);
-    const extractionPrompt = [
-      `Extraia até ${quantidade} questões de concurso público do conteúdo fornecido.`,
-      'REGRAS OBRIGATÓRIAS:',
-      '1. Toda questão DEVE conter banca e prova (nome do concurso/órgão/caderno onde estava presente).',
-      '2. Se o PDF ou texto contiver cabeçalho da prova (banca, órgão, cargo, ano), utilize essas informações em todas as questões extraídas.',
-      '3. Se o gabarito estiver ao final do documento/texto ou implícito, associe-o corretamente e gere uma explicação didática objetiva.',
-      '4. Relacione cada questão ao cargo e matéria mais adequados (reutilizando nomes existentes abaixo quando compatível).',
-      bancas.length ? `Banca informada pelo admin: ${bancas.join(', ')}.` : '',
-      cargo ? `Cargo informado pelo admin: ${cargo}.` : '',
-      materia ? `Matéria informada pelo admin: ${materia}.` : '',
-      ano ? `Ano informado pelo admin: ${ano}.` : '',
-      '',
-      catalogContext,
-      rawText ? `\nTEXTO COLADO PELO ADMIN:\n${rawText.slice(0, 60000)}` : '',
-    ]
-      .filter(Boolean)
-      .join('\n');
+    const collectedStructured: Array<Record<string, unknown>> = [];
+    const textChunks = rawText ? splitTextIntoChunks(rawText) : [''];
 
-    const parts: Array<{ text: string } | { inlineData: { mimeType: string; data: string } }> = [];
-    if (pdfBase64) {
-      const cleanedBase64 = pdfBase64.replace(/^data:application\/pdf;base64,/, '');
-      parts.push({
-        inlineData: {
-          mimeType: 'application/pdf',
-          data: cleanedBase64,
+    for (let cIdx = 0; cIdx < textChunks.length; cIdx++) {
+      if (cIdx > 0 && !hasTimeBudget(44000)) break;
+      const chunkText = textChunks[cIdx];
+      const remainingTarget = isUnlimited ? Infinity : Math.max(1, targetCount - collectedStructured.length);
+      const extractionRule = isUnlimited
+        ? 'Extraia TODAS as questões completas de concurso público presentes no conteúdo fornecido, sem limitar a quantidade.'
+        : `Extraia até ${remainingTarget} questões completas de concurso público do conteúdo fornecido.`;
+
+      const extractionPrompt = [
+        extractionRule,
+        'REGRAS OBRIGATÓRIAS:',
+        '1. Toda questão DEVE conter banca e prova (nome do concurso/órgão/caderno onde estava presente).',
+        '2. Se o PDF ou texto contiver cabeçalho da prova (banca, órgão, cargo, ano), utilize essas informações em todas as questões extraídas.',
+        '3. Se o gabarito estiver ao final do documento/texto ou implícito, associe-o corretamente e gere uma explicação didática objetiva.',
+        '4. Relacione cada questão ao cargo e matéria mais adequados (reutilizando nomes existentes abaixo quando compatível).',
+        '5. Nunca responda "consulte o PDF"; transcreva enunciado e todas as alternativas na íntegra.',
+        bancas.length ? `Banca informada pelo admin: ${bancas.join(', ')}.` : '',
+        cargo ? `Cargo informado pelo admin: ${cargo}.` : '',
+        materia ? `Matéria informada pelo admin: ${materia}.` : '',
+        ano ? `Ano informado pelo admin: ${ano}.` : '',
+        '',
+        catalogContext,
+        chunkText ? `\nTEXTO FORNECIDO PELO ADMIN (parte ${cIdx + 1}/${textChunks.length}):\n${chunkText}` : '',
+      ]
+        .filter(Boolean)
+        .join('\n');
+
+      const parts: Array<{ text: string } | { inlineData: { mimeType: string; data: string } }> = [];
+      if (cIdx === 0 && pdfBase64) {
+        const cleanedBase64 = pdfBase64.replace(/^data:application\/pdf;base64,/, '');
+        parts.push({
+          inlineData: {
+            mimeType: 'application/pdf',
+            data: cleanedBase64,
+          },
+        });
+      }
+      parts.push({ text: extractionPrompt });
+
+      const response = await ai.models.generateContent({
+        model: 'gemini-4-hydrogen',
+        contents: { parts },
+        config: {
+          systemInstruction:
+            'Você é um extrator rigoroso de questões de provas de concurso público. Responda apenas com JSON válido seguindo o schema.',
+          responseMimeType: 'application/json',
+          responseSchema: EXTRACTION_SCHEMA,
+          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
         },
       });
+
+      const parsed = parseJsonArraySafe(response.text ?? '[]');
+      collectedStructured.push(...parsed);
+      if (!isUnlimited && collectedStructured.length >= targetCount) break;
     }
-    parts.push({ text: extractionPrompt });
 
-    const response = await ai.models.generateContent({
-      model: 'gemini-4-hydrogen',
-      contents: { parts },
-      config: {
-        systemInstruction:
-          'Você é um extrator rigoroso de questões de provas de concurso público. Responda apenas com JSON válido seguindo o schema.',
-        responseMimeType: 'application/json',
-        responseSchema: EXTRACTION_SCHEMA,
-      },
-    });
-
-    const jsonText = (response.text ?? '[]').trim();
-    const parsed = JSON.parse(jsonText);
-    const structured = Array.isArray(parsed) ? parsed : [];
-    const candidates = linkAndNormalizeCandidates(structured, catalog, []);
-    return { candidates, sources: [] };
+    const normalized = linkAndNormalizeCandidates(collectedStructured, catalog, []);
+    const { candidates, stats } = filterAndDeduplicateCandidates(
+      normalized,
+      catalog.questoes,
+      removeDuplicates
+    );
+    const finalList = isUnlimited ? candidates : candidates.slice(0, targetCount);
+    return { candidates: finalList, sources: [], stats };
   } catch (err) {
     if (err && typeof (err as { status?: number }).status === 'number' && (err as { status: number }).status < 500) {
       throw err;

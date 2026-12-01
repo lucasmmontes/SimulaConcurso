@@ -478,17 +478,17 @@ footer a{color:#cbd5e1}
                 <div><label>Matéria alvo (opcional)</label><input id="colSearchMateria" list="colMateriasDatalist" placeholder="Ex: Direito Constitucional, Língua Portuguesa..."></div>
                 <div><label>Ano preferencial (opcional)</label><input id="colSearchAno" placeholder="Ex: 2024"></div>
                 <div><label>Assunto / tema específico (opcional)</label><input id="colSearchTema" placeholder="Ex: Atos administrativos, Crase, Licitações..."></div>
-                <div><label>Quantidade de questões (1 a 15)</label><select id="colSearchQtd"><option value="3">3 questões</option><option value="5" selected>5 questões</option><option value="10">10 questões</option><option value="15">15 questões</option></select></div>
+                <div><label>Quantidade de questões (0 ou vazio = ilimitado)</label><input id="colSearchQtd" type="number" min="0" step="1" placeholder="Ilimitado"></div>
               </div>
             </div>
 
             <!-- Modo 2: URL -->
             <div id="colMode-url" class="hidden">
               <div class="form-grid">
-                <div style="grid-column:1/-1"><label>URL pública da prova ou página de questões *</label><input id="colUrl" type="url" placeholder="https://..."></div>
+                <div style="grid-column:1/-1"><label>URL(s) pública(s) da prova ou página de questões *</label><textarea id="colUrl" style="min-height:76px" placeholder="https://... (cole uma ou várias URLs, uma por linha)"></textarea></div>
                 <div><label>Cargo de referência (opcional)</label><input id="colUrlCargo" list="colCargosDatalist" placeholder="Se a página não informar o cargo"></div>
                 <div><label>Matéria de referência (opcional)</label><input id="colUrlMateria" list="colMateriasDatalist" placeholder="Se a página não informar a matéria"></div>
-                <div><label>Quantidade máxima</label><select id="colUrlQtd"><option value="3">3 questões</option><option value="5" selected>5 questões</option><option value="10">10 questões</option><option value="15">15 questões</option></select></div>
+                <div><label>Quantidade máxima (0 ou vazio = ilimitado)</label><input id="colUrlQtd" type="number" min="0" step="1" placeholder="Ilimitado"></div>
               </div>
             </div>
 
@@ -508,13 +508,20 @@ footer a{color:#cbd5e1}
                 <div><label>Cargo (opcional)</label><input id="colTextCargo" list="colCargosDatalist" placeholder="Ex: Técnico Judiciário"></div>
                 <div><label>Matéria (opcional)</label><input id="colTextMateria" list="colMateriasDatalist" placeholder="Ex: Direito Administrativo"></div>
                 <div><label>Ano (opcional)</label><input id="colTextAno" placeholder="Ex: 2024"></div>
-                <div><label>Quantidade máxima</label><select id="colTextQtd"><option value="5" selected>5 questões</option><option value="10">10 questões</option><option value="15">15 questões</option></select></div>
+                <div><label>Quantidade máxima (0 ou vazio = ilimitado)</label><input id="colTextQtd" type="number" min="0" step="1" placeholder="Ilimitado"></div>
               </div>
             </div>
 
-            <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:18px">
+            <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:16px">
+              <label style="display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--text);cursor:pointer">
+                <input type="checkbox" id="colRemoveDuplicates" checked>
+                🧹 Aplicar filtro para remover questões duplicadas automaticamente
+              </label>
+            </div>
+
+            <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px">
               <button type="button" class="btn btn-primary" id="colCollectBtn" onclick="runCollector()">🔎 Coletar questões</button>
-              <span id="colLoading" class="hidden" style="font-size:14px;color:var(--primary);font-weight:700">⏳ Coletando e analisando questões, bancas e provas...</span>
+              <span id="colLoading" class="hidden" style="font-size:14px;color:var(--primary);font-weight:700">⏳ Buscando, lendo páginas e removendo duplicadas...</span>
             </div>
             <div id="colError" class="collector-alert error hidden" role="alert"></div>
           </div>
@@ -529,7 +536,7 @@ footer a{color:#cbd5e1}
                 </div>
                 <div style="display:flex;gap:8px;flex-wrap:wrap">
                   <button type="button" class="btn btn-outline btn-sm" onclick="collectorSelectAll(true)">Selecionar todas</button>
-                  <button type="button" class="btn btn-outline btn-sm" onclick="collectorDeselectDuplicates()">Desmarcar duplicadas</button>
+                  <button type="button" class="btn btn-outline btn-sm" onclick="collectorDeselectDuplicates()">🧹 Remover duplicadas</button>
                   <button type="button" class="btn btn-outline btn-sm" onclick="clearCollectorQueue()">Limpar lote</button>
                   <button type="button" class="btn btn-accent" id="colPublishBtn" onclick="publishCollectedBatch()">✅ Aprovar selecionadas e publicar</button>
                 </div>
@@ -997,11 +1004,16 @@ function showSection(name){
   if(name==='admin') renderAdminAll();
 }
 function heroSearchGo(){
-  const q = document.getElementById('heroSearch').value.trim().toLowerCase();
+  const q = normKey(document.getElementById('heroSearch').value);
   const cargoId = document.getElementById('heroCargo').value;
   showSection('questoes');
-  // Busca simples: filtra questões e inicia treino com as encontradas
-  let list = DB.questoes.filter(x=>(!cargoId||x.cargoId===cargoId) && (!q || (x.enunciado+' '+(x.banca||'')+' '+(x.prova||'')+' '+materiaNome(x.materiaId)+' '+cargoNome(x.cargoId)).toLowerCase().includes(q)));
+  // Busca normalizada (sem acentos): filtra questões e inicia treino com as encontradas
+  let list = DB.questoes.filter(x=>{
+    if(cargoId && x.cargoId!==cargoId) return false;
+    if(!q) return true;
+    const hay = normKey([x.enunciado, x.banca, x.prova, x.ano, x.explicacao, materiaNome(x.materiaId), cargoNome(x.cargoId), ...(Array.isArray(x.alternativas)?x.alternativas:[])].join(' '));
+    return hay.includes(q);
+  });
   if(list.length===0){ toast('Nenhuma questão encontrada para essa busca.'); showSection('simulados'); return; }
   startWithList(list.slice(0,10), 'treino', 90);
 }
@@ -1043,8 +1055,8 @@ function renderCargosPage(){
 }
 function renderMateriasPage(){
   const cargoId = document.getElementById('matFilterCargo').value;
-  const q = (document.getElementById('matSearch').value||'').toLowerCase();
-  const list = DB.materias.filter(m=>(!cargoId||m.cargoId===cargoId) && (!q || m.nome.toLowerCase().includes(q)));
+  const q = normKey(document.getElementById('matSearch').value||'');
+  const list = DB.materias.filter(m=>(!cargoId||m.cargoId===cargoId) && (!q || normKey(m.nome).includes(q)));
   document.getElementById('allMaterias').innerHTML = list.map(m=>{
     const nq = countQ(m.cargoId, m.id);
     return `<div class="card"><span class="badge badge-green">📖</span><h3 style="margin-top:8px">${esc(m.nome)}</h3><p>${esc(cargoNome(m.cargoId))}</p><div class="meta"><span>${nq} questões</span></div><button class="btn btn-primary btn-sm" style="margin-top:12px" onclick="goMateria('${m.cargoId}','${m.id}')">Treinar esta matéria →</button></div>`;
@@ -1453,8 +1465,8 @@ function renderAdminAll(){
 function renderAdminQuestoes(){
   const cargoId = document.getElementById('admFilterCargo').value;
   const materiaId = document.getElementById('admFilterMateria').value;
-  const q = (document.getElementById('admSearch').value||'').toLowerCase();
-  const list = DB.questoes.filter(x=>(!cargoId||x.cargoId===cargoId)&&(!materiaId||x.materiaId===materiaId)&&(!q||(x.enunciado+' '+(x.banca||'')+' '+(x.prova||'')).toLowerCase().includes(q)));
+  const q = normKey(document.getElementById('admSearch').value||'');
+  const list = DB.questoes.filter(x=>(!cargoId||x.cargoId===cargoId)&&(!materiaId||x.materiaId===materiaId)&&(!q||normKey([x.enunciado,x.banca,x.prova,x.ano,materiaNome(x.materiaId),cargoNome(x.cargoId)].join(' ')).includes(q)));
   document.getElementById('admQuestoesBody').innerHTML = list.map((x,i)=>`<tr>
     <td>${i+1}</td>
     <td style="max-width:380px"><b>${esc(x.enunciado.slice(0,140))}${x.enunciado.length>140?'...':''}</b><br><small style="color:var(--muted)">🏛️ ${esc(x.banca||'—')} • 📝 ${esc(formatProvaCitation(x))}${x.ano?' • '+esc(x.ano):''}</small></td>
@@ -1521,7 +1533,26 @@ function normalizeSlug(str, prefix){
   return `${prefix}_${base||'item'}_${Math.random().toString(36).slice(2,6)}`;
 }
 function normKey(str){
-  return String(str||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
+  return String(str||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ').trim();
+}
+function questionStemKey(str){
+  return normKey(String(str||'').replace(/^\s*(?:quest[aã]o\s*)?\d{1,4}\s*(?:[).:\-–—]|º|ª)?\s+/i,'').replace(/^\s*\(\s*[^)]{2,40}\s*\)\s*/i,''));
+}
+function isSameQuestionLocal(a, b){
+  const sa=questionStemKey(a?.enunciado), sb=questionStemKey(b?.enunciado);
+  if(!sa || !sb) return false;
+  if(sa===sb) return true;
+  const pa=sa.slice(0,90), pb=sb.slice(0,90);
+  if(pa.length>=28 && (sb.includes(pa) || sa.includes(pb))) return true;
+  const ta=sa.split(' ').filter(w=>w.length>=3), tb=sb.split(' ').filter(w=>w.length>=3);
+  const minLen=Math.min(ta.length, tb.length);
+  if(minLen>=5){
+    const setB=new Set(tb);
+    let hits=0; for(const t of ta){ if(setB.has(t)) hits++; }
+    const overlapMin=hits/minLen;
+    if(overlapMin>=0.84) return true;
+  }
+  return false;
 }
 function refreshCollectorDatalists(){
   const cd=document.getElementById('colCargosDatalist');
@@ -1570,15 +1601,24 @@ function setCollectorError(msg){
   box.textContent=msg;
   box.classList.remove('hidden');
 }
+let collectorLastStats = null;
+function parseCollectorQuantidade(inputId){
+  const raw=String(document.getElementById(inputId)?.value||'').trim();
+  if(!raw) return null;
+  const n=Math.round(Number(raw));
+  return Number.isFinite(n) && n>0 ? n : null;
+}
 async function runCollector(){
   if(collectorBusy) return;
   setCollectorError('');
+  const removeDuplicates = Boolean(document.getElementById('colRemoveDuplicates')?.checked);
   const payload={
     mode: collectorMode,
+    removeDuplicates,
     catalog: {
       cargos: DB.cargos.map(c=>({id:c.id,nome:c.nome,descricao:c.descricao||''})),
       materias: DB.materias.map(m=>({id:m.id,nome:m.nome,cargoId:m.cargoId})),
-      questoes: DB.questoes.map(q=>({id:q.id,enunciado:q.enunciado,banca:q.banca||'',prova:q.prova||'',ano:q.ano||''}))
+      questoes: DB.questoes.map(q=>({id:q.id,enunciado:q.enunciado,alternativas:Array.isArray(q.alternativas)?q.alternativas:[],banca:q.banca||'',prova:q.prova||'',ano:q.ano||''}))
     }
   };
   if(collectorMode==='search'){
@@ -1589,13 +1629,14 @@ async function runCollector(){
     payload.materia=document.getElementById('colSearchMateria').value.trim();
     payload.ano=document.getElementById('colSearchAno').value.trim();
     payload.tema=document.getElementById('colSearchTema').value.trim();
-    payload.quantidade=Number(document.getElementById('colSearchQtd').value)||5;
+    payload.quantidade=parseCollectorQuantidade('colSearchQtd');
   } else if(collectorMode==='url'){
     payload.url=document.getElementById('colUrl').value.trim();
     payload.cargo=document.getElementById('colUrlCargo').value.trim();
     payload.materia=document.getElementById('colUrlMateria').value.trim();
-    payload.quantidade=Number(document.getElementById('colUrlQtd').value)||5;
-    if(!safeUrl(payload.url)){ setCollectorError('Informe uma URL pública válida começando com http:// ou https://.'); return; }
+    payload.quantidade=parseCollectorQuantidade('colUrlQtd');
+    const firstUrl=payload.url.split(/[\n,\s]+/).map(x=>x.trim()).find(Boolean)||'';
+    if(!safeUrl(firstUrl)){ setCollectorError('Informe pelo menos uma URL pública válida começando com http:// ou https://.'); return; }
   } else {
     payload.rawText=document.getElementById('colRawText').value.trim();
     payload.pdfBase64=collectorPdfBase64;
@@ -1605,7 +1646,7 @@ async function runCollector(){
     payload.ano=document.getElementById('colTextAno').value.trim();
     const b=document.getElementById('colTextBanca').value.trim();
     if(b) payload.bancas=[b];
-    payload.quantidade=Number(document.getElementById('colTextQtd').value)||5;
+    payload.quantidade=parseCollectorQuantidade('colTextQtd');
     if(!payload.rawText && !payload.pdfBase64){ setCollectorError('Envie um arquivo PDF ou cole o texto das questões.'); return; }
   }
 
@@ -1626,9 +1667,15 @@ async function runCollector(){
     if(!resp.ok) throw new Error(data.error||'Falha ao coletar questões.');
 
     const candidates=Array.isArray(data.candidates)?data.candidates:[];
+    const stats=data.stats||{totalExtracted:candidates.length,withinBatchRemoved:0,catalogRemoved:0,totalRemoved:0};
+    collectorLastStats=stats;
     collectorSources=Array.isArray(data.sources)?data.sources:[];
     if(candidates.length===0){
-      setCollectorError('Nenhuma questão estruturada foi encontrada para os critérios informados. Tente ampliar ou colar o texto da prova.');
+      if(stats.totalRemoved>0){
+        setCollectorError(`Todas as ${stats.totalRemoved} questão(ões) encontradas já estavam no catálogo e foram removidas pelo filtro de duplicadas.`);
+      } else {
+        setCollectorError('Nenhuma questão estruturada foi encontrada para os critérios informados. Tente informar apenas banca + matéria, usar uma URL direta ou colar o texto da prova.');
+      }
       return;
     }
     collectorQueue=candidates.map(c=>({
@@ -1641,7 +1688,8 @@ async function runCollector(){
       newMateriaNome: c.matchedMateriaId ? '' : (c.materiaSugerida || 'Conhecimentos Gerais')
     }));
     renderCollectorQueue();
-    toast(`${collectorQueue.length} questão(ões) coletada(s) para revisão em lote!`);
+    const removedTxt=stats.totalRemoved?` (${stats.totalRemoved} duplicada(s) removida(s))`:'';
+    toast(`${collectorQueue.length} questão(ões) coletada(s) para revisão!${removedTxt}`);
   }catch(err){
     setCollectorError(err?.message || 'Erro ao executar coleta.');
   }finally{
@@ -1653,16 +1701,31 @@ async function runCollector(){
 function updateCollectorCountLabel(){
   const selected=collectorQueue.filter(c=>c.selected).length;
   const dupCount=collectorQueue.filter(c=>c.possibleDuplicate).length;
+  const removed=collectorLastStats?.totalRemoved||0;
   const el=document.getElementById('colSummaryText');
-  if(el) el.textContent=`${collectorQueue.length} questão(ões) no lote • ${selected} selecionada(s) para publicação${dupCount?` • ${dupCount} possível(is) duplicata(s)`:''}.`;
+  if(el) el.textContent=`${collectorQueue.length} questão(ões) no lote • ${selected} selecionada(s) para publicação${removed?` • ${removed} duplicada(s) removida(s) pelo filtro`:''}${dupCount?` • ${dupCount} marcada(s) como possível duplicata`:''}.`;
 }
 function collectorSelectAll(val){
   collectorQueue.forEach(c=>{c.selected=Boolean(val);});
   renderCollectorQueue();
 }
 function collectorDeselectDuplicates(){
-  collectorQueue.forEach(c=>{if(c.possibleDuplicate)c.selected=false;});
+  const before=collectorQueue.length;
+  const kept=[];
+  for(const item of collectorQueue){
+    const inCatalog=item.possibleDuplicate || DB.questoes.some(q=>isSameQuestionLocal(item, q));
+    const inKept=kept.some(k=>isSameQuestionLocal(item, k));
+    if(!inCatalog && !inKept) kept.push(item);
+  }
+  const removed=before-kept.length;
+  collectorQueue=kept;
+  if(collectorQueue.length===0){
+    clearCollectorQueue();
+    toast(removed?`${removed} questão(ões) duplicada(s) removida(s).`:'Nenhuma duplicata encontrada na fila.');
+    return;
+  }
   renderCollectorQueue();
+  toast(removed?`${removed} questão(ões) duplicada(s) removida(s) da fila.`:'Nenhuma duplicata encontrada na fila.');
 }
 function clearCollectorQueue(){
   collectorQueue=[]; collectorSources=[];
@@ -1849,9 +1912,15 @@ async function publishCollectedBatch(){
       ano: String(c.ano||'').trim()
     };
     if(fonte) qObj.fonte=fonte;
-    newQuestions.push(qObj);
+    const autoDedup=Boolean(document.getElementById('colRemoveDuplicates')?.checked);
+    const isDupPublish=autoDedup && (nextDB.questoes.some(eq=>isSameQuestionLocal(qObj, eq)) || newQuestions.some(nq=>isSameQuestionLocal(qObj, nq)));
+    if(!isDupPublish) newQuestions.push(qObj);
   }
 
+  if(!newQuestions.length){
+    toast('Todas as questões selecionadas já estavam cadastradas e foram ignoradas pelo filtro de duplicadas.');
+    return;
+  }
   nextDB.questoes=[...newQuestions, ...nextDB.questoes];
   if(nextDB.cargos.length>200 || nextDB.materias.length>1000 || nextDB.questoes.length>2000){
     toast('O lote excede o limite permitido pelo catálogo (200 cargos, 1000 matérias ou 2000 questões).');

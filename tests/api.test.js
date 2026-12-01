@@ -96,4 +96,93 @@ test('healthcheck e verificação de origem atrás do proxy da Vercel',async()=>
    .send({});
  assert.equal(badProxy.status,403);
 });
+test('coletor aceita quantidade ilimitada e remove questões duplicadas automaticamente',async()=>{
+ const demo=createDemo();
+ const admin={...demo,user:async()=>({id:'admin',role:'admin'})};
+ const mockMany=Array.from({length:22},(_,i)=>({
+   tempId:`cand_${i+1}`,
+   enunciado:`Questão inédita número ${i+1} sobre Direito Constitucional aplicada em concurso público.`,
+   alternativas:['Alternativa A','Alternativa B','Alternativa C','Alternativa D'],
+   gabarito:'A',
+   explicacao:'Explicação objetiva.',
+   banca:'FGV',
+   prova:`Concurso Público ${i+1}`,
+   ano:'2024',
+   fonte:'https://concurso.exemplo.br/prova',
+   cargoSugerido:'Analista',
+   cargoDescricaoSugerida:'Cargo de nível superior',
+   materiaSugerida:'Direito Constitucional',
+   matchedCargoId:'',
+   matchedMateriaId:'',
+   isNewCargo:true,
+   isNewMateria:true,
+   possibleDuplicate:false
+ }));
+ const appAdmin=createApp({
+   services:()=>admin,
+   collector:async body=>{
+     assert.equal(body.quantidade,null);
+     return {candidates:mockMany,sources:[],stats:{totalExtracted:22,withinBatchRemoved:0,catalogRemoved:0,totalRemoved:0}};
+   }
+ });
+ const client=request.agent(appAdmin);
+ client.jar.setCookie('simula_firebase=admin; Path=/');
+ const res=await client.post('/api/collector/collect').send({mode:'search',bancas:['FGV'],materia:'Direito Constitucional',quantidade:null,removeDuplicates:true,catalog:{cargos:[],materias:[],questoes:[]}});
+ assert.equal(res.status,200);
+ assert.equal(res.body.candidates.length,22);
+
+ const {linkAndNormalizeCandidates,filterAndDeduplicateCandidates}=require('../server/collector.cjs');
+ const existingCatalog={
+   cargos:[],
+   materias:[],
+   questoes:[{
+     id:'q_exist_1',
+     enunciado:'De acordo com a Constituição Federal, a soberania é um fundamento da República Federativa do Brasil.',
+     alternativas:['Certo','Errado']
+   }]
+ };
+ const rawExtracted=[
+   {
+     enunciado:'Questão 12 - De acordo com a Constituição Federal, a soberania é um fundamento da República Federativa do Brasil.',
+     alternativas:['Certo','Errado'],
+     gabarito:'A',
+     explicacao:'Art. 1º, I da CF/88.',
+     banca:'Cebraspe',
+     prova:'PF — Agente',
+     ano:'2024',
+     cargoSugerido:'Agente',
+     materiaSugerida:'Direito Constitucional'
+   },
+   {
+     enunciado:'Sobre atos administrativos, a autoexecutoriedade permite à Administração executar suas decisões diretamente.',
+     alternativas:['Correto','Incorreto'],
+     gabarito:'A',
+     explicacao:'Atributo da autoexecutoriedade.',
+     banca:'FGV',
+     prova:'TRT — Analista',
+     ano:'2024',
+     cargoSugerido:'Analista',
+     materiaSugerida:'Direito Administrativo'
+   },
+   {
+     enunciado:'05) Sobre atos administrativos, a autoexecutoriedade permite à Administração executar suas decisões diretamente.',
+     alternativas:['Correto','Incorreto'],
+     gabarito:'A',
+     explicacao:'Explicação mais completa com detalhes doutrinários sobre o atributo.',
+     banca:'FGV',
+     prova:'TRT — Analista',
+     ano:'2024',
+     fonte:'https://concurso.exemplo.br/trt',
+     cargoSugerido:'Analista',
+     materiaSugerida:'Direito Administrativo'
+   }
+ ];
+ const normalized=linkAndNormalizeCandidates(rawExtracted,existingCatalog,[]);
+ const {candidates,stats}=filterAndDeduplicateCandidates(normalized,existingCatalog.questoes,true);
+ assert.equal(candidates.length,1);
+ assert.equal(stats.withinBatchRemoved,1);
+ assert.equal(stats.catalogRemoved,1);
+ assert.equal(stats.totalRemoved,2);
+ assert.equal(candidates[0].fonte,'https://concurso.exemplo.br/trt');
+});
 
