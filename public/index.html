@@ -27,15 +27,16 @@ input,select,textarea{font-family:inherit;font-size:15px}
 .container{max-width:1200px;margin:0 auto;padding:0 24px}
 /* Header — 3-zone contract */
 header{position:sticky;top:0;z-index:100;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);border-bottom:1px solid var(--border)}
-.header-inner{display:flex;align-items:center;justify-content:space-between;height:68px;gap:32px}
+.header-inner{display:flex;align-items:center;justify-content:space-between;min-height:68px;gap:18px;padding-top:6px;padding-bottom:6px}
 .logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;letter-spacing:-0.025em;color:var(--text);white-space:nowrap;flex-shrink:0}
 .logo-mark{width:34px;height:34px;background:var(--primary);border-radius:10px;display:grid;place-items:center;color:#fff;flex-shrink:0}
 .logo span em{color:var(--primary2);font-style:normal}
-nav.main-nav{display:flex;gap:22px;align-items:center;min-width:0}
+nav.main-nav{display:flex;gap:16px;align-items:center;flex:1 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none;justify-content:center}
+nav.main-nav::-webkit-scrollbar{display:none}
 nav.main-nav a{padding:8px 2px;font-weight:600;font-size:14px;color:var(--muted);white-space:nowrap;flex-shrink:0;border-bottom:2px solid transparent}
 nav.main-nav a:hover{color:var(--text)}
 nav.main-nav a.active{color:var(--primary);border-bottom-color:var(--primary)}
-.header-actions{display:flex;gap:8px;align-items:center;flex-shrink:0}
+.header-actions{display:flex;gap:8px;align-items:center;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid transparent;border-radius:10px;padding:10px 18px;font-weight:700;font-size:14px;white-space:nowrap;flex-shrink:0}
 .btn-primary{background:var(--primary);color:#fff}
 .btn-primary:hover{background:#0c3e6b}
@@ -45,11 +46,11 @@ nav.main-nav a.active{color:var(--primary);border-bottom-color:var(--primary)}
 .btn-outline:hover{border-color:#cbd5e1;background:var(--surface)}
 .btn-danger{background:#fef2f2;border:1px solid #fecaca;color:var(--danger)}
 .btn-danger:hover{background:#fee2e2}
-.btn-sm{padding:8px 14px;font-size:13px}
+.btn-sm{padding:8px 13px;font-size:13px}
 .btn-ghost{background:transparent;color:var(--muted);padding:8px 12px}
 .btn-ghost:hover{color:var(--text);background:var(--surface)}
-@media(max-width:1100px){.header-inner{height:auto;min-height:62px;flex-wrap:wrap;padding-top:10px;padding-bottom:10px;gap:12px}.main-nav{order:3;width:100%;overflow-x:auto;gap:18px;padding-bottom:4px}}
-@media(max-width:600px){.container{padding:0 16px}.header-inner>.logo{font-size:18px}.header-actions .btn{padding:8px 10px;font-size:12px}.bar-row{gap:6px}.bar-row span:first-child{width:110px;overflow-wrap:anywhere}.bar-row b{font-size:12px}}
+@media(max-width:1200px){.header-inner{height:auto;min-height:62px;flex-wrap:wrap;padding-top:10px;padding-bottom:8px;gap:10px}.main-nav{order:3;width:100%;flex:0 0 100%;justify-content:flex-start;overflow-x:auto;gap:18px;padding-top:6px;padding-bottom:4px;border-top:1px solid var(--surface)}}
+@media(max-width:600px){.container{padding:0 16px}.header-inner>.logo{font-size:18px}.header-actions{gap:6px}.header-actions .btn{padding:7px 10px;font-size:12px}.bar-row{gap:6px}.bar-row span:first-child{width:110px;overflow-wrap:anywhere}.bar-row b{font-size:12px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important}}
 /* Hero — Welcoming Editorial Split */
 .hero{background:#ffffff;border-bottom:1px solid var(--border);padding:44px 0 36px}
@@ -308,7 +309,7 @@ footer a{color:#cbd5e1}
     </a>
     <nav class="main-nav" id="mainNav" aria-label="Navegação principal">
       <a href="#" data-sec="inicio" class="active" onclick="showSection('inicio');return false">Início</a>
-      <a href="#" data-sec="concursos" onclick="showSection('concursos');return false">Concursos Abertos</a>
+      <a href="#" data-sec="concursos" onclick="showSection('concursos');return false">Concursos</a>
       <a href="#" data-sec="noticias" onclick="showSection('noticias');return false">Notícias</a>
       <a href="#" data-sec="cargos" onclick="showSection('cargos');return false">Cargos</a>
       <a href="#" data-sec="materias" onclick="showSection('materias');return false">Matérias</a>
