@@ -424,7 +424,10 @@ export async function loadCatalog(isAdmin: boolean): Promise<{ catalog: CatalogD
     let needsSeedSync = hasStubs;
     if (!needsSeedSync) {
       try {
-        const sumResp = await fetch('/api/public-summary');
+        let sumResp = await fetch('/public-summary.json');
+        if (!sumResp.ok) {
+          sumResp = await fetch('/api/public-summary');
+        }
         if (sumResp.ok) {
           const sum = (await sumResp.json()) as {
             cargos?: Array<{ id?: string }>;

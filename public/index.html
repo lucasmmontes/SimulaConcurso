@@ -241,6 +241,58 @@ footer a{color:#cbd5e1}
 .profile-info-row{display:flex;justify-content:space-between;gap:12px;font-size:13px;flex-wrap:wrap;border-bottom:1px solid var(--surface);padding-bottom:8px}
 .profile-info-row:last-child{border-bottom:none;padding-bottom:0}
 .profile-info-row span{color:var(--muted)}
+/* Concursos Abertos & Detector de Fases */
+.detector-bar{background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:18px;box-shadow:var(--shadow)}
+.detector-info{display:flex;flex-direction:column;gap:4px}
+.detector-info b{font-size:14px;color:var(--text)}
+.detector-info span{font-size:13px;color:var(--muted)}
+.detector-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.detector-toggle{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--text);cursor:pointer;user-select:none}
+.detector-toggle input{width:16px;height:16px;accent-color:var(--primary)}
+.changes-banner{background:#f8fbff;border:1px solid #bfdbfe;border-radius:var(--radius);padding:16px 18px;margin-bottom:18px}
+.changes-banner-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.changes-list{display:grid;gap:8px}
+.change-item{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:#fff;border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:13px}
+.phase-strip{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:18px}
+@media(max-width:980px){.phase-strip{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:560px){.phase-strip{grid-template-columns:repeat(2,1fr)}}
+.phase-stat-btn{background:#fff;border:1.5px solid var(--border);border-radius:12px;padding:12px 14px;text-align:left;display:flex;flex-direction:column;gap:4px}
+.phase-stat-btn:hover{border-color:var(--primary2)}
+.phase-stat-btn.active{border-color:var(--primary);background:#eaf2fb}
+.phase-stat-btn b{font-size:20px;color:var(--text);font-family:'Plus Jakarta Sans','DM Sans',sans-serif}
+.phase-stat-btn span{font-size:12px;font-weight:700;color:var(--muted)}
+.concursos-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}
+@media(max-width:900px){.concursos-grid{grid-template-columns:1fr}}
+.concurso-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:22px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:14px}
+.concurso-card.has-change{border-color:#93c5fd;box-shadow:0 4px 18px rgba(26,107,181,.1)}
+.concurso-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.concurso-badges{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.phase-badge-previsto{background:#eef2ff;color:#3730a3}
+.phase-badge-edital{background:#eaf2fb;color:var(--primary)}
+.phase-badge-inscricoes{background:#ecfdf5;color:#047857}
+.phase-badge-retificado{background:#fff7ed;color:#c2410c}
+.phase-badge-provas{background:#f3e8ff;color:#6b21a8}
+.phase-badge-resultado{background:#f0fdfa;color:#0f766e}
+.phase-track{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:2px}
+@media(max-width:540px){.phase-track{grid-template-columns:repeat(2,1fr)}}
+.phase-step{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:7px 8px;font-size:11px;font-weight:700;color:var(--muted);text-align:center}
+.phase-step.done{background:#ecfdf5;border-color:#a7f3d0;color:#047857}
+.phase-step.current{background:#eaf2fb;border-color:#93c5fd;color:var(--primary)}
+.phase-step.warn{background:#fff7ed;border-color:#fdba74;color:#c2410c}
+.phase-detail-box{background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:13px;color:var(--text)}
+.concurso-meta-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px 14px;font-size:13px}
+@media(max-width:480px){.concurso-meta-grid{grid-template-columns:1fr}}
+.concurso-meta-item{display:flex;flex-direction:column;gap:2px}
+.concurso-meta-item span{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+.concurso-meta-item b{color:var(--text);font-weight:700}
+.concurso-news-box{border-top:1px solid var(--border);padding-top:12px}
+.concurso-news-box h4{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin-bottom:8px}
+.concurso-news-links{display:flex;flex-direction:column;gap:6px}
+.concurso-news-link{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:13px;padding:6px 10px;background:var(--bg);border:1px solid var(--border);border-radius:8px}
+.concurso-news-link a{font-weight:600;color:var(--primary2)}
+.concurso-news-link a:hover{text-decoration:underline}
+.concurso-news-link span{font-size:11px;color:var(--muted);white-space:nowrap}
+.concurso-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding-top:10px;border-top:1px solid var(--border)}
 </style>
 </head>
 <body>
@@ -256,6 +308,7 @@ footer a{color:#cbd5e1}
     </a>
     <nav class="main-nav" id="mainNav" aria-label="Navegação principal">
       <a href="#" data-sec="inicio" class="active" onclick="showSection('inicio');return false">Início</a>
+      <a href="#" data-sec="concursos" onclick="showSection('concursos');return false">Concursos Abertos</a>
       <a href="#" data-sec="noticias" onclick="showSection('noticias');return false">Notícias</a>
       <a href="#" data-sec="cargos" onclick="showSection('cargos');return false">Cargos</a>
       <a href="#" data-sec="materias" onclick="showSection('materias');return false">Matérias</a>
@@ -301,7 +354,8 @@ footer a{color:#cbd5e1}
           </div>
           <div class="hero-ctas">
             <button type="button" class="btn btn-primary" onclick="showSection('simulados')">Acessar simulado</button>
-            <button type="button" class="btn btn-outline" onclick="showSection('noticias')">Ver notícias de concursos</button>
+            <button type="button" class="btn btn-outline" onclick="showSection('concursos')">Concursos abertos e fases</button>
+            <button type="button" class="btn btn-outline" onclick="showSection('noticias')">Ver notícias</button>
             <button type="button" class="btn btn-ghost" id="heroAuthBtn" onclick="openAccount()">Entrar ou criar conta</button>
           </div>
         </div>
@@ -417,6 +471,70 @@ footer a{color:#cbd5e1}
     </div>
     <p id="newsMetaBar" style="font-size:13px;color:var(--muted);margin-bottom:16px"></p>
     <div class="news-grid" id="allNewsGrid"></div>
+  </div>
+</section>
+
+<!-- CONCURSOS ABERTOS -->
+<section id="sec-concursos" class="hidden">
+  <div class="container section">
+    <div class="section-head">
+      <div>
+        <h2>📋 Concursos abertos e em andamento</h2>
+        <p>Acompanhe a fase detalhada de cada seleção, links diretos para notícias relacionadas e acesso rápido aos editais com detecção automática de atualizações.</p>
+      </div>
+      <button type="button" class="btn btn-primary btn-sm" id="concursosRefreshBtn" onclick="loadConcursosAbertos(true)">🔄 Verificar atualizações agora</button>
+    </div>
+
+    <div id="concursosDetectorBar" class="detector-bar hidden" aria-label="Detecção automática de concursos e fases">
+      <div class="detector-info">
+        <b id="concursosDetectorTitle">Detecção automática ativada</b>
+        <span id="concursosDetectorMeta">Carregando editais e acompanhando mudanças de fase…</span>
+      </div>
+      <div class="detector-actions">
+        <label class="detector-toggle">
+          <input type="checkbox" id="concursosAutoToggle" checked onchange="toggleConcursosAutoDetect(this.checked)">
+          Atualizar automaticamente (a cada 5 min)
+        </label>
+      </div>
+    </div>
+
+    <div id="concursosChangesBanner" class="changes-banner hidden" aria-live="polite">
+      <div class="changes-banner-head">
+        <b style="color:var(--primary);font-size:15px" id="concursosChangesHeading">Atualizações detectadas automaticamente</b>
+        <button type="button" class="btn btn-ghost btn-sm" onclick="clearConcursosChangesBanner()">Ocultar aviso</button>
+      </div>
+      <div id="concursosChangesList" class="changes-list"></div>
+    </div>
+
+    <div class="phase-strip tabular" id="concursosPhaseStrip"></div>
+
+    <div class="filters" style="margin-bottom:18px">
+      <div>
+        <label for="concFilterPhase">Fase do concurso</label>
+        <select id="concFilterPhase" onchange="setConcursoPhaseFilter(this.value)">
+          <option value="all">Todas as fases</option>
+          <option value="inscricoes_abertas">Inscrições Abertas</option>
+          <option value="retificado_prorrogado">Retificado / Prorrogado</option>
+          <option value="edital_publicado">Edital Publicado</option>
+          <option value="previsto_autorizado">Previsto / Autorizado</option>
+          <option value="provas_etapas">Provas / Em Andamento</option>
+          <option value="gabarito_resultado">Gabarito / Resultado</option>
+        </select>
+      </div>
+      <div>
+        <label for="concFilterUf">Abrangência / UF</label>
+        <select id="concFilterUf" onchange="setConcursoUfFilter(this.value)">
+          <option value="all">Todo o Brasil</option>
+        </select>
+      </div>
+      <div>
+        <label for="concSearch">Buscar concurso, órgão, cargo ou banca</label>
+        <input id="concSearch" placeholder="Ex: Ministério, TJ, PM, FGV, Analista..." oninput="setConcursoSearch(this.value)">
+      </div>
+    </div>
+
+    <p id="concursosCountBar" style="font-size:13px;color:var(--muted);margin-bottom:14px"></p>
+    <div id="concursosGrid" class="concursos-grid"></div>
   </div>
 </section>
 
@@ -824,7 +942,7 @@ footer a{color:#cbd5e1}
         <p style="max-width:420px;margin-top:10px;font-size:14px">Site gratuito de simulados de questões para concurso, separados por cargo e matéria, com gabarito comentado e notícias sobre novos editais.</p>
       </div>
       <div style="display:flex;gap:40px;flex-wrap:wrap">
-        <div><b style="color:#fff">Navegação</b><br><a href="#" onclick="showSection('noticias');return false">Notícias de concursos</a><br><a href="#" onclick="showSection('cargos');return false">Cargos</a><br><a href="#" onclick="showSection('materias');return false">Matérias</a><br><a href="#" onclick="showSection('simulados');return false">Simulados</a></div>
+        <div><b style="color:#fff">Navegação</b><br><a href="#" onclick="showSection('concursos');return false">Concursos abertos</a><br><a href="#" onclick="showSection('noticias');return false">Notícias de concursos</a><br><a href="#" onclick="showSection('cargos');return false">Cargos</a><br><a href="#" onclick="showSection('materias');return false">Matérias</a><br><a href="#" onclick="showSection('simulados');return false">Simulados</a></div>
         <div><b style="color:#fff">Conta e gestão</b><br><a href="#" onclick="openAccount();return false">Entrar / cadastrar</a><br><a href="#" onclick="openAdminLogin();return false">Painel administrativo</a></div>
       </div>
     </div>
@@ -1288,31 +1406,39 @@ function showVerifyEmailScreen(user, notice=''){
   document.getElementById('authScreen').classList.add('open');
   setAuthMessages('', notice || prevSuccess || 'Confira sua caixa de entrada e clique no link enviado para ativar sua conta.');
 }
+let publicPreviewPromise = null;
 async function loadPublicPreviewCatalog(){
   if(isAuthenticatedUser()) return;
-  try{
-    const resp = await fetch('/api/public-summary');
-    if(!resp.ok) return;
-    const summary = await resp.json();
-    if(isAuthenticatedUser()) return;
-    DB = {
-      cargos: Array.isArray(summary.cargos) ? summary.cargos : [],
-      materias: Array.isArray(summary.materias) ? summary.materias : [],
-      questoes: [],
-    };
-    publicSummary = {
-      questoesCount: Number(summary.questoesCount) || 0,
-      countsByCargo: (summary.countsByCargo && typeof summary.countsByCargo === 'object') ? summary.countsByCargo : {},
-      countsByMateria: (summary.countsByMateria && typeof summary.countsByMateria === 'object') ? summary.countsByMateria : {},
-    };
-    catalogVersion = 0;
-    siteReady = false;
-    refreshSelects();
-    renderHome();
-    renderCargosPage();
-    renderMateriasPage();
-    renderHistorico();
-  }catch(_){}
+  if(publicSummary.questoesCount > 0 && DB.cargos.length > 0) return;
+  if(publicPreviewPromise) return publicPreviewPromise;
+  publicPreviewPromise = (async()=>{
+    try{
+      let resp = await fetch('/public-summary.json');
+      if(!resp.ok) resp = await fetch('/api/public-summary');
+      if(!resp.ok) return;
+      const summary = await resp.json();
+      if(isAuthenticatedUser()) return;
+      DB = {
+        cargos: Array.isArray(summary.cargos) ? summary.cargos : [],
+        materias: Array.isArray(summary.materias) ? summary.materias : [],
+        questoes: [],
+      };
+      publicSummary = {
+        questoesCount: Number(summary.questoesCount) || 0,
+        countsByCargo: (summary.countsByCargo && typeof summary.countsByCargo === 'object') ? summary.countsByCargo : {},
+        countsByMateria: (summary.countsByMateria && typeof summary.countsByMateria === 'object') ? summary.countsByMateria : {},
+      };
+      catalogVersion = 0;
+      siteReady = false;
+      refreshSelects();
+      renderHome();
+      renderCargosPage();
+      renderMateriasPage();
+      renderHistorico();
+    }catch(_){}
+  })();
+  try{ await publicPreviewPromise; }
+  finally{ publicPreviewPromise = null; }
 }
 function showGuest(message='', successMsg=''){
   resolveConfirm(false);
@@ -1330,6 +1456,7 @@ function showGuest(message='', successMsg=''){
   if(heroAuthBtn) heroAuthBtn.classList.remove('hidden');
   const admHdr=document.getElementById('adminHeaderBtn');
   if(admHdr) admHdr.classList.add('hidden');
+  syncConcursosAdminVisibility();
   loadPublicPreviewCatalog();
   if(message || successMsg){
     openAuthModal('login', message, successMsg);
@@ -1368,6 +1495,7 @@ async function activateUser(user){
     if(heroAuthBtn) heroAuthBtn.classList.add('hidden');
     const admHdr=document.getElementById('adminHeaderBtn');
     if(admHdr) admHdr.classList.toggle('hidden', !isAdmin);
+    syncConcursosAdminVisibility();
     document.getElementById('verifyEmailBox').classList.add('hidden');
     document.getElementById('authMainBox').classList.remove('hidden');
     document.getElementById('authScreen').classList.remove('open');
@@ -1398,6 +1526,8 @@ async function activateUser(user){
 async function boot(){
   loadPublicPreviewCatalog();
   loadConcursoNews(false);
+  loadConcursosAbertos(false);
+  setupConcursosAutoPolling();
   const fb = window.FirebaseBridge;
   if(!fb){
     updateAccountButton();
@@ -1621,6 +1751,22 @@ function mergePublicNewsItems(adminItems, feedItems){
   }
   return merged;
 }
+let newsApiUnavailable = false;
+async function fetchLiveOrFallbackNews(forceRefresh=false){
+  if(!newsApiUnavailable){
+    try{
+      const r = await fetch('/api/news' + (forceRefresh?'?refresh=1':''));
+      if(r.status === 404){
+        newsApiUnavailable = true;
+      } else if(r.ok){
+        return await r.json();
+      }
+    }catch(_){}
+  }
+  const fbResp = await fetch('/news-fallback.json');
+  if(!fbResp.ok) throw new Error('Falha ao carregar notícias.');
+  return await fbResp.json();
+}
 async function loadConcursoNews(forceRefresh=false){
   newsState.loading = true;
   newsState.error = '';
@@ -1628,11 +1774,7 @@ async function loadConcursoNews(forceRefresh=false){
   const fb = window.FirebaseBridge;
   try{
     const [feedRes, adminRes] = await Promise.allSettled([
-      fetch('/api/news' + (forceRefresh?'?refresh=1':'')).then(async r=>{
-        const data = await r.json().catch(()=>({}));
-        if(!r.ok) throw new Error(data.error || 'Falha ao carregar notícias.');
-        return data;
-      }),
+      fetchLiveOrFallbackNews(forceRefresh),
       fb && typeof fb.loadPublicNews === 'function' ? fb.loadPublicNews() : Promise.resolve([])
     ]);
     const feedData = feedRes.status === 'fulfilled' ? feedRes.value : null;
@@ -1653,7 +1795,445 @@ async function loadConcursoNews(forceRefresh=false){
   }finally{
     newsState.loading = false;
     renderNewsSections();
+    if(concursosState.rawItems.length){
+      recomputeMergedConcursos(false);
+      renderConcursosPage();
+    }
   }
+}
+
+/* Concursos Abertos & Sistema de Detecção Automática */
+const CONCURSO_PHASES_ORDER = [
+  { id: 'inscricoes_abertas', label: 'Inscrições Abertas', badgeClass: 'phase-badge-inscricoes' },
+  { id: 'retificado_prorrogado', label: 'Retificado / Prorrogado', badgeClass: 'phase-badge-retificado' },
+  { id: 'edital_publicado', label: 'Edital Publicado', badgeClass: 'phase-badge-edital' },
+  { id: 'previsto_autorizado', label: 'Previsto / Autorizado', badgeClass: 'phase-badge-previsto' },
+  { id: 'provas_etapas', label: 'Provas / Em Andamento', badgeClass: 'phase-badge-provas' },
+  { id: 'gabarito_resultado', label: 'Gabarito / Resultado', badgeClass: 'phase-badge-resultado' },
+];
+const CONCURSO_STEPS = [
+  { step: 1, label: '1. Previsto' },
+  { step: 2, label: '2. Edital' },
+  { step: 3, label: '3. Inscrições' },
+  { step: 4, label: '4. Provas' },
+  { step: 5, label: '5. Resultado' },
+];
+const CONCURSOS_SIG_STORAGE = 'simula_concursos_sig_v1';
+const concursosState = {
+  rawItems: [],
+  items: [],
+  sources: [],
+  updatedAt: '',
+  nextAutoCheckAt: '',
+  autoRefreshIntervalMs: 300000,
+  loading: true,
+  checking: false,
+  error: '',
+  phaseFilter: 'all',
+  ufFilter: 'all',
+  search: '',
+  autoDetectEnabled: true,
+  recentChanges: [],
+  changesBannerDismissed: false,
+  lastCheckedMs: 0,
+  pollTimer: null,
+};
+let concursosApiUnavailable = false;
+
+function concursoPhaseMeta(phase){
+  return CONCURSO_PHASES_ORDER.find(p=>p.id===phase) || { id: phase || 'inscricoes_abertas', label: 'Em andamento', badgeClass: 'phase-badge-edital' };
+}
+function inferPhaseFromClientNews(title, summary){
+  const text = normKey((title||'') + ' ' + (summary||''));
+  if(/\b(gabarito|recursos?\b|resultado\s+(preliminar|final)|homologac\w*|aprovados)\b/.test(text)){
+    return { phase: 'gabarito_resultado', phaseLabel: 'Gabarito / Resultado', phaseStep: 5, phaseDetail: 'Etapa de gabarito, recursos ou divulgação de resultado.' };
+  }
+  if(/\b(prorrogad\w*|prorroga\w*|retificad\w*|retifica\w*|reabre|reabert\w*|suspens\w*|suspende\w*|adiad\w*)\b/.test(text)){
+    return { phase: 'retificado_prorrogado', phaseLabel: 'Retificado / Prorrogado', phaseStep: 3, phaseDetail: 'Atualização recente detectada em notícia ou comunicado oficial.' };
+  }
+  if(/\b(previst\w*|autorizad\w*|comissao\s+formada|banca\s+(definida|escolhida|contratada))\b/.test(text)){
+    return { phase: 'previsto_autorizado', phaseLabel: 'Previsto / Autorizado', phaseStep: 1, phaseDetail: 'Seleção prevista ou autorizada aguardando publicação do edital.' };
+  }
+  if(/\b(edital\s+publicado|divulga\s+edital)\b/.test(text)){
+    return { phase: 'edital_publicado', phaseLabel: 'Edital Publicado', phaseStep: 2, phaseDetail: 'Edital oficial divulgado.' };
+  }
+  return null;
+}
+function significantConcursoTokens(text){
+  const stop = new Set(['abre','edital','concurso','concursos','publico','processo','seletivo','vagas','salarios','para','novo','nova','prefeitura','municipal','camara','instituto','federal','estado','nacional','de','do','da','dos','das','em','com','ate']);
+  return normKey(text).split(' ').filter(w=>w.length>=3 && !stop.has(w));
+}
+function matchNewsItemToConcursoClient(newsItem, concurso){
+  const nTokens = new Set(significantConcursoTokens((newsItem.title||'') + ' ' + (newsItem.summary||'')));
+  const oTokens = significantConcursoTokens(concurso.orgao || concurso.title || '');
+  if(!oTokens.length) return false;
+  let hits = 0;
+  for(const tok of oTokens){ if(nTokens.has(tok)) hits++; }
+  if(oTokens.length === 1) return hits === 1 && oTokens[0].length >= 4;
+  return hits >= Math.min(2, oTokens.length);
+}
+function computeClientSignature(item){
+  const newsPart = (item.newsLinks || []).map(l=>l.url).slice(0,5).join(',');
+  return [item.phase, item.inscricoesAte, item.vagas, item.editalUrl, newsPart].join('|');
+}
+function loadStoredConcursoSignatures(){
+  try{
+    const raw = localStorage.getItem(CONCURSOS_SIG_STORAGE);
+    if(!raw) return null;
+    const parsed = JSON.parse(raw);
+    return (parsed && typeof parsed === 'object') ? parsed : null;
+  }catch(_){ return null; }
+}
+function saveStoredConcursoSignatures(items){
+  try{
+    const map = {};
+    for(const it of (items || []).slice(0, 150)){
+      map[it.id] = { phase: it.phase, phaseLabel: it.phaseLabel, sig: computeClientSignature(it) };
+    }
+    localStorage.setItem(CONCURSOS_SIG_STORAGE, JSON.stringify(map));
+  }catch(_){}
+}
+function recomputeMergedConcursos(runDiff){
+  const base = (concursosState.rawItems || []).map(it=>({
+    ...it,
+    newsLinks: Array.isArray(it.newsLinks) ? [...it.newsLinks] : [],
+  }));
+  const liveNews = Array.isArray(newsState.items) ? newsState.items : [];
+  for(const news of liveNews){
+    const u = safeUrl(news?.url);
+    if(!u) continue;
+    for(const conc of base){
+      if(!matchNewsItemToConcursoClient(news, conc)) continue;
+      if(!conc.newsLinks.some(l=>l.url===u)){
+        conc.newsLinks.unshift({
+          title: news.title,
+          url: u,
+          source: news.source || 'SimulaConcurso',
+          dateLabel: news.dateLabel || 'Recente',
+          categoryLabel: news.categoryLabel || '',
+        });
+      }
+      const inferred = inferPhaseFromClientNews(news.title, news.summary);
+      if(inferred && (inferred.phase === 'retificado_prorrogado' || inferred.phase === 'gabarito_resultado')){
+        conc.phase = inferred.phase;
+        conc.phaseLabel = inferred.phaseLabel;
+        conc.phaseStep = inferred.phaseStep;
+        conc.phaseDetail = `${inferred.phaseDetail} (${news.title})`;
+      }
+    }
+  }
+  const prevStored = runDiff ? loadStoredConcursoSignatures() : null;
+  const newClientChanges = [];
+  const nowIso = new Date().toISOString();
+  for(const conc of base){
+    conc.newsLinks = conc.newsLinks.slice(0, 6);
+    if(prevStored){
+      const prev = prevStored[conc.id];
+      const sig = computeClientSignature(conc);
+      if(!prev){
+        conc.statusChange = 'novo';
+        conc.changeSummary = `Novo concurso detectado em fase "${conc.phaseLabel}".`;
+        newClientChanges.push({ id: 'c_'+conc.id, concursoId: conc.id, orgao: conc.orgao, title: conc.title, type: 'novo', newPhase: conc.phase, newPhaseLabel: conc.phaseLabel, message: conc.changeSummary, detectedAt: nowIso, editalUrl: conc.editalUrl });
+      } else if(prev.phase !== conc.phase){
+        conc.statusChange = 'fase_alterada';
+        conc.changeSummary = `Mudança de fase: ${prev.phaseLabel} → ${conc.phaseLabel}.`;
+        newClientChanges.push({ id: 'c_'+conc.id, concursoId: conc.id, orgao: conc.orgao, title: conc.title, type: 'fase_alterada', previousPhaseLabel: prev.phaseLabel, newPhase: conc.phase, newPhaseLabel: conc.phaseLabel, message: conc.changeSummary, detectedAt: nowIso, editalUrl: conc.editalUrl });
+      } else if(prev.sig !== sig){
+        conc.statusChange = 'edital_atualizado';
+        conc.changeSummary = 'Edital, prazo ou notícias relacionadas atualizadas.';
+        newClientChanges.push({ id: 'c_'+conc.id, concursoId: conc.id, orgao: conc.orgao, title: conc.title, type: 'edital_atualizado', newPhase: conc.phase, newPhaseLabel: conc.phaseLabel, message: conc.changeSummary, detectedAt: nowIso, editalUrl: conc.editalUrl });
+      }
+    }
+  }
+  concursosState.items = base;
+  if(runDiff){
+    if(newClientChanges.length > 0){
+      concursosState.recentChanges = [...newClientChanges, ...concursosState.recentChanges].slice(0, 25);
+      concursosState.changesBannerDismissed = false;
+    }
+    saveStoredConcursoSignatures(base);
+  }
+  return newClientChanges.length;
+}
+async function fetchLiveOrFallbackConcursos(forceRefresh=false){
+  if(!concursosApiUnavailable){
+    try{
+      const r = await fetch('/api/concursos' + (forceRefresh?'?refresh=1':''));
+      if(r.status === 404){
+        concursosApiUnavailable = true;
+      } else if(r.ok){
+        return await r.json();
+      }
+    }catch(_){}
+  }
+  const fbResp = await fetch('/concursos-fallback.json');
+  if(!fbResp.ok) throw new Error('Falha ao carregar lista de concursos abertos.');
+  return await fbResp.json();
+}
+async function loadConcursosAbertos(forceRefresh=false, silentAuto=false){
+  if(concursosState.checking) return;
+  concursosState.checking = true;
+  if(!concursosState.items.length) concursosState.loading = true;
+  concursosState.error = '';
+  const btn = document.getElementById('concursosRefreshBtn');
+  if(btn && !silentAuto){ btn.disabled = true; btn.textContent = 'Verificando atualizações…'; }
+  if(!silentAuto) renderConcursosPage();
+  try{
+    const data = await fetchLiveOrFallbackConcursos(forceRefresh);
+    concursosState.rawItems = Array.isArray(data?.items) ? data.items : [];
+    concursosState.sources = Array.isArray(data?.sources) ? data.sources : [];
+    concursosState.updatedAt = data?.updatedAt || new Date().toISOString();
+    concursosState.nextAutoCheckAt = data?.nextAutoCheckAt || new Date(Date.now() + 300000).toISOString();
+    concursosState.autoRefreshIntervalMs = Math.max(60000, Number(data?.autoRefreshIntervalMs) || 300000);
+    concursosState.lastCheckedMs = Date.now();
+    if(Array.isArray(data?.recentChanges) && data.recentChanges.length){
+      concursosState.recentChanges = data.recentChanges;
+    }
+    const clientDiffCount = recomputeMergedConcursos(true);
+    const totalDetected = Math.max(Number(data?.changesDetectedNow) || 0, clientDiffCount);
+    if(data?.error && !concursosState.items.length){
+      concursosState.error = data.error;
+    }
+    if(totalDetected > 0 && isAdmin && (forceRefresh || silentAuto)){
+      toast(`Detecção automática: ${totalDetected} atualização(ões) encontrada(s) nos concursos.`);
+    } else if(forceRefresh && !silentAuto){
+      toast('Concursos verificados — lista atualizada com as fontes mais recentes.');
+    }
+  }catch(e){
+    concursosState.error = e?.message || 'Não foi possível consultar os concursos abertos.';
+  }finally{
+    concursosState.loading = false;
+    concursosState.checking = false;
+    if(btn){ btn.disabled = false; btn.textContent = '🔄 Verificar atualizações agora'; }
+    renderConcursosPage();
+  }
+}
+function setupConcursosAutoPolling(){
+  if(concursosState.pollTimer) clearInterval(concursosState.pollTimer);
+  const interval = Math.max(60000, concursosState.autoRefreshIntervalMs || 300000);
+  concursosState.pollTimer = setInterval(()=>{
+    if(!concursosState.autoDetectEnabled) return;
+    if(document.visibilityState !== 'visible') return;
+    loadConcursosAbertos(true, true);
+    loadConcursoNews(true);
+  }, interval);
+  document.addEventListener('visibilitychange', ()=>{
+    if(!concursosState.autoDetectEnabled || document.visibilityState !== 'visible') return;
+    if(Date.now() - concursosState.lastCheckedMs > 4 * 60 * 1000){
+      loadConcursosAbertos(true, true);
+    }
+  });
+}
+function syncConcursosAdminVisibility(){
+  const bar = document.getElementById('concursosDetectorBar');
+  if(bar) bar.classList.toggle('hidden', !isAdmin);
+}
+function toggleConcursosAutoDetect(enabled){
+  if(!isAdmin) return;
+  concursosState.autoDetectEnabled = Boolean(enabled);
+  renderConcursosDetectorBar();
+  toast(concursosState.autoDetectEnabled ? 'Detecção automática ativada.' : 'Detecção automática pausada.');
+}
+function clearConcursosChangesBanner(){
+  concursosState.changesBannerDismissed = true;
+  renderConcursosChangesBanner();
+}
+function setConcursoPhaseFilter(phase){
+  concursosState.phaseFilter = phase || 'all';
+  const sel = document.getElementById('concFilterPhase');
+  if(sel && sel.value !== concursosState.phaseFilter) sel.value = concursosState.phaseFilter;
+  renderConcursosPage();
+}
+function setConcursoUfFilter(uf){
+  concursosState.ufFilter = uf || 'all';
+  renderConcursosPage();
+}
+function setConcursoSearch(val){
+  concursosState.search = String(val || '');
+  renderConcursosPage();
+}
+function renderConcursosDetectorBar(){
+  syncConcursosAdminVisibility();
+  if(!isAdmin) return;
+  const titleEl = document.getElementById('concursosDetectorTitle');
+  const metaEl = document.getElementById('concursosDetectorMeta');
+  if(!titleEl || !metaEl) return;
+  titleEl.textContent = concursosState.autoDetectEnabled
+    ? 'Detecção automática ativada'
+    : 'Detecção automática pausada';
+  const parts = [];
+  if(concursosState.updatedAt) parts.push(formatNewsUpdated(concursosState.updatedAt));
+  if(concursosState.autoDetectEnabled && concursosState.nextAutoCheckAt){
+    try{
+      const nextStr = new Date(concursosState.nextAutoCheckAt).toLocaleTimeString('pt-BR', { hour:'2-digit', minute:'2-digit' });
+      parts.push('próxima verificação automática às ' + nextStr);
+    }catch(_){}
+  }
+  if(concursosState.sources.length){
+    parts.push('fontes: ' + concursosState.sources.slice(0,3).join(', '));
+  }
+  metaEl.textContent = parts.join(' · ') || 'Acompanhando editais, prorrogações e mudanças de fase.';
+}
+function renderConcursosChangesBanner(){
+  const banner = document.getElementById('concursosChangesBanner');
+  const listEl = document.getElementById('concursosChangesList');
+  const heading = document.getElementById('concursosChangesHeading');
+  if(!banner || !listEl) return;
+  const changes = (concursosState.recentChanges || []).slice(0, 4);
+  if(concursosState.changesBannerDismissed || !changes.length){
+    banner.classList.add('hidden');
+    return;
+  }
+  banner.classList.remove('hidden');
+  if(heading) heading.textContent = `🔔 ${concursosState.recentChanges.length} atualização(ões) detectada(s) recentemente`;
+  listEl.innerHTML = changes.map(ch=>{
+    const u = safeUrl(ch.editalUrl);
+    const typeLabel = ch.type==='novo' ? '🆕 Novo' : ch.type==='fase_alterada' ? '🔄 Mudança de fase' : '📄 Atualizado';
+    return `<div class="change-item">
+      <div><b>${esc(typeLabel)} · ${esc(ch.orgao)}</b> — <span style="color:var(--muted)">${esc(ch.message)}</span></div>
+      ${u?`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer" style="font-weight:700">Ver edital ↗</a>`:''}
+    </div>`;
+  }).join('');
+}
+function renderConcursosPhaseStrip(){
+  const strip = document.getElementById('concursosPhaseStrip');
+  if(!strip) return;
+  const counts = {};
+  for(const it of concursosState.items){
+    counts[it.phase] = (counts[it.phase] || 0) + 1;
+  }
+  strip.innerHTML = CONCURSO_PHASES_ORDER.map(p=>{
+    const active = concursosState.phaseFilter === p.id;
+    return `<button type="button" class="phase-stat-btn ${active?'active':''}" onclick="setConcursoPhaseFilter('${active?'all':p.id}')">
+      <b>${counts[p.id] || 0}</b>
+      <span>${esc(p.label)}</span>
+    </button>`;
+  }).join('');
+}
+function populateConcursoUfSelect(){
+  const sel = document.getElementById('concFilterUf');
+  if(!sel) return;
+  const cur = concursosState.ufFilter || 'all';
+  const ufs = new Map();
+  for(const it of concursosState.items){
+    if(it.uf && !ufs.has(it.uf)) ufs.set(it.uf, it.regionLabel || it.uf);
+  }
+  const sorted = [...ufs.entries()].sort((a,b)=>{
+    if(a[0]==='NACIONAL') return -1;
+    if(b[0]==='NACIONAL') return 1;
+    return a[1].localeCompare(b[1],'pt-BR');
+  });
+  sel.innerHTML = '<option value="all">Todo o Brasil</option>' + sorted.map(([uf,lbl])=>`<option value="${esc(uf)}">${esc(uf==='NACIONAL'?'Nacional':`${uf} — ${lbl}`)}</option>`).join('');
+  sel.value = ufs.has(cur) ? cur : 'all';
+  concursosState.ufFilter = sel.value;
+}
+function renderPhaseTrackHtml(item){
+  const curStep = Number(item.phaseStep) || 3;
+  const isWarn = item.phase === 'retificado_prorrogado';
+  return `<div class="phase-track" aria-label="Etapas do concurso">
+    ${CONCURSO_STEPS.map(s=>{
+      let cls = 'phase-step';
+      if(s.step < curStep) cls += ' done';
+      else if(s.step === curStep) cls += (isWarn ? ' warn' : ' current');
+      return `<div class="${cls}">${esc(s.label)}</div>`;
+    }).join('')}
+  </div>`;
+}
+function renderConcursoCardHtml(item){
+  const meta = concursoPhaseMeta(item.phase);
+  const editalUrl = safeUrl(item.editalUrl);
+  const newsLinks = Array.isArray(item.newsLinks) ? item.newsLinks.filter(l=>safeUrl(l.url)) : [];
+  const hasChange = item.statusChange && item.statusChange !== 'estavel';
+  const changeLabel = item.statusChange==='novo' ? '🆕 Novo' : item.statusChange==='fase_alterada' ? '🔄 Fase atualizada' : item.statusChange==='edital_atualizado' ? '📄 Atualizado' : '';
+  return `<article class="concurso-card ${hasChange?'has-change':''}">
+    <div class="concurso-head">
+      <div style="flex:1;min-width:220px">
+        <div class="concurso-badges" style="margin-bottom:8px">
+          <span class="badge ${meta.badgeClass}">${esc(item.phaseLabel || meta.label)}</span>
+          <span class="badge badge-gray">${esc(item.uf === 'NACIONAL' ? 'Nacional' : item.uf)}</span>
+          ${changeLabel?`<span class="badge badge-orange">${esc(changeLabel)}</span>`:''}
+        </div>
+        <h3 style="font-size:18px;line-height:1.3;margin:0;color:var(--text)">${esc(item.orgao)}</h3>
+        <p style="font-size:13px;color:var(--muted);margin-top:4px">${esc(item.title)}</p>
+      </div>
+    </div>
+
+    ${renderPhaseTrackHtml(item)}
+
+    <div class="phase-detail-box">
+      <b>Situação atual:</b> ${esc(item.phaseDetail || item.phaseLabel)}
+    </div>
+
+    <div class="concurso-meta-grid">
+      <div class="concurso-meta-item"><span>Vagas</span><b>${esc(item.vagas || 'Ver edital')}</b></div>
+      <div class="concurso-meta-item"><span>Remuneração</span><b>${esc(item.salario || 'Conforme edital')}</b></div>
+      <div class="concurso-meta-item"><span>Inscrições / Prazo</span><b>${esc(item.inscricoesAte || 'Consultar edital')}</b></div>
+      <div class="concurso-meta-item"><span>Banca organizadora</span><b>${esc(item.banca || 'Ver no edital')}</b></div>
+      <div class="concurso-meta-item"><span>Cargos</span><b>${esc(item.cargosResumo || 'Vários cargos')}</b></div>
+      <div class="concurso-meta-item"><span>Escolaridade</span><b>${esc(item.escolaridade || 'Consultar edital')}</b></div>
+    </div>
+
+    ${newsLinks.length?`<div class="concurso-news-box">
+      <h4>📰 Notícias relacionadas (${newsLinks.length})</h4>
+      <div class="concurso-news-links">
+        ${newsLinks.slice(0,3).map(nl=>{
+          const nu = safeUrl(nl.url);
+          return `<div class="concurso-news-link">
+            <a href="${esc(nu)}" target="_blank" rel="noopener noreferrer">${esc(nl.title)} ↗</a>
+            <span>${esc(nl.source || 'Portal')}${nl.dateLabel?' · '+esc(nl.dateLabel):''}</span>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>`:''}
+
+    <div class="concurso-actions">
+      ${editalUrl?`<a class="btn btn-primary btn-sm" href="${esc(editalUrl)}" target="_blank" rel="noopener noreferrer">📄 ${esc(item.editalLabel || 'Acessar Edital')} ↗</a>`:''}
+      ${newsLinks[0]?`<a class="btn btn-outline btn-sm" href="${esc(safeUrl(newsLinks[0].url))}" target="_blank" rel="noopener noreferrer">📰 Ler notícia ↗</a>`:''}
+      <button type="button" class="btn btn-ghost btn-sm" onclick="showSection('simulados')">📝 Praticar questões →</button>
+    </div>
+  </article>`;
+}
+function renderConcursosPage(){
+  renderConcursosDetectorBar();
+  renderConcursosChangesBanner();
+  renderConcursosPhaseStrip();
+  populateConcursoUfSelect();
+
+  const grid = document.getElementById('concursosGrid');
+  const countBar = document.getElementById('concursosCountBar');
+  if(!grid) return;
+
+  if(concursosState.loading && !concursosState.items.length){
+    grid.innerHTML = '<div class="skeleton-box"></div><div class="skeleton-box"></div><div class="skeleton-box"></div><div class="skeleton-box"></div>';
+    if(countBar) countBar.textContent = 'Detectando concursos abertos e fases…';
+    return;
+  }
+
+  if(concursosState.error && !concursosState.items.length){
+    grid.innerHTML = `<div class="card empty" style="grid-column:1/-1"><b>Não foi possível carregar os concursos abertos agora</b><p style="margin:8px 0 14px">${esc(concursosState.error)}</p><button type="button" class="btn btn-primary btn-sm" onclick="loadConcursosAbertos(true)">Tentar novamente</button></div>`;
+    if(countBar) countBar.textContent = '';
+    return;
+  }
+
+  const q = normKey(concursosState.search);
+  const filtered = concursosState.items.filter(it=>{
+    if(concursosState.phaseFilter !== 'all' && it.phase !== concursosState.phaseFilter) return false;
+    if(concursosState.ufFilter !== 'all' && it.uf !== concursosState.ufFilter) return false;
+    if(!q) return true;
+    const hay = normKey([it.orgao, it.title, it.cargosResumo, it.banca, it.uf, it.regionLabel, it.phaseLabel, it.escolaridade].join(' '));
+    return hay.includes(q);
+  });
+
+  if(countBar){
+    countBar.textContent = `${filtered.length} concurso(s) exibido(s) de ${concursosState.items.length} monitorado(s) atualmente`;
+  }
+
+  if(!filtered.length){
+    grid.innerHTML = '<div class="card empty" style="grid-column:1/-1"><b>Nenhum concurso encontrado para esses filtros</b><p style="margin-top:6px">Altere a fase, selecione outro estado/UF ou limpe a busca.</p></div>';
+    return;
+  }
+
+  grid.innerHTML = filtered.slice(0, 120).map(renderConcursoCardHtml).join('');
 }
 
 /* Navegação */
@@ -1667,13 +2247,19 @@ function showSection(name){
     return;
   }
   if(name==='admin' && !isAdmin){openAdminLogin();return;}
-  ['inicio','noticias','cargos','materias','simulados','questoes','desempenho','admin'].forEach(s=>{
+  ['inicio','concursos','noticias','cargos','materias','simulados','questoes','desempenho','admin'].forEach(s=>{
     const el=document.getElementById('sec-'+s);
     if(el) el.classList.toggle('hidden', s!==name);
   });
   document.querySelectorAll('#mainNav a').forEach(a=>a.classList.toggle('active', a.dataset.sec===name));
   window.scrollTo({top:0, behavior:'smooth'});
   if(name==='inicio'){ renderHome(); renderNewsSections(); }
+  if(name==='concursos'){
+    renderConcursosPage();
+    if(concursosState.autoDetectEnabled && Date.now() - concursosState.lastCheckedMs > 3 * 60 * 1000){
+      loadConcursosAbertos(true, true);
+    }
+  }
   if(name==='noticias') renderNewsSections();
   if(name==='cargos') renderCargosPage();
   if(name==='materias') renderMateriasPage();

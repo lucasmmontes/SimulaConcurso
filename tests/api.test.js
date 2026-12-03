@@ -325,4 +325,114 @@ test('botão Minha conta / sair oferece acesso ao perfil e configurações bási
  assert.ok(blueprint.entities.UserProfile.properties.dailyGoal);
  assert.ok(blueprint.entities.UserProfile.properties.bio);
 });
+test('api/index.js, public-summary.json e fallback de notícias funcionam sem expor questões',async()=>{
+ const fs=require('node:fs');
+ const path=require('node:path');
+ const vercelApp=require('../api/index.js');
+ const summaryRes=await request(vercelApp).get('/api/public-summary');
+ assert.equal(summaryRes.status,200);
+ assert.ok(summaryRes.headers['cross-origin-opener-policy']==='same-origin-allow-popups');
+ assert.equal(summaryRes.body.questoes,undefined);
+
+ const staticSummary=JSON.parse(fs.readFileSync(path.join(__dirname,'..','public','public-summary.json'),'utf8'));
+ assert.ok(Array.isArray(staticSummary.cargos)&&staticSummary.cargos.length>0);
+ assert.ok(Number(staticSummary.questoesCount)>0);
+ assert.equal(staticSummary.questoes,undefined);
+
+ const newsFallback=JSON.parse(fs.readFileSync(path.join(__dirname,'..','public','news-fallback.json'),'utf8'));
+ assert.ok(Array.isArray(newsFallback.items));
+});
+test('concursos abertos: parsing de fases, links de edital/notícias, detecção automática e rota /api/concursos',async()=>{
+ const fs=require('node:fs');
+ const path=require('node:path');
+ const demo=createDemo();
+
+ const {
+   parsePciConcursosHtml,
+   detectConcursoPhase,
+   mergeNewsIntoConcursos,
+   detectConcursoChanges,
+   fetchConcursosAbertos,
+   _resetConcursosCacheForTests,
+ }=require('../server/concursos.cjs');
+
+ const fixedNow=new Date('2026-12-03T12:00:00.000Z');
+ assert.equal(detectConcursoPhase({title:'Polícia Federal autoriza novo concurso',now:fixedNow}).phase,'previsto_autorizado');
+ assert.equal(detectConcursoPhase({title:'TRF abre concurso',inscricoesAte:'14/12/2026 a 04/02/2027',now:fixedNow}).phase,'edital_publicado');
+ assert.equal(detectConcursoPhase({title:'Ministério da Saúde abre seleção',inscricoesAte:'14/12/2026',now:fixedNow}).phase,'inscricoes_abertas');
+ assert.equal(detectConcursoPhase({title:'IBGE prorroga inscrições',inscricoesAte:'Prorrogado até 15/12/2026',now:fixedNow}).phase,'retificado_prorrogado');
+ assert.equal(detectConcursoPhase({title:'Prefeitura encerra inscrições',inscricoesAte:'20/11/2026',now:fixedNow}).phase,'provas_etapas');
+ assert.equal(detectConcursoPhase({title:'Cebraspe divulga gabarito preliminar do TJ',now:fixedNow}).phase,'gabarito_resultado');
+
+ const samplePciHtml=`
+   <div id="NACIONAL" class="ua"><div class="uf">NACIONAL</div></div>
+   <div class="ca"><a href="https://www.pciconcursos.com.br/noticias/ministerio-da-saude-abre-300-vagas" title="Ministério da Saúde abre concurso FGV com 300 vagas">Ministério da Saúde</a><div class="cc">&nbsp;</div><div class="cd">300 vagas até R$ 10.354,29<br><span>Analista Técnico<br><span>Superior</span></span></div><div class="ce"><span>14/12/2026</span></div></div>
+   <div id="SP" class="ua"><div class="uf">SÃO PAULO</div></div>
+   <div class="ca"><a href="javascript:alert(1)">Link malicioso</a><div class="cc">SP</div><div class="cd">10 vagas<br><span>Cargo<br><span>Médio</span></span></div><div class="ce"><span>15/12/2026</span></div></div>
+ `;
+ const parsed=parsePciConcursosHtml(samplePciHtml,fixedNow);
+ assert.equal(parsed.length,1);
+ assert.equal(parsed[0].orgao,'Ministério da Saúde');
+ assert.equal(parsed[0].uf,'NACIONAL');
+ assert.equal(parsed[0].banca,'FGV');
+ assert.equal(parsed[0].phase,'inscricoes_abertas');
+ assert.equal(parsed[0].editalUrl,'https://www.pciconcursos.com.br/noticias/ministerio-da-saude-abre-300-vagas#links');
+ assert.equal(parsed[0].newsLinks.length,1);
+
+ const merged=mergeNewsIntoConcursos(parsed,[{
+   id:'n_ret',
+   title:'Ministério da Saúde retifica edital e altera cronograma',
+   summary:'Documento retificador publicado no Diário Oficial.',
+   url:'https://acheconcursos.com.br/saude-retificacao',
+   source:'Ache Concursos',
+   publishedAt:'2026-12-03T10:00:00.000Z',
+   dateLabel:'03/12/2026',
+   category:'prorrogado_retificado',
+   categoryLabel:'Prorrogado / Retificado',
+ }],fixedNow);
+ assert.equal(merged[0].phase,'retificado_prorrogado');
+ assert.equal(merged[0].newsLinks.length,2);
+
+ const prevSigMap=new Map([[parsed[0].id,{phase:parsed[0].phase,phaseLabel:parsed[0].phaseLabel,signature:parsed[0].signature,orgao:parsed[0].orgao,title:parsed[0].title}]]);
+ const diff=detectConcursoChanges(prevSigMap,merged,'2026-12-03T12:05:00.000Z');
+ assert.equal(diff.changes.length,1);
+ assert.equal(diff.changes[0].type,'fase_alterada');
+ assert.equal(diff.itemsWithStatus[0].statusChange,'fase_alterada');
+
+ _resetConcursosCacheForTests();
+ let callStage=1;
+ const mockFetch=async(url)=>{
+   if(String(url).includes('/concursos/')){
+     const deadline=callStage===1?'14/12/2026':'Prorrogado até 22/12/2026';
+     return new Response(`<div id="NACIONAL" class="ua"><div class="uf">NACIONAL</div></div><div class="ca"><a href="https://www.pciconcursos.com.br/noticias/ministerio-teste" title="Ministério Teste abre edital">Ministério Teste</a><div class="cc">&nbsp;</div><div class="cd">50 vagas até R$ 8.000,00<br><span>Analista<br><span>Superior</span></span></div><div class="ce"><span>${deadline}</span></div></div>`,{status:200});
+   }
+   return new Response('',{status:200});
+ };
+ const firstRun=await fetchConcursosAbertos({fetchFn:mockFetch,now:new Date('2026-12-03T12:00:00.000Z'),skipDetailEnrich:true});
+ assert.equal(firstRun.items.length,1);
+ assert.equal(firstRun.items[0].phase,'inscricoes_abertas');
+ callStage=2;
+ const secondRun=await fetchConcursosAbertos({forceRefresh:true,fetchFn:mockFetch,now:new Date('2026-12-03T12:01:00.000Z'),skipDetailEnrich:true});
+ assert.equal(secondRun.changesDetectedNow,1);
+ assert.equal(secondRun.items[0].phase,'retificado_prorrogado');
+ assert.equal(secondRun.items[0].statusChange,'fase_alterada');
+
+ const app=createApp({
+   services:()=>demo,
+   concursosFetcher:async()=>secondRun,
+ });
+ const apiRes=await request(app).get('/api/concursos');
+ assert.equal(apiRes.status,200);
+ assert.equal(apiRes.body.items.length,1);
+ assert.equal(apiRes.body.changesDetectedNow,1);
+
+ const html=fs.readFileSync(path.join(__dirname,'..','public','index.html'),'utf8');
+ assert.ok(html.includes('data-sec="concursos"'));
+ assert.ok(html.includes('id="sec-concursos"'));
+ assert.ok(html.includes('id="concursosDetectorBar" class="detector-bar hidden"'));
+ assert.ok(html.includes('syncConcursosAdminVisibility'));
+ assert.ok(html.includes('loadConcursosAbertos'));
+ assert.ok(html.includes('setupConcursosAutoPolling'));
+});
+
 

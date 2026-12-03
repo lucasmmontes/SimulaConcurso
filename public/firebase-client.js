@@ -34169,7 +34169,10 @@ This typically indicates that your device does not have a healthy Internet conne
       let needsSeedSync = hasStubs;
       if (!needsSeedSync) {
         try {
-          const sumResp = await fetch("/api/public-summary");
+          let sumResp = await fetch("/public-summary.json");
+          if (!sumResp.ok) {
+            sumResp = await fetch("/api/public-summary");
+          }
           if (sumResp.ok) {
             const sum = await sumResp.json();
             const curCargoIds = new Set(loadedCatalog.cargos.map((c) => String(c.id || "")));

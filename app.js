@@ -7,7 +7,7 @@ function createApp(options={}) {
   app.disable('x-powered-by');
   app.set('trust proxy',1);
   const provider=options.services || (()=>firebaseServices());
-  app.use((req,res,next)=>{res.set('X-Content-Type-Options','nosniff');res.set('Cache-Control','no-store');next();});
+  app.use((req,res,next)=>{res.set('X-Content-Type-Options','nosniff');res.set('Cache-Control','no-store');res.set('Cross-Origin-Opener-Policy','same-origin-allow-popups');next();});
   app.use((req,res,next)=>{
     if(['POST','PUT','DELETE'].includes(req.method)){
       if(!req.is('application/json'))return res.status(415).json({error:'Formato JSON obrigatório.'});
@@ -42,6 +42,12 @@ function createApp(options={}) {
     const getNews=options.newsFetcher||require('./server/news.cjs').fetchConcursoNews;
     const forceRefresh=req.query.refresh==='1'||req.query.refresh==='true';
     const data=await getNews({forceRefresh});
+    res.json(data);
+  }));
+  app.get('/api/concursos',wrap(async(req,res)=>{
+    const getConcursos=options.concursosFetcher||require('./server/concursos.cjs').fetchConcursosAbertos;
+    const forceRefresh=req.query.refresh==='1'||req.query.refresh==='true';
+    const data=await getConcursos({forceRefresh});
     res.json(data);
   }));
   const getCookieOptions=req=>{
@@ -147,4 +153,7 @@ if((process.env.DEMO_MODE==='1'||missingFirebase)&&!process.env.VERCEL){
 }
 const app=createApp(services?{services:()=>services,demo:demoActive}:{});
 module.exports=app;module.exports.createApp=createApp;
-if(require.main===module)app.listen(process.env.PORT||3000,'0.0.0.0',()=>console.log('SimulaConcurso aberto na porta '+(process.env.PORT||3000)));
+if(require.main===module){
+  try{require('./server/concursos.cjs').startConcursosAutoDetector();}catch(_){}
+  app.listen(process.env.PORT||3000,'0.0.0.0',()=>console.log('SimulaConcurso aberto na porta '+(process.env.PORT||3000)));
+}
