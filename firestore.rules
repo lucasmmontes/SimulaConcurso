@@ -50,10 +50,14 @@ service cloud.firestore {
 
     function isValidUserProfile(data, userId) {
       return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'createdAt', 'updatedAt']) &&
-        data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'createdAt', 'updatedAt', 'targetCargoId', 'preferredMode', 'dailyGoal', 'bio']) &&
         data.uid is string && isValidId(data.uid) && data.uid == userId &&
         data.email is string && data.email.size() >= 3 && data.email.size() <= 254 &&
         data.displayName is string && data.displayName.size() <= 120 &&
+        (!('targetCargoId' in data) || (data.targetCargoId is string && data.targetCargoId.size() <= 128 && (data.targetCargoId == '' || isValidId(data.targetCargoId)))) &&
+        (!('preferredMode' in data) || (data.preferredMode in ['treino', 'simulado'])) &&
+        (!('dailyGoal' in data) || (data.dailyGoal is int && data.dailyGoal >= 1 && data.dailyGoal <= 200)) &&
+        (!('bio' in data) || (data.bio is string && data.bio.size() <= 300)) &&
         data.role is string && data.role == 'student' &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
@@ -83,6 +87,25 @@ service cloud.firestore {
         data.createdAt is timestamp;
     }
 
+    function isValidNoticia(data) {
+      return data.keys().hasAll(['id', 'title', 'summary', 'url', 'source', 'category', 'categoryLabel', 'publishedAt', 'dateLabel', 'published', 'authorUid', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'title', 'summary', 'url', 'source', 'category', 'categoryLabel', 'publishedAt', 'dateLabel', 'published', 'authorUid', 'createdAt', 'updatedAt']) &&
+        data.id is string && isValidId(data.id) &&
+        data.title is string && data.title.size() >= 5 && data.title.size() <= 220 &&
+        data.summary is string && data.summary.size() <= 1500 &&
+        data.url is string && data.url.size() <= 1000 &&
+        (data.url == '' || data.url.matches('^https?://.*')) &&
+        data.source is string && data.source.size() >= 1 && data.source.size() <= 120 &&
+        data.category in ['edital_aberto', 'autorizado_previsto', 'prorrogado_retificado', 'concursos_gerais'] &&
+        data.categoryLabel is string && data.categoryLabel.size() >= 1 && data.categoryLabel.size() <= 60 &&
+        data.publishedAt is string && data.publishedAt.size() >= 10 && data.publishedAt.size() <= 40 &&
+        data.dateLabel is string && data.dateLabel.size() >= 1 && data.dateLabel.size() <= 30 &&
+        data.published is bool &&
+        data.authorUid is string && isValidId(data.authorUid) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
     // 4. Collection Rules
     match /config/{docId} {
       allow get: if isSignedIn() && isValidId(docId) && docId == 'catalogo';
@@ -105,6 +128,22 @@ service cloud.firestore {
       allow delete: if isAdmin() && isValidId(userId);
     }
 
+    match /noticias/{noticiaId} {
+      allow get: if isValidId(noticiaId) && (existing().published == true || isAdmin());
+      allow list: if resource.data.published == true || isAdmin();
+      allow create: if isAdmin() && isValidId(noticiaId) && isValidNoticia(incoming()) &&
+        incoming().id == noticiaId &&
+        incoming().authorUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(noticiaId) && isValidNoticia(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().authorUid == existing().authorUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(noticiaId);
+    }
+
     match /usuarios/{userId} {
       allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
       allow list: if false;
@@ -113,9 +152,12 @@ service cloud.firestore {
         incoming().createdAt == request.time && incoming().updatedAt == request.time;
       allow update: if isVerifiedUser() && isValidId(userId) &&
         isValidUserProfile(incoming(), userId) && (
-          isAdmin() ||
+          (isAdmin() &&
+            incoming().uid == existing().uid &&
+            incoming().createdAt == existing().createdAt &&
+            incoming().updatedAt == request.time) ||
           (isOwner(userId) &&
-            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt']) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'targetCargoId', 'preferredMode', 'dailyGoal', 'bio', 'updatedAt']) &&
             incoming().uid == existing().uid &&
             incoming().email == existing().email &&
             incoming().role == existing().role &&

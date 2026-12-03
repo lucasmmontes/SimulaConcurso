@@ -285,5 +285,44 @@ test('extrator do Estude Grátis valida domínio e estrutura questões, matéria
  assert.ok(seed.questoes.length>=350);
  assert.ok(seed.questoes.some(q=>String(q.id).startsWith('eg_')));
 });
+test('painel administrativo inclui seção de notícias integrada ao Firestore e feed público',async()=>{
+ const fs=require('node:fs');
+ const path=require('node:path');
+ const html=fs.readFileSync(path.join(__dirname,'..','public','index.html'),'utf8');
+ assert.ok(html.includes('data-tab="noticias"'));
+ assert.ok(html.includes('id="admin-noticias"'));
+ assert.ok(html.includes('id="noticiaModal"'));
+ assert.ok(html.includes('mergePublicNewsItems'));
+ assert.ok(html.includes('loadPublicNews'));
 
+ const rules=fs.readFileSync(path.join(__dirname,'..','firestore.rules'),'utf8');
+ assert.ok(rules.includes('match /noticias/{noticiaId}'));
+ assert.ok(rules.includes('isValidNoticia'));
+
+ const blueprint=JSON.parse(fs.readFileSync(path.join(__dirname,'..','firebase-blueprint.json'),'utf8'));
+ assert.ok(blueprint.entities.Noticia);
+ assert.ok(blueprint.firestore['/noticias/{noticiaId}']);
+});
+test('botão Minha conta / sair oferece acesso ao perfil e configurações básicas',async()=>{
+ const fs=require('node:fs');
+ const path=require('node:path');
+ const html=fs.readFileSync(path.join(__dirname,'..','public','index.html'),'utf8');
+ assert.ok(html.includes('id="accountMenu"'));
+ assert.ok(html.includes("openProfileModal('perfil')"));
+ assert.ok(html.includes("openProfileModal('config')"));
+ assert.ok(html.includes('id="profileModal"'));
+ assert.ok(html.includes('saveProfileSettings'));
+ assert.ok(html.includes('changeProfilePassword'));
+
+ const rules=fs.readFileSync(path.join(__dirname,'..','firestore.rules'),'utf8');
+ assert.ok(rules.includes('targetCargoId'));
+ assert.ok(rules.includes('preferredMode'));
+ assert.ok(rules.includes('dailyGoal'));
+
+ const blueprint=JSON.parse(fs.readFileSync(path.join(__dirname,'..','firebase-blueprint.json'),'utf8'));
+ assert.ok(blueprint.entities.UserProfile.properties.targetCargoId);
+ assert.ok(blueprint.entities.UserProfile.properties.preferredMode);
+ assert.ok(blueprint.entities.UserProfile.properties.dailyGoal);
+ assert.ok(blueprint.entities.UserProfile.properties.bio);
+});
 

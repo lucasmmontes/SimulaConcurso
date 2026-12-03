@@ -216,6 +216,31 @@ footer a{color:#cbd5e1}
 .auth-msg{font-size:13px;padding:10px 12px;border-radius:10px;margin-bottom:12px}
 .auth-msg.error{background:#fef2f2;color:#9a3412;border:1px solid #fdba74}
 .auth-msg.success{background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0}
+/* Account dropdown & Profile modal */
+.account-wrap{position:relative;display:inline-flex;align-items:center}
+.account-menu{position:absolute;top:calc(100% + 8px);right:0;min-width:260px;background:#fff;border:1px solid var(--border);border-radius:14px;box-shadow:0 16px 36px rgba(15,23,42,.14);padding:8px;z-index:160}
+.account-menu-head{padding:10px 12px 12px;border-bottom:1px solid var(--border);margin-bottom:6px}
+.account-menu-head b{display:block;font-size:14px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.account-menu-head span{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.account-menu button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:transparent;border:none;color:var(--text);padding:10px 12px;border-radius:9px;font-size:14px;font-weight:600}
+.account-menu button:hover{background:var(--surface)}
+.account-menu button.danger{color:var(--danger)}
+.account-menu button.danger:hover{background:#fef2f2}
+.account-menu hr{border:none;border-top:1px solid var(--border);margin:6px 0}
+.profile-hero{display:flex;align-items:center;gap:14px;padding:16px;background:var(--surface);border:1px solid var(--border);border-radius:14px;margin-top:10px}
+.profile-avatar{width:54px;height:54px;border-radius:14px;background:var(--primary);color:#fff;display:grid;place-items:center;font-weight:800;font-size:20px;flex-shrink:0;letter-spacing:.02em}
+.profile-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--surface);padding:4px;border-radius:10px;margin:14px 0 16px}
+.profile-tabs button{border:none;background:transparent;color:var(--muted);padding:9px 10px;border-radius:7px;font-weight:700;font-size:13px}
+.profile-tabs button.active{background:#fff;color:var(--primary);box-shadow:0 1px 4px rgba(15,23,42,.08)}
+.profile-stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
+@media(max-width:560px){.profile-stat-grid{grid-template-columns:1fr}}
+.profile-stat{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:12px}
+.profile-stat b{font-size:22px;color:var(--text);display:block}
+.profile-stat span{font-size:12px;color:var(--muted)}
+.profile-info-list{display:grid;gap:10px;border:1px solid var(--border);border-radius:12px;padding:14px;background:#fff;margin-bottom:14px}
+.profile-info-row{display:flex;justify-content:space-between;gap:12px;font-size:13px;flex-wrap:wrap;border-bottom:1px solid var(--surface);padding-bottom:8px}
+.profile-info-row:last-child{border-bottom:none;padding-bottom:0}
+.profile-info-row span{color:var(--muted)}
 </style>
 </head>
 <body>
@@ -238,7 +263,22 @@ footer a{color:#cbd5e1}
       <a href="#" data-sec="desempenho" onclick="showSection('desempenho');return false">Desempenho</a>
     </nav>
     <div class="header-actions">
-      <button type="button" class="btn btn-ghost btn-sm" id="accountButton" onclick="openAccount()">Entrar / cadastrar</button>
+      <div class="account-wrap" id="accountWrap">
+        <button type="button" class="btn btn-ghost btn-sm" id="accountButton" aria-haspopup="menu" aria-expanded="false" onclick="openAccount()">Entrar / cadastrar</button>
+        <div id="accountMenu" class="account-menu hidden" role="menu" aria-label="Menu da conta">
+          <div class="account-menu-head">
+            <b id="accMenuName">Minha conta</b>
+            <span id="accMenuEmail">—</span>
+            <span class="badge badge-blue" id="accMenuRole" style="margin-top:6px">Estudante</span>
+          </div>
+          <button type="button" role="menuitem" onclick="openProfileModal('perfil')">👤 Meu perfil</button>
+          <button type="button" role="menuitem" onclick="openProfileModal('config')">⚙️ Configurações do perfil</button>
+          <button type="button" role="menuitem" onclick="closeAccountMenu();showSection('desempenho')">📈 Meu desempenho</button>
+          <button type="button" role="menuitem" id="accMenuAdminBtn" class="hidden" onclick="closeAccountMenu();showSection('admin')">🔐 Painel administrativo</button>
+          <hr>
+          <button type="button" role="menuitem" class="danger" onclick="closeAccountMenu();confirmLogoutAccount()">🚪 Sair da conta</button>
+        </div>
+      </div>
       <button type="button" class="btn btn-outline btn-sm hidden" id="adminHeaderBtn" onclick="openAdminLogin()">Painel Admin</button>
       <button type="button" class="btn btn-primary btn-sm" onclick="showSection('simulados')">Começar simulado</button>
     </div>
@@ -488,8 +528,7 @@ footer a{color:#cbd5e1}
           <div id="qMeta" style="font-size:13px;color:var(--muted);margin-bottom:10px"></div>
           <h3 id="qEnunciado" style="font-size:19px;line-height:1.5"></h3>
           <div class="alternativas" id="qAlternativas"></div>
-          <div id="qFonte" style="margin:12px 0;font-size:14px"></div>
-          <div id="qExplicacaoBox"></div>
+          <div id="qExplicacaoBox" style="margin:12px 0"></div>
           <div style="display:flex;gap:10px;margin-top:20px;flex-wrap:wrap">
             <button class="btn btn-outline" id="btnPrev" onclick="prevQuestion()">← Anterior</button>
             <button class="btn btn-primary" id="btnNext" onclick="nextQuestion()">Próxima →</button>
@@ -548,6 +587,7 @@ footer a{color:#cbd5e1}
         <button data-tab="questoes" onclick="adminTab('questoes')">📝 Questões</button>
         <button data-tab="cargos" onclick="adminTab('cargos')">💼 Cargos</button>
         <button data-tab="materias" onclick="adminTab('materias')">📚 Matérias</button>
+        <button data-tab="noticias" onclick="adminTab('noticias')">📰 Notícias</button>
         <button data-tab="backup" onclick="adminTab('backup')">💾 Backup / Importar</button>
         <hr style="border-color:#334155;margin:14px 0">
         <button onclick="showSection('inicio')">← Voltar ao site</button>
@@ -568,6 +608,7 @@ footer a{color:#cbd5e1}
             <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
               <button class="btn btn-accent" onclick="adminTab('coletor')">🤖 Coletar questões de bancas</button>
               <button class="btn btn-primary" onclick="adminTab('questoes');openQuestaoModal()">+ Nova questão</button>
+              <button class="btn btn-primary" onclick="adminTab('noticias');openNoticiaModal()">+ Nova notícia</button>
               <button class="btn btn-outline" onclick="adminTab('cargos')">+ Novo cargo</button>
               <button class="btn btn-outline" onclick="adminTab('materias')">+ Nova matéria</button>
               <button class="btn btn-outline" onclick="exportData()">⬇️ Exportar backup</button>
@@ -713,6 +754,46 @@ footer a{color:#cbd5e1}
         <div id="admin-materias" class="hidden">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px"><h2 style="color:var(--primary)">Matérias</h2><button class="btn btn-primary" onclick="openMateriaModal()">+ Nova matéria</button></div>
           <div class="grid grid-3" id="admMateriasGrid"></div>
+        </div>
+
+        <!-- NOTÍCIAS -->
+        <div id="admin-noticias" class="hidden">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px">
+            <div>
+              <h2 style="color:var(--primary)">📰 Notícias do site</h2>
+              <p style="color:var(--muted);font-size:13px;margin-top:4px">Publique notícias, comunicados de editais e retificações diretamente na página inicial e na aba Notícias.</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button type="button" class="btn btn-outline" onclick="loadAdminNoticiasList(true)">🔄 Atualizar</button>
+              <button type="button" class="btn btn-primary" onclick="openNoticiaModal()">+ Nova notícia</button>
+            </div>
+          </div>
+          <div class="filters" style="margin-bottom:14px">
+            <div>
+              <label>Status</label>
+              <select id="admNoticiaStatus" onchange="renderAdminNoticias()">
+                <option value="all">Todas</option>
+                <option value="published">Publicadas no site</option>
+                <option value="draft">Rascunhos / ocultas</option>
+              </select>
+            </div>
+            <div>
+              <label>Categoria</label>
+              <select id="admNoticiaCat" onchange="renderAdminNoticias()">
+                <option value="all">Todas</option>
+                <option value="edital_aberto">Edital aberto</option>
+                <option value="autorizado_previsto">Previsto / Autorizado</option>
+                <option value="prorrogado_retificado">Prorrogado / Retificado</option>
+                <option value="concursos_gerais">Concursos e Seleções</option>
+              </select>
+            </div>
+            <div>
+              <label>Buscar</label>
+              <input id="admNoticiaSearch" placeholder="Título, resumo ou fonte..." oninput="renderAdminNoticias()">
+            </div>
+          </div>
+          <div id="admNoticiasError" class="collector-alert error hidden" role="alert"></div>
+          <div id="admNoticiasList" class="grid" style="gap:12px"></div>
         </div>
 
         <!-- BACKUP -->
@@ -880,6 +961,173 @@ footer a{color:#cbd5e1}
     <label style="font-weight:700;font-size:13px">Cargo *</label><select id="materiaCargo"></select>
     <label style="font-weight:700;font-size:13px">Nome da matéria *</label><input id="materiaNome" placeholder="Ex: Língua Portuguesa">
     <div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn btn-outline" onclick="closeModal('materiaModal')">Cancelar</button><button class="btn btn-primary" onclick="saveMateria()">Salvar</button></div>
+  </div>
+</div>
+
+<!-- MODAL PERFIL E CONFIGURAÇÕES DO USUÁRIO -->
+<div class="modal-back" id="profileModal" role="dialog" aria-modal="true" aria-labelledby="profileModalTitle">
+  <div class="modal" style="max-width:640px">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+      <h3 id="profileModalTitle" style="margin:0">Minha conta</h3>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="closeModal('profileModal')" aria-label="Fechar perfil">Fechar ✕</button>
+    </div>
+
+    <div class="profile-hero">
+      <div class="profile-avatar" id="profAvatar">SC</div>
+      <div style="min-width:0;flex:1">
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <b id="profHeroName" style="font-size:17px;color:var(--text)">Usuário</b>
+          <span class="badge badge-blue" id="profHeroRole">Estudante</span>
+          <span class="badge badge-green">E-mail verificado</span>
+        </div>
+        <p id="profHeroEmail" style="font-size:13px;color:var(--muted);margin-top:2px;word-break:break-word"></p>
+        <p id="profHeroMeta" style="font-size:12px;color:var(--muted);margin-top:4px"></p>
+      </div>
+    </div>
+
+    <div class="profile-tabs" role="tablist">
+      <button type="button" class="active" data-ptab="perfil" onclick="setProfileTab('perfil')">👤 Meu perfil</button>
+      <button type="button" data-ptab="config" onclick="setProfileTab('config')">⚙️ Configurações básicas</button>
+    </div>
+
+    <!-- ABA PERFIL -->
+    <div id="profileTab-perfil">
+      <div class="profile-stat-grid tabular">
+        <div class="profile-stat"><b id="profStatSim">0</b><span>Simulados concluídos</span></div>
+        <div class="profile-stat"><b id="profStatQ">0</b><span>Questões respondidas</span></div>
+        <div class="profile-stat"><b id="profStatPct">0%</b><span>Aproveitamento geral</span></div>
+      </div>
+
+      <div class="card" style="padding:14px 16px;margin-bottom:14px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px">
+          <b>🎯 Meta diária de questões</b>
+          <span id="profGoalLabel" class="tabular" style="font-weight:700;color:var(--primary)">0 / 20 hoje</span>
+        </div>
+        <div class="bar" style="margin-top:8px"><div id="profGoalBar" style="width:0%"></div></div>
+      </div>
+
+      <div class="profile-info-list">
+        <div class="profile-info-row"><span>Cargo / Área foco</span><b id="profInfoCargo">Nenhum cargo fixo</b></div>
+        <div class="profile-info-row"><span>Modo padrão de estudo</span><b id="profInfoModo">Modo Treino</b></div>
+        <div class="profile-info-row"><span>Objetivo de estudo</span><b id="profInfoBio" style="max-width:340px;text-align:right">Não informado</b></div>
+      </div>
+
+      <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;align-items:center">
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" class="btn btn-primary btn-sm" onclick="setProfileTab('config')">✏️ Editar configurações</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('profileModal');showSection('desempenho')">📈 Ver desempenho</button>
+        </div>
+        <button type="button" class="btn btn-danger btn-sm" onclick="confirmLogoutAccount()">🚪 Sair da conta</button>
+      </div>
+    </div>
+
+    <!-- ABA CONFIGURAÇÕES -->
+    <div id="profileTab-config" class="hidden">
+      <p id="profileConfigErr" class="auth-msg error hidden" role="alert"></p>
+      <p id="profileConfigOk" class="auth-msg success hidden" role="status"></p>
+
+      <form id="profileConfigForm" onsubmit="saveProfileSettings(event)">
+        <div class="form-grid">
+          <div style="grid-column:1/-1">
+            <label for="profInputName">Nome de exibição *</label>
+            <input id="profInputName" maxlength="120" required placeholder="Como deseja aparecer na plataforma" style="margin:0">
+          </div>
+          <div>
+            <label for="profInputCargo">Cargo / Área foco (padrão no simulado)</label>
+            <select id="profInputCargo" style="margin:0"><option value="">Nenhum cargo fixo</option></select>
+          </div>
+          <div>
+            <label for="profInputMode">Modo padrão de estudo</label>
+            <select id="profInputMode" style="margin:0">
+              <option value="treino">Modo Treino (com explicação na hora)</option>
+              <option value="simulado">Modo Simulado (cronômetro)</option>
+            </select>
+          </div>
+          <div>
+            <label for="profInputGoal">Meta diária de questões (1 a 200)</label>
+            <input id="profInputGoal" type="number" min="1" max="200" step="1" value="20" style="margin:0">
+          </div>
+          <div style="grid-column:1/-1">
+            <label for="profInputBio">Objetivo de estudo (opcional)</label>
+            <textarea id="profInputBio" maxlength="300" style="min-height:74px;margin:0" placeholder="Ex: Foco em concursos de tribunais e carreiras policiais..."></textarea>
+          </div>
+        </div>
+        <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:14px">
+          <button type="submit" class="btn btn-primary" id="profSaveBtn">💾 Salvar configurações</button>
+        </div>
+      </form>
+
+      <div style="margin-top:18px;padding-top:16px;border-top:1px solid var(--border)">
+        <h4 style="font-size:15px;margin-bottom:8px">🔒 Segurança da conta</h4>
+        <div id="profPasswordSection">
+          <div class="form-grid">
+            <div>
+              <label for="profCurPass">Senha atual</label>
+              <input id="profCurPass" type="password" autocomplete="current-password" placeholder="Sua senha atual" style="margin:0">
+            </div>
+            <div>
+              <label for="profNewPass">Nova senha (mín. 8 caracteres)</label>
+              <input id="profNewPass" type="password" autocomplete="new-password" minlength="8" placeholder="Nova senha" style="margin:0">
+            </div>
+            <div style="grid-column:1/-1">
+              <label for="profNewPassConf">Confirmar nova senha</label>
+              <input id="profNewPassConf" type="password" autocomplete="new-password" minlength="8" placeholder="Repita a nova senha" style="margin:0">
+            </div>
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;align-items:center;margin-top:12px">
+            <button type="button" class="btn btn-outline btn-sm" id="profResetEmailBtn" onclick="sendProfileResetEmail()">Enviar link de redefinição por e-mail</button>
+            <button type="button" class="btn btn-primary btn-sm" id="profChangePassBtn" onclick="changeProfilePassword()">🔒 Alterar senha</button>
+          </div>
+        </div>
+        <p id="profGoogleOnlyNote" class="hidden" style="font-size:13px;color:var(--muted);background:var(--surface);padding:12px;border-radius:10px">Sua conta está vinculada ao Google. A senha e a verificação em duas etapas são gerenciadas na sua Conta Google.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL NOTÍCIA -->
+<div class="modal-back" id="noticiaModal" role="dialog" aria-modal="true" aria-labelledby="noticiaModalTitle">
+  <div class="modal" style="max-width:680px">
+    <h3 id="noticiaModalTitle">Nova notícia</h3>
+    <p style="color:var(--muted);font-size:13px">Notícias marcadas como publicadas ficam visíveis na página inicial e na seção Notícias para todos os visitantes.</p>
+    <input type="hidden" id="noticiaId">
+    <div style="margin-top:12px">
+      <label style="font-weight:700;font-size:13px;display:block">Título da notícia *</label>
+      <input id="noticiaTitulo" maxlength="220" placeholder="Ex: Concurso TRF 3ª Região abre edital com 200 vagas">
+    </div>
+    <div class="form-grid" style="margin-top:4px">
+      <div>
+        <label style="font-weight:700;font-size:13px">Categoria *</label>
+        <select id="noticiaCategoria">
+          <option value="edital_aberto">Edital aberto</option>
+          <option value="autorizado_previsto">Previsto / Autorizado</option>
+          <option value="prorrogado_retificado">Prorrogado / Retificado</option>
+          <option value="concursos_gerais">Concursos e Seleções</option>
+        </select>
+      </div>
+      <div>
+        <label style="font-weight:700;font-size:13px">Fonte / Órgão</label>
+        <input id="noticiaFonte" maxlength="120" placeholder="Ex: SimulaConcurso, Diário Oficial...">
+      </div>
+      <div>
+        <label style="font-weight:700;font-size:13px">Data de publicação</label>
+        <input id="noticiaData" type="date">
+      </div>
+      <div>
+        <label style="font-weight:700;font-size:13px">Link externo (opcional)</label>
+        <input id="noticiaUrl" type="url" maxlength="1000" placeholder="https://...">
+      </div>
+    </div>
+    <label style="font-weight:700;font-size:13px;display:block;margin-top:6px">Resumo / Conteúdo</label>
+    <textarea id="noticiaResumo" maxlength="1500" style="min-height:110px" placeholder="Descreva vagas, bancas, datas de inscrição ou detalhes importantes para o candidato..."></textarea>
+    <label style="display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;margin-top:4px;cursor:pointer">
+      <input type="checkbox" id="noticiaPublicada" checked style="width:auto;margin:0">
+      Publicar imediatamente no site
+    </label>
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px">
+      <button type="button" class="btn btn-outline" onclick="closeModal('noticiaModal')">Cancelar</button>
+      <button type="button" class="btn btn-primary" id="noticiaSaveBtn" onclick="saveNoticia()">💾 Salvar notícia</button>
+    </div>
   </div>
 </div>
 
@@ -1069,7 +1317,7 @@ async function loadPublicPreviewCatalog(){
 function showGuest(message='', successMsg=''){
   resolveConfirm(false);
   if(currentSim?.timerInt)clearInterval(currentSim.timerInt);
-  currentSim=null;lastResult=null;currentUser=null;isAdmin=false;siteReady=false;historyCache=[];DB={cargos:DB.cargos||[],materias:DB.materias||[],questoes:[]};catalogVersion=0;
+  currentSim=null;lastResult=null;currentUser=null;isAdmin=false;siteReady=false;historyCache=[];adminNewsCache=[];adminNewsLoaded=false;DB={cargos:DB.cargos||[],materias:DB.materias||[],questoes:[]};catalogVersion=0;
   document.getElementById('questoesActive').classList.add('hidden');
   document.getElementById('resultadoBox').classList.add('hidden');
   document.getElementById('questoesEmpty').classList.remove('hidden');
@@ -1113,7 +1361,7 @@ async function activateUser(user){
     } else {
       document.getElementById('serverNotice').classList.add('hidden');
     }
-    refreshSelects();renderHome();renderCargosPage();renderMateriasPage();renderHistorico();updateAccountButton();
+    refreshSelects();applyUserPreferences(user);renderHome();renderCargosPage();renderMateriasPage();renderHistorico();updateAccountButton();
     const guestBanner=document.getElementById('guestCtaBanner');
     if(guestBanner) guestBanner.classList.add('hidden');
     const heroAuthBtn=document.getElementById('heroAuthBtn');
@@ -1198,6 +1446,8 @@ function refreshSelects(){
   fillSelect(document.getElementById('admFilterCargo'), DB.cargos, 'id','nome','Todos');
   fillSelect(document.getElementById('qCargo'), DB.cargos, 'id','nome');
   fillSelect(document.getElementById('materiaCargo'), DB.cargos, 'id','nome');
+  const profCargoEl = document.getElementById('profInputCargo');
+  if(profCargoEl) fillSelect(profCargoEl, DB.cargos, 'id','nome','Nenhum cargo fixo');
   updateSimMateria();
   updateAdmMateria();
   updateQFormMateria();
@@ -1352,18 +1602,52 @@ function renderNewsSections(){
     metaBar.textContent = parts.join(' · ');
   }
 }
+function mergePublicNewsItems(adminItems, feedItems){
+  const merged = [];
+  const seenTitles = new Set();
+  const sortedAdmin = [...(adminItems || [])].sort((a,b)=>(Date.parse(b.publishedAt)||0)-(Date.parse(a.publishedAt)||0));
+  for(const item of sortedAdmin){
+    if(!item || !item.title) continue;
+    const key = normKey(item.title);
+    if(key) seenTitles.add(key);
+    merged.push(item);
+  }
+  for(const item of (feedItems || [])){
+    if(!item || !item.title) continue;
+    const key = normKey(item.title);
+    if(key && seenTitles.has(key)) continue;
+    if(key) seenTitles.add(key);
+    merged.push(item);
+  }
+  return merged;
+}
 async function loadConcursoNews(forceRefresh=false){
   newsState.loading = true;
   newsState.error = '';
   renderNewsSections();
+  const fb = window.FirebaseBridge;
   try{
-    const resp = await fetch('/api/news' + (forceRefresh?'?refresh=1':''));
-    const data = await resp.json().catch(()=>({}));
-    if(!resp.ok) throw new Error(data.error || 'Falha ao carregar notícias.');
-    newsState.items = Array.isArray(data.items) ? data.items : [];
-    newsState.sources = Array.isArray(data.sources) ? data.sources : [];
-    newsState.updatedAt = data.updatedAt || new Date().toISOString();
-    newsState.error = data.error || '';
+    const [feedRes, adminRes] = await Promise.allSettled([
+      fetch('/api/news' + (forceRefresh?'?refresh=1':'')).then(async r=>{
+        const data = await r.json().catch(()=>({}));
+        if(!r.ok) throw new Error(data.error || 'Falha ao carregar notícias.');
+        return data;
+      }),
+      fb && typeof fb.loadPublicNews === 'function' ? fb.loadPublicNews() : Promise.resolve([])
+    ]);
+    const feedData = feedRes.status === 'fulfilled' ? feedRes.value : null;
+    const feedItems = feedData && Array.isArray(feedData.items) ? feedData.items : [];
+    const adminItems = adminRes.status === 'fulfilled' && Array.isArray(adminRes.value) ? adminRes.value : [];
+    newsState.items = mergePublicNewsItems(adminItems, feedItems);
+    const sources = new Set(feedData && Array.isArray(feedData.sources) ? feedData.sources : []);
+    for(const it of adminItems){ if(it?.source) sources.add(it.source); }
+    newsState.sources = [...sources];
+    newsState.updatedAt = (feedData && feedData.updatedAt) || new Date().toISOString();
+    if(feedRes.status === 'rejected' && !newsState.items.length){
+      newsState.error = feedRes.reason?.message || 'Erro ao buscar notícias de concursos.';
+    } else {
+      newsState.error = (feedData && feedData.error) || '';
+    }
   }catch(e){
     newsState.error = e?.message || 'Erro ao buscar notícias de concursos.';
   }finally{
@@ -1483,7 +1767,7 @@ function startWithList(list, modo, tempoPorQ){
   if(!siteReady || !DB.questoes.length){toast('Carregando questões da sua conta. Tente novamente em instantes.');return;}
   if(currentSim && currentSim.timerInt) clearInterval(currentSim.timerInt);
   currentSim = {
-    questoes: list, respostas:{}, idx:0, modo,
+    questoes: list, respostas:{}, showExp:{}, idx:0, modo,
     tempoLimite: modo==='simulado' ? tempoPorQ*list.length : null,
     tempoRestante: modo==='simulado' ? tempoPorQ*list.length : null,
     startTime: Date.now(), timerInt:null,
@@ -1520,14 +1804,10 @@ function renderQuestion(){
   document.getElementById('qProgressBar').style.width = ((currentSim.idx+1)/total*100)+'%';
   document.getElementById('qMeta').innerHTML = `📖 ${esc(materiaNome(q.materiaId))} &nbsp;•&nbsp; 🏛️ <b>${esc(q.banca||'—')}</b> &nbsp;•&nbsp; 📝 ${esc(formatProvaCitation(q))} &nbsp;•&nbsp; 📅 ${esc(q.ano||'—')}`;
   document.getElementById('qEnunciado').textContent = q.enunciado;
-  const fonteSegura = safeUrl(q.fonte);
-  const gabFonteSegura = safeUrl(q.gabaritoFonte);
-  document.getElementById('qFonte').innerHTML = fonteSegura
-    ? `<a href="${esc(fonteSegura)}" target="_blank" rel="noopener noreferrer">🔗 Fonte de referência da questão</a>`
-    : '';
   const letters = ['A','B','C','D','E'];
   const resp = currentSim.respostas[currentSim.idx];
   const showGabarito = currentSim.modo==='treino' && resp;
+  const expOpened = Boolean(currentSim.showExp && currentSim.showExp[currentSim.idx]);
   document.getElementById('qAlternativas').innerHTML = q.alternativas.map((alt,i)=>{
     const L = letters[i];
     let cls = 'alt';
@@ -1537,16 +1817,27 @@ function renderQuestion(){
     return `<button class="${cls}" onclick="answer('${L}')"><span class="alt-letter">${L}</span><span>${esc(alt)}</span></button>`;
   }).join('');
   const box = document.getElementById('qExplicacaoBox');
+  const expTexto = esc(q.explicacao||'Sem explicação cadastrada.');
   if(showGabarito){
     const ok = resp===q.gabarito;
-    box.innerHTML = `<div class="explicacao"><h4>${ok?'✅ Correto!':'❌ Incorreto — gabarito: '+q.gabarito}</h4><p style="font-size:14px">${esc(q.explicacao||'Sem explicação cadastrada.')}</p>${gabFonteSegura?`<a href="${esc(gabFonteSegura)}" target="_blank" rel="noopener noreferrer">Consultar gabarito definitivo</a>`:''}</div>`;
-  } else box.innerHTML='';
+    box.innerHTML = `<div class="explicacao"><h4>${ok?'✅ Correto!':'❌ Incorreto — gabarito: '+q.gabarito}</h4><p style="font-size:14px;white-space:pre-line">${expTexto}</p></div>`;
+  } else if(expOpened){
+    box.innerHTML = `<div class="explicacao"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px"><h4 style="margin:0">💡 Explicação da questão</h4><button type="button" class="btn btn-ghost btn-sm" onclick="toggleQuestionExplicacao()">Ocultar</button></div><p style="font-size:14px;white-space:pre-line">${expTexto}</p></div>`;
+  } else {
+    box.innerHTML = `<button type="button" class="btn btn-outline btn-sm" onclick="toggleQuestionExplicacao()">💡 Ver explicação da questão</button>`;
+  }
   document.getElementById('btnPrev').disabled = currentSim.idx===0;
   document.getElementById('btnPrev').style.opacity = currentSim.idx===0?'.5':'1';
   const isLast = currentSim.idx===total-1;
   document.getElementById('btnNext').classList.toggle('hidden', isLast);
   document.getElementById('btnFinish').classList.toggle('hidden', !isLast);
   renderNav();
+}
+function toggleQuestionExplicacao(){
+  if(!currentSim) return;
+  if(!currentSim.showExp) currentSim.showExp = {};
+  currentSim.showExp[currentSim.idx] = !currentSim.showExp[currentSim.idx];
+  renderQuestion();
 }
 function answer(letra){
   if(!currentSim) return;
@@ -1657,18 +1948,12 @@ async function finishSimulado(){
     return `<div class="bar-row"><span>${esc(m)}</span><div class="bar"><div style="width:${p}%"></div></div><b>${v.acertos}/${v.total} (${p}%)</b></div>`;
   }).join('');
   document.getElementById('resRevisao').innerHTML = revisao.map((it,i)=>{
-    const fUrl = safeUrl(it.q.fonte);
-    const gUrl = safeUrl(it.q.gabaritoFonte);
-    const links = [
-      fUrl ? `<a href="${esc(fUrl)}" target="_blank" rel="noopener noreferrer">Fonte / Caderno oficial</a>` : '',
-      gUrl ? `<a href="${esc(gUrl)}" target="_blank" rel="noopener noreferrer">Gabarito definitivo</a>` : ''
-    ].filter(Boolean).join(' · ');
     return `<div style="border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:10px;background:${it.ok?'#f0fdf4':'#fff7ed'}">
       <b>Questão ${i+1} ${it.ok?'✅':'❌'}</b> <span class="badge badge-gray">${esc(materiaNome(it.q.materiaId))}</span> <span class="badge badge-blue">${esc(it.q.banca||'—')}</span>
       <p style="font-size:12px;color:var(--muted);margin-top:6px">📝 ${esc(formatProvaCitation(it.q))}${it.q.ano?' • '+esc(it.q.ano):''}</p>
       <p style="margin:8px 0;font-size:14px">${esc(it.q.enunciado)}</p>
       <p style="font-size:13px">Sua resposta: <b>${it.r||'—'}</b> • Gabarito: <b>${it.q.gabarito}</b></p>
-      <p style="font-size:13px;color:#166534;margin-top:6px"><b>Explicação:</b> ${esc(it.q.explicacao||'—')}</p>${links?`<p style="font-size:12px;margin-top:6px">${links}</p>`:''}
+      <p style="font-size:13px;color:#166534;margin-top:6px;white-space:pre-line"><b>Explicação da questão:</b> ${esc(it.q.explicacao||'Sem explicação cadastrada.')}</p>
     </div>`;
   }).join('');
   window.scrollTo({top:0,behavior:'smooth'});
@@ -1705,21 +1990,257 @@ function renderDesempenho(){
   el.innerHTML=`<div class="grid grid-4" style="margin-bottom:18px"><div class="card"><b>${hist.length}</b><p>Simulados concluídos</p></div><div class="card"><b>${total}</b><p>Questões apresentadas</p></div><div class="card"><b>${acertos}</b><p>Acertos</p></div><div class="card"><b>${pct}%</b><p>Aproveitamento geral</p></div></div><div class="grid grid-2"><div class="card"><h3>Desempenho por matéria</h3><p>Ordenado das matérias com menor aproveitamento para as maiores.</p>${bars||'<p>Sem dados por matéria.</p>'}</div><div class="card"><h3>Evolução recente</h3><p>Até os 10 resultados mais recentes, do mais antigo ao mais novo.</p>${linhas}</div></div><div class="card" style="margin-top:18px"><h3>Resumo</h3><p>${total-acertos-nao} resposta(s) incorreta(s) e ${nao} não respondida(s). Questões não respondidas contam como não acertadas no percentual.</p><button class="btn btn-outline btn-sm" onclick="showSection('simulados')">Ver histórico e treinar</button></div>`;
 }
 
-/* ADMIN */
+/* ADMIN & CONTA / PERFIL */
+function closeAccountMenu(){
+  const menu=document.getElementById('accountMenu');
+  const btn=document.getElementById('accountButton');
+  if(menu) menu.classList.add('hidden');
+  if(btn) btn.setAttribute('aria-expanded','false');
+}
+function toggleAccountMenu(){
+  const menu=document.getElementById('accountMenu');
+  const btn=document.getElementById('accountButton');
+  if(!menu) return;
+  const willOpen=menu.classList.contains('hidden');
+  menu.classList.toggle('hidden', !willOpen);
+  if(btn) btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+}
+async function confirmLogoutAccount(){
+  if(!currentUser) return;
+  const ok=await askConfirm({title:'Sair da conta',message:'Deseja sair da conta '+currentUser.email+'?',confirmText:'Sair',cancelText:'Cancelar',danger:true});
+  if(ok) logoutAccount();
+}
 async function openAccount(mode='login'){
  if(currentUser && currentUser.emailVerified){
-   const ok=await askConfirm({title:'Sair da conta',message:'Deseja sair da conta '+currentUser.email+'?',confirmText:'Sair',cancelText:'Cancelar',danger:true});
-   if(ok) logoutAccount();
+   toggleAccountMenu();
    return;
  }
+ closeAccountMenu();
  openAuthModal(mode);
 }
 function openAdminLogin(){if(isAdmin){showSection('admin');return;} if(currentUser){toast('Esta conta não é administradora. Saia e entre com a conta de admin.');return;} pendingAuthSection='admin'; openAuthModal('login', 'Entre com sua conta de administrador para acessar o painel.');}
 function closeModal(id){ document.getElementById(id).classList.remove('open'); }
 function updateAccountButton(){
   const btn=document.getElementById('accountButton');
+  const menuName=document.getElementById('accMenuName');
+  const menuEmail=document.getElementById('accMenuEmail');
+  const menuRole=document.getElementById('accMenuRole');
+  const menuAdmin=document.getElementById('accMenuAdminBtn');
   if(!btn) return;
-  btn.textContent = (currentUser && currentUser.emailVerified) ? 'Minha conta / sair' : 'Entrar / cadastrar';
+  const logged=Boolean(currentUser && currentUser.emailVerified);
+  if(logged){
+    btn.textContent = 'Minha conta / sair ▾';
+    if(menuName) menuName.textContent = currentUser.displayName || currentUser.email || 'Minha conta';
+    if(menuEmail) menuEmail.textContent = currentUser.email || '';
+    if(menuRole) menuRole.textContent = isAdmin ? 'Administrador' : 'Estudante';
+    if(menuAdmin) menuAdmin.classList.toggle('hidden', !isAdmin);
+  } else {
+    closeAccountMenu();
+    btn.textContent = 'Entrar / cadastrar';
+  }
+}
+function applyUserPreferences(user){
+  if(!user) return;
+  const simCargo=document.getElementById('simCargo');
+  const simModo=document.getElementById('simModo');
+  const heroCargo=document.getElementById('heroCargo');
+  if(user.targetCargoId && DB.cargos.some(c=>c.id===user.targetCargoId)){
+    if(simCargo && !simCargo.value){ simCargo.value=user.targetCargoId; updateSimMateria(); }
+    if(heroCargo && !heroCargo.value) heroCargo.value=user.targetCargoId;
+  }
+  if(simModo && (user.preferredMode==='treino' || user.preferredMode==='simulado')){
+    simModo.value=user.preferredMode;
+  }
+}
+function setProfileMessages(errorMsg='', successMsg=''){
+  const errEl=document.getElementById('profileConfigErr');
+  const okEl=document.getElementById('profileConfigOk');
+  if(errEl){ errEl.textContent=errorMsg||''; errEl.classList.toggle('hidden', !errorMsg); }
+  if(okEl){ okEl.textContent=successMsg||''; okEl.classList.toggle('hidden', !successMsg); }
+}
+function setProfileTab(tab='perfil'){
+  ['perfil','config'].forEach(t=>{
+    const el=document.getElementById('profileTab-'+t);
+    if(el) el.classList.toggle('hidden', t!==tab);
+  });
+  document.querySelectorAll('.profile-tabs button[data-ptab]').forEach(b=>b.classList.toggle('active', b.dataset.ptab===tab));
+  setProfileMessages('','');
+}
+function userInitials(name, email){
+  const src=String(name||'').trim() || String(email||'SC').trim();
+  const parts=src.split(/\s+/).filter(Boolean);
+  if(parts.length>=2) return (parts[0][0] + parts[1][0]).toUpperCase();
+  return src.slice(0,2).toUpperCase() || 'SC';
+}
+function renderProfileModal(){
+  if(!currentUser) return;
+  const name=currentUser.displayName || currentUser.email || 'Estudante';
+  const email=currentUser.email || '';
+  const providers=Array.isArray(currentUser.providers) ? currentUser.providers : [];
+  const hasPassword=providers.includes('password');
+  const providerLabel=providers.includes('google.com') && hasPassword
+    ? 'Google + E-mail e senha'
+    : providers.includes('google.com') ? 'Conta Google' : 'E-mail e senha';
+  let sinceLabel='';
+  if(currentUser.createdAt){
+    try{ sinceLabel=' • Desde '+new Date(currentUser.createdAt).toLocaleDateString('pt-BR'); }catch(_){}
+  }
+
+  document.getElementById('profAvatar').textContent=userInitials(name, email);
+  document.getElementById('profHeroName').textContent=name;
+  document.getElementById('profHeroEmail').textContent=email;
+  document.getElementById('profHeroRole').textContent=isAdmin?'Administrador':'Estudante';
+  document.getElementById('profHeroMeta').textContent=`Acesso via ${providerLabel}${sinceLabel}`;
+
+  const hist=loadHist();
+  let totalQ=0, totalAcertos=0, todayQ=0;
+  const todayStr=new Date().toDateString();
+  hist.forEach(h=>{
+    const qLen=Array.isArray(h.revisao) ? h.revisao.length : ((Number(h.acertos)||0)+(Number(h.erros)||0));
+    totalQ+=qLen;
+    totalAcertos+=Number(h.acertos)||0;
+    try{
+      if(h.data && new Date(h.data).toDateString()===todayStr) todayQ+=qLen;
+    }catch(_){}
+  });
+  const avgPct=totalQ ? Math.round((totalAcertos*100)/totalQ) : 0;
+  const dailyGoal=Math.max(1, Math.min(200, Number(currentUser.dailyGoal)||20));
+  const goalPct=Math.min(100, Math.round((todayQ*100)/dailyGoal));
+
+  document.getElementById('profStatSim').textContent=hist.length;
+  document.getElementById('profStatQ').textContent=totalQ;
+  document.getElementById('profStatPct').textContent=avgPct+'%';
+  document.getElementById('profGoalLabel').textContent=`${todayQ} / ${dailyGoal} hoje`;
+  document.getElementById('profGoalBar').style.width=goalPct+'%';
+
+  const targetCargo=currentUser.targetCargoId && DB.cargos.some(c=>c.id===currentUser.targetCargoId)
+    ? cargoNome(currentUser.targetCargoId)
+    : 'Nenhum cargo fixo';
+  const prefMode=currentUser.preferredMode==='simulado' ? 'Modo Simulado' : 'Modo Treino';
+  document.getElementById('profInfoCargo').textContent=targetCargo;
+  document.getElementById('profInfoModo').textContent=prefMode;
+  document.getElementById('profInfoBio').textContent=currentUser.bio ? currentUser.bio : 'Não informado';
+
+  refreshSelects();
+  document.getElementById('profInputName').value=name;
+  document.getElementById('profInputCargo').value=(currentUser.targetCargoId && DB.cargos.some(c=>c.id===currentUser.targetCargoId)) ? currentUser.targetCargoId : '';
+  document.getElementById('profInputMode').value=currentUser.preferredMode==='simulado'?'simulado':'treino';
+  document.getElementById('profInputGoal').value=String(dailyGoal);
+  document.getElementById('profInputBio').value=currentUser.bio || '';
+
+  const passBox=document.getElementById('profPasswordSection');
+  const googleNote=document.getElementById('profGoogleOnlyNote');
+  if(passBox) passBox.classList.toggle('hidden', !hasPassword);
+  if(googleNote) googleNote.classList.toggle('hidden', hasPassword);
+  ['profCurPass','profNewPass','profNewPassConf'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el) el.value='';
+  });
+}
+function openProfileModal(tab='perfil'){
+  closeAccountMenu();
+  if(!isAuthenticatedUser()){ openAuthModal('login'); return; }
+  renderProfileModal();
+  setProfileTab(tab);
+  document.getElementById('profileModal').classList.add('open');
+}
+let profileBusy=false;
+async function saveProfileSettings(event){
+  if(event) event.preventDefault();
+  if(profileBusy) return;
+  const fb=window.FirebaseBridge;
+  if(!fb || typeof fb.updateUserProfile !== 'function'){
+    setProfileMessages('Serviço de perfil indisponível no momento.');
+    return;
+  }
+  const displayName=document.getElementById('profInputName').value.trim();
+  const targetCargoId=document.getElementById('profInputCargo').value;
+  const preferredMode=document.getElementById('profInputMode').value==='simulado'?'simulado':'treino';
+  const dailyGoal=Math.max(1, Math.min(200, Math.round(Number(document.getElementById('profInputGoal').value)||20)));
+  const bio=document.getElementById('profInputBio').value.trim();
+
+  if(displayName.length<2){
+    setProfileMessages('Informe um nome de exibição com pelo menos 2 caracteres.');
+    return;
+  }
+
+  const btn=document.getElementById('profSaveBtn');
+  profileBusy=true;
+  if(btn) btn.disabled=true;
+  setProfileMessages('','');
+  try{
+    const updated=await fb.updateUserProfile({
+      displayName,
+      targetCargoId,
+      preferredMode,
+      dailyGoal,
+      bio
+    });
+    currentUser=updated;
+    isAdmin=updated.role==='admin';
+    updateAccountButton();
+    const simCargo=document.getElementById('simCargo');
+    const simModo=document.getElementById('simModo');
+    if(simCargo){ simCargo.value=updated.targetCargoId || ''; updateSimMateria(); }
+    if(simModo) simModo.value=updated.preferredMode || 'treino';
+    renderProfileModal();
+    setProfileMessages('','Configurações do perfil salvas com sucesso!');
+    toast('Perfil atualizado!');
+  }catch(e){
+    setProfileMessages('Não foi possível salvar: ' + formatFirebaseError(e));
+  }finally{
+    profileBusy=false;
+    if(btn) btn.disabled=false;
+  }
+}
+async function changeProfilePassword(){
+  if(profileBusy) return;
+  const fb=window.FirebaseBridge;
+  if(!fb || typeof fb.changePassword !== 'function'){
+    setProfileMessages('Alteração de senha indisponível no momento.');
+    return;
+  }
+  const curPass=document.getElementById('profCurPass').value;
+  const newPass=document.getElementById('profNewPass').value;
+  const confPass=document.getElementById('profNewPassConf').value;
+  if(!curPass){ setProfileMessages('Informe sua senha atual.'); return; }
+  if(newPass.length<8){ setProfileMessages('A nova senha deve ter pelo menos 8 caracteres.'); return; }
+  if(newPass!==confPass){ setProfileMessages('A confirmação da nova senha não confere.'); return; }
+
+  const btn=document.getElementById('profChangePassBtn');
+  profileBusy=true;
+  if(btn) btn.disabled=true;
+  setProfileMessages('','');
+  try{
+    await fb.changePassword(curPass, newPass);
+    ['profCurPass','profNewPass','profNewPassConf'].forEach(id=>{ document.getElementById(id).value=''; });
+    setProfileMessages('','Senha alterada com sucesso!');
+    toast('Senha atualizada!');
+  }catch(e){
+    setProfileMessages(formatFirebaseError(e));
+  }finally{
+    profileBusy=false;
+    if(btn) btn.disabled=false;
+  }
+}
+async function sendProfileResetEmail(){
+  if(profileBusy || !currentUser?.email) return;
+  const fb=window.FirebaseBridge;
+  if(!fb || typeof fb.sendPasswordReset !== 'function') return;
+  const btn=document.getElementById('profResetEmailBtn');
+  profileBusy=true;
+  if(btn) btn.disabled=true;
+  setProfileMessages('','');
+  try{
+    await fb.sendPasswordReset(currentUser.email);
+    setProfileMessages('','Enviamos um link de redefinição de senha para ' + currentUser.email + '.');
+    toast('Link enviado para seu e-mail!');
+  }catch(e){
+    setProfileMessages(formatFirebaseError(e));
+  }finally{
+    profileBusy=false;
+    if(btn) btn.disabled=false;
+  }
 }
 let accountBusy=false;
 async function signInGoogleAccount(){
@@ -1858,9 +2379,13 @@ async function logoutAccount(){
 }
 function adminLogout(){logoutAccount();}
 function adminTab(tab){
-  ['dash','coletor','questoes','cargos','materias','backup'].forEach(t=>document.getElementById('admin-'+t).classList.toggle('hidden', t!==tab));
+  ['dash','coletor','questoes','cargos','materias','noticias','backup'].forEach(t=>{
+    const el=document.getElementById('admin-'+t);
+    if(el) el.classList.toggle('hidden', t!==tab);
+  });
   document.querySelectorAll('.admin-side button[data-tab]').forEach(b=>b.classList.toggle('active', b.dataset.tab===tab));
   if(tab==='coletor') refreshCollectorDatalists();
+  if(tab==='noticias') loadAdminNoticiasList(false);
   renderAdminAll();
 }
 function renderAdminAll(){
@@ -1869,7 +2394,7 @@ function renderAdminAll(){
   document.getElementById('admStatC').textContent = DB.cargos.length;
   document.getElementById('admStatM').textContent = DB.materias.length;
   document.getElementById('admStatS').textContent = loadHist().length;
-  renderAdminQuestoes(); renderAdminCargos(); renderAdminMaterias();
+  renderAdminQuestoes(); renderAdminCargos(); renderAdminMaterias(); renderAdminNoticias();
 }
 function renderAdminQuestoes(){
   const cargoId = document.getElementById('admFilterCargo').value;
@@ -2375,6 +2900,210 @@ function openMateriaModal(){ document.getElementById('materiaModalTitle').textCo
 function editMateria(id){ const m=DB.materias.find(x=>x.id===id); if(!m)return; document.getElementById('materiaModalTitle').textContent='Editar matéria'; document.getElementById('materiaId').value=m.id; document.getElementById('materiaCargo').value=m.cargoId; document.getElementById('materiaNome').value=m.nome; document.getElementById('materiaModal').classList.add('open'); }
 async function saveMateria(){ const nome=document.getElementById('materiaNome').value.trim(); const cargoId=document.getElementById('materiaCargo').value; if(!nome||!cargoId){toast('Informe cargo e nome da matéria.');return;} const id=document.getElementById('materiaId').value; const obj={id:id||uid(), nome, cargoId}; if(id){const i=DB.materias.findIndex(x=>x.id===id);DB.materias[i]=obj;}else DB.materias.push(obj); if(!await saveData(DB)) return; closeModal('materiaModal'); refreshSelects(); renderAdminAll(); renderHome(); toast('Matéria salva!'); }
 async function deleteMateria(id){ if(!await askConfirm({title:'Excluir matéria?',message:'As questões vinculadas a esta matéria também serão removidas.',confirmText:'Excluir',cancelText:'Cancelar'}))return; DB.materias=DB.materias.filter(x=>x.id!==id); DB.questoes=DB.questoes.filter(x=>x.materiaId!==id); if(!await saveData(DB)) return; refreshSelects(); renderAdminAll(); renderHome(); toast('Matéria excluída.'); }
+
+/* ADMIN NOTÍCIAS */
+let adminNewsCache = [];
+let adminNewsLoaded = false;
+let adminNewsLoading = false;
+let adminNewsSaving = false;
+
+function setAdminNoticiasError(msg){
+  const box=document.getElementById('admNoticiasError');
+  if(!box) return;
+  box.textContent=msg||'';
+  box.classList.toggle('hidden', !msg);
+}
+async function loadAdminNoticiasList(force=false){
+  if(!isAdmin) return;
+  if(adminNewsLoading) return;
+  if(adminNewsLoaded && !force){ renderAdminNoticias(); return; }
+  const fb=window.FirebaseBridge;
+  if(!fb || typeof fb.loadAdminNews !== 'function'){
+    setAdminNoticiasError('Integração Firebase indisponível para carregar as notícias do administrador.');
+    return;
+  }
+  adminNewsLoading=true;
+  setAdminNoticiasError('');
+  renderAdminNoticias();
+  try{
+    adminNewsCache = await fb.loadAdminNews();
+    adminNewsLoaded = true;
+  }catch(e){
+    setAdminNoticiasError('Não foi possível carregar as notícias: ' + formatFirebaseError(e));
+  }finally{
+    adminNewsLoading=false;
+    renderAdminNoticias();
+  }
+}
+function renderAdminNoticias(){
+  const wrap=document.getElementById('admNoticiasList');
+  if(!wrap) return;
+  if(adminNewsLoading && !adminNewsLoaded){
+    wrap.innerHTML='<div class="card empty">Carregando notícias cadastradas...</div>';
+    return;
+  }
+  const statusFilter=document.getElementById('admNoticiaStatus')?.value || 'all';
+  const catFilter=document.getElementById('admNoticiaCat')?.value || 'all';
+  const q=normKey(document.getElementById('admNoticiaSearch')?.value || '');
+  const list=adminNewsCache.filter(item=>{
+    if(statusFilter==='published' && !item.published) return false;
+    if(statusFilter==='draft' && item.published) return false;
+    if(catFilter!=='all' && item.category!==catFilter) return false;
+    if(q && !normKey([item.title, item.summary, item.source, item.categoryLabel].join(' ')).includes(q)) return false;
+    return true;
+  });
+  if(!list.length){
+    wrap.innerHTML='<div class="card empty"><b>Nenhuma notícia cadastrada para este filtro.</b><p style="margin-top:6px">Clique em "+ Nova notícia" para publicar um edital, retificação ou aviso na página inicial.</p></div>';
+    return;
+  }
+  wrap.innerHTML=list.map(item=>{
+    const u=safeUrl(item.url);
+    return `<div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
+        <div style="flex:1;min-width:240px">
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px">
+            <span class="badge ${item.published?'badge-green':'badge-orange'}">${item.published?'Publicada':'Rascunho'}</span>
+            <span class="badge badge-blue">${esc(item.categoryLabel||'Concursos')}</span>
+            <span style="font-size:12px;color:var(--muted)">${esc(item.source||'SimulaConcurso')} · <span class="tabular">${esc(item.dateLabel||'')}</span></span>
+          </div>
+          <h3 style="font-size:17px">${esc(item.title)}</h3>
+          ${item.summary?`<p style="color:var(--muted);font-size:14px;margin-top:6px">${esc(item.summary)}</p>`:''}
+          ${u?`<p style="margin-top:8px;font-size:13px"><a href="${esc(u)}" target="_blank" rel="noopener noreferrer">Abrir link externo ↗</a></p>`:''}
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" class="btn btn-outline btn-sm" onclick="toggleNoticiaPublicado('${esc(item.id)}')">${item.published?'Ocultar':'Publicar'}</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="editNoticia('${esc(item.id)}')">✏️ Editar</button>
+          <button type="button" class="btn btn-danger btn-sm" onclick="deleteNoticia('${esc(item.id)}')">🗑️</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+function todayInputDate(){
+  const now=new Date();
+  const y=now.getFullYear();
+  const m=String(now.getMonth()+1).padStart(2,'0');
+  const d=String(now.getDate()).padStart(2,'0');
+  return `${y}-${m}-${d}`;
+}
+function isoToInputDate(iso){
+  if(typeof iso==='string' && /^\d{4}-\d{2}-\d{2}/.test(iso)) return iso.slice(0,10);
+  return todayInputDate();
+}
+function openNoticiaModal(){
+  document.getElementById('noticiaModalTitle').textContent='Nova notícia';
+  document.getElementById('noticiaId').value='';
+  document.getElementById('noticiaTitulo').value='';
+  document.getElementById('noticiaCategoria').value='edital_aberto';
+  document.getElementById('noticiaFonte').value='SimulaConcurso';
+  document.getElementById('noticiaData').value=todayInputDate();
+  document.getElementById('noticiaUrl').value='';
+  document.getElementById('noticiaResumo').value='';
+  document.getElementById('noticiaPublicada').checked=true;
+  document.getElementById('noticiaModal').classList.add('open');
+}
+function editNoticia(id){
+  const item=adminNewsCache.find(n=>n.id===id);
+  if(!item) return;
+  document.getElementById('noticiaModalTitle').textContent='Editar notícia';
+  document.getElementById('noticiaId').value=item.id;
+  document.getElementById('noticiaTitulo').value=item.title||'';
+  document.getElementById('noticiaCategoria').value=item.category||'concursos_gerais';
+  document.getElementById('noticiaFonte').value=item.source||'SimulaConcurso';
+  document.getElementById('noticiaData').value=isoToInputDate(item.publishedAt);
+  document.getElementById('noticiaUrl').value=item.url||'';
+  document.getElementById('noticiaResumo').value=item.summary||'';
+  document.getElementById('noticiaPublicada').checked=Boolean(item.published);
+  document.getElementById('noticiaModal').classList.add('open');
+}
+async function saveNoticia(){
+  if(adminNewsSaving) return;
+  const fb=window.FirebaseBridge;
+  if(!fb || typeof fb.saveAdminNews !== 'function'){
+    toast('Integração Firebase indisponível para salvar notícias.');
+    return;
+  }
+  const id=document.getElementById('noticiaId').value.trim();
+  const title=document.getElementById('noticiaTitulo').value.trim();
+  const category=document.getElementById('noticiaCategoria').value;
+  const source=document.getElementById('noticiaFonte').value.trim() || 'SimulaConcurso';
+  const publishedAt=document.getElementById('noticiaData').value.trim() || todayInputDate();
+  const urlRaw=document.getElementById('noticiaUrl').value.trim();
+  const url=urlRaw ? safeUrl(urlRaw) : '';
+  const summary=document.getElementById('noticiaResumo').value.trim();
+  const published=Boolean(document.getElementById('noticiaPublicada').checked);
+
+  if(title.length<5){ toast('O título da notícia deve ter pelo menos 5 caracteres.'); return; }
+  if(urlRaw && !url){ toast('A URL externa deve começar com http:// ou https://.'); return; }
+
+  const btn=document.getElementById('noticiaSaveBtn');
+  adminNewsSaving=true;
+  if(btn) btn.disabled=true;
+  try{
+    const saved=await fb.saveAdminNews({
+      id: id || undefined,
+      title,
+      summary,
+      url,
+      source,
+      category,
+      publishedAt,
+      published
+    });
+    const idx=adminNewsCache.findIndex(n=>n.id===saved.id);
+    if(idx>=0) adminNewsCache[idx]=saved;
+    else adminNewsCache.unshift(saved);
+    adminNewsCache.sort((a,b)=>(Date.parse(b.publishedAt)||0)-(Date.parse(a.publishedAt)||0));
+    adminNewsLoaded=true;
+    closeModal('noticiaModal');
+    renderAdminNoticias();
+    loadConcursoNews(false);
+    toast(published?'Notícia publicada no site!':'Rascunho salvo com sucesso.');
+  }catch(e){
+    toast('Não foi possível salvar a notícia: ' + formatFirebaseError(e));
+  }finally{
+    adminNewsSaving=false;
+    if(btn) btn.disabled=false;
+  }
+}
+async function toggleNoticiaPublicado(id){
+  const item=adminNewsCache.find(n=>n.id===id);
+  const fb=window.FirebaseBridge;
+  if(!item || !fb || typeof fb.saveAdminNews !== 'function') return;
+  try{
+    const saved=await fb.saveAdminNews({
+      id: item.id,
+      title: item.title,
+      summary: item.summary,
+      url: item.url,
+      source: item.source,
+      category: item.category,
+      publishedAt: isoToInputDate(item.publishedAt),
+      published: !item.published
+    });
+    const idx=adminNewsCache.findIndex(n=>n.id===saved.id);
+    if(idx>=0) adminNewsCache[idx]=saved;
+    renderAdminNoticias();
+    loadConcursoNews(false);
+    toast(saved.published?'Notícia publicada no site!':'Notícia ocultada do site.');
+  }catch(e){
+    toast('Não foi possível atualizar o status: ' + formatFirebaseError(e));
+  }
+}
+async function deleteNoticia(id){
+  const fb=window.FirebaseBridge;
+  if(!fb || typeof fb.deleteAdminNews !== 'function') return;
+  if(!await askConfirm({title:'Excluir notícia?',message:'Esta notícia será removida permanentemente do site.',confirmText:'Excluir',cancelText:'Cancelar'})) return;
+  try{
+    await fb.deleteAdminNews(id);
+    adminNewsCache=adminNewsCache.filter(n=>n.id!==id);
+    renderAdminNoticias();
+    loadConcursoNews(false);
+    toast('Notícia excluída.');
+  }catch(e){
+    toast('Não foi possível excluir a notícia: ' + formatFirebaseError(e));
+  }
+}
 function exportData(){
   const blob=new Blob([JSON.stringify(DB,null,2)],{type:'application/json'});
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='simulaconcurso-backup.json'; a.click(); toast('Backup exportado!');
@@ -2385,8 +3114,15 @@ function importData(e){
 }
 async function resetData(){if(!await askConfirm({title:'Restaurar dados de exemplo?',message:'Suas questões, cargos e matérias atuais serão substituídos pelo catálogo inicial.',confirmText:'Restaurar',cancelText:'Cancelar'}))return;try{const fb=window.FirebaseBridge;const r=fb?await fb.resetCatalog(catalogVersion):await api('catalog/reset','POST',{version:catalogVersion});DB=r.catalog;catalogVersion=r.version;refreshSelects();renderAdminAll();renderHome();toast('Dados de exemplo restaurados.');}catch(e){toast('Não foi possível restaurar: '+formatFirebaseError(e));}}
 
-/* Fecha modal clicando fora */
+/* Fecha modal e menu da conta clicando fora ou pressionando Escape */
 document.querySelectorAll('.modal-back').forEach(m=>m.addEventListener('click',e=>{ if(e.target===m){ if(m.id==='confirmModal') resolveConfirm(false); else if(m.id==='authScreen') closeAuthModal(); else m.classList.remove('open'); } }));
+document.addEventListener('click',e=>{
+  const wrap=document.getElementById('accountWrap');
+  if(wrap && !wrap.contains(e.target)) closeAccountMenu();
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape') closeAccountMenu();
+});
 
 /* Init */
 boot();

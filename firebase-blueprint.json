@@ -58,6 +58,26 @@
           "maxLength": 120,
           "description": "Nome de exibição do usuário."
         },
+        "targetCargoId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^(|[a-zA-Z0-9_\\-]+)$",
+          "description": "Cargo alvo preferido pelo usuário nos simulados."
+        },
+        "preferredMode": {
+          "type": "string",
+          "enum": ["treino", "simulado"],
+          "description": "Modo de estudo padrão selecionado pelo usuário."
+        },
+        "dailyGoal": {
+          "type": "integer",
+          "description": "Meta diária de questões do usuário (1 a 200)."
+        },
+        "bio": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Objetivo de estudo ou apresentação curta do usuário."
+        },
         "role": {
           "type": "string",
           "enum": ["student"],
@@ -158,6 +178,87 @@
         }
       },
       "required": ["userId", "acertos", "erros", "pct", "tempoTotal", "cargo", "modo", "data", "revisao", "createdAt"]
+    },
+    "Noticia": {
+      "title": "Noticia",
+      "description": "Notícia ou aviso de concurso publicada pelo administrador do site.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Identificador único da notícia."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 220,
+          "description": "Título da notícia."
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 1500,
+          "description": "Resumo ou texto exibido no cartão da notícia."
+        },
+        "url": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Link externo opcional (http/https) para o edital ou matéria completa."
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Fonte ou órgão responsável pela notícia."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["edital_aberto", "autorizado_previsto", "prorrogado_retificado", "concursos_gerais"],
+          "description": "Categoria editorial da notícia."
+        },
+        "categoryLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Rótulo legível da categoria."
+        },
+        "publishedAt": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 40,
+          "description": "Data ISO de publicação usada para ordenação."
+        },
+        "dateLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 30,
+          "description": "Data formatada para exibição (DD/MM/AAAA)."
+        },
+        "published": {
+          "type": "boolean",
+          "description": "Indica se a notícia está publicada e visível para os visitantes."
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID do administrador que criou a notícia."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp do servidor de criação da notícia."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp do servidor da última edição."
+        }
+      },
+      "required": ["id", "title", "summary", "url", "source", "category", "categoryLabel", "publishedAt", "dateLabel", "published", "authorUid", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -176,6 +277,10 @@
     "/admins/{userId}": {
       "schema": { "$ref": "#/entities/AdminEntry" },
       "description": "Controle de acesso administrativo por UID."
+    },
+    "/noticias/{noticiaId}": {
+      "schema": { "$ref": "#/entities/Noticia" },
+      "description": "Notícias editoriais sobre concursos publicadas pelo administrador."
     }
   }
 }

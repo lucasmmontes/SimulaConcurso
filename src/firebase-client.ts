@@ -8,6 +8,9 @@ import {
   sendPasswordResetEmail,
   sendEmailVerification,
   updateProfile,
+  updatePassword,
+  EmailAuthProvider,
+  reauthenticateWithCredential,
   reload,
   signOut,
   onAuthStateChanged,
@@ -20,6 +23,8 @@ import {
   getDocFromServer,
   getDocs,
   setDoc,
+  updateDoc,
+  deleteDoc,
   addDoc,
   collection,
   query,
@@ -100,12 +105,26 @@ async function testConnection(): Promise<void> {
 }
 void testConnection();
 
+export interface UserProfileSettings {
+  displayName: string;
+  targetCargoId?: string;
+  preferredMode?: 'treino' | 'simulado';
+  dailyGoal?: number;
+  bio?: string;
+}
+
 export interface AppUser {
   id: string;
   email: string;
   displayName: string;
   role: 'admin' | 'student';
   emailVerified: boolean;
+  providers?: string[];
+  createdAt?: string;
+  targetCargoId?: string;
+  preferredMode?: 'treino' | 'simulado';
+  dailyGoal?: number;
+  bio?: string;
 }
 
 export interface CatalogData {
@@ -156,8 +175,38 @@ async function resolveUserRole(user: User): Promise<'admin' | 'student'> {
   }
 }
 
-async function ensureUserProfile(user: User): Promise<void> {
+interface StoredProfileFields {
+  displayName?: string;
+  targetCargoId: string;
+  preferredMode: 'treino' | 'simulado';
+  dailyGoal: number;
+  bio: string;
+  createdAt?: string;
+}
+
+function normalizeProfileData(data: Record<string, unknown> | undefined, fallbackDisplayName: string): StoredProfileFields {
+  const displayName =
+    typeof data?.displayName === 'string' && data.displayName.trim()
+      ? data.displayName.trim().slice(0, 120)
+      : fallbackDisplayName.slice(0, 120);
+  const rawCargo = typeof data?.targetCargoId === 'string' ? data.targetCargoId.trim() : '';
+  const targetCargoId = VALID_ID_REGEX.test(rawCargo) ? rawCargo.slice(0, 128) : '';
+  const preferredMode = data?.preferredMode === 'simulado' ? 'simulado' : 'treino';
+  const rawGoal = Number(data?.dailyGoal);
+  const dailyGoal =
+    Number.isInteger(rawGoal) && rawGoal >= 1 && rawGoal <= 200 ? rawGoal : 20;
+  const bio = typeof data?.bio === 'string' ? data.bio.trim().slice(0, 300) : '';
+  let createdAt = '';
+  const rawCreated = data?.createdAt as { toDate?: () => Date } | undefined;
+  if (rawCreated && typeof rawCreated.toDate === 'function') {
+    createdAt = rawCreated.toDate().toISOString();
+  }
+  return { displayName, targetCargoId, preferredMode, dailyGoal, bio, createdAt };
+}
+
+async function ensureUserProfile(user: User): Promise<StoredProfileFields> {
   const profilePath = `usuarios/${user.uid}`;
+  const fallbackName = (user.displayName || user.email || 'Estudante').slice(0, 120);
   try {
     const ref = doc(db, 'usuarios', user.uid);
     const snap = await getDoc(ref);
@@ -168,14 +217,16 @@ async function ensureUserProfile(user: User): Promise<void> {
           tx.set(ref, {
             uid: user.uid,
             email: (user.email || 'usuario@simulaconcurso.local').slice(0, 254),
-            displayName: (user.displayName || user.email || 'Estudante').slice(0, 120),
+            displayName: fallbackName,
             role: 'student',
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
           });
         }
       });
+      return normalizeProfileData(undefined, fallbackName);
     }
+    return normalizeProfileData(snap.data() as Record<string, unknown>, fallbackName);
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, profilePath);
   }
@@ -199,6 +250,8 @@ function mapFirebaseAuthError(error: unknown): Error {
       return new Error('Este e-mail já está cadastrado. Tente entrar ou recuperar sua senha.');
     case 'auth/weak-password':
       return new Error('A senha deve ter pelo menos 6 caracteres (recomendamos 8 ou mais).');
+    case 'auth/requires-recent-login':
+      return new Error('Por segurança, saia e entre novamente antes de concluir esta alteração.');
     case 'auth/too-many-requests':
       return new Error('Muitas tentativas em sequência. Aguarde alguns minutos e tente novamente.');
     case 'auth/operation-not-allowed':
@@ -213,6 +266,9 @@ function mapFirebaseAuthError(error: unknown): Error {
 }
 
 async function toAppUser(user: User): Promise<AppUser> {
+  const providers = (user.providerData || [])
+    .map((p) => p.providerId)
+    .filter((p): p is string => Boolean(p));
   if (!user.emailVerified) {
     return {
       id: user.uid,
@@ -220,16 +276,23 @@ async function toAppUser(user: User): Promise<AppUser> {
       displayName: user.displayName || user.email || 'Estudante',
       role: 'student',
       emailVerified: false,
+      providers,
     };
   }
-  await ensureUserProfile(user);
+  const stored = await ensureUserProfile(user);
   const role = await resolveUserRole(user);
   return {
     id: user.uid,
     email: user.email || '',
-    displayName: user.displayName || user.email || 'Estudante',
+    displayName: stored.displayName || user.displayName || user.email || 'Estudante',
     role,
     emailVerified: user.emailVerified,
+    providers,
+    createdAt: stored.createdAt || user.metadata?.creationTime || '',
+    targetCargoId: stored.targetCargoId,
+    preferredMode: stored.preferredMode,
+    dailyGoal: stored.dailyGoal,
+    bio: stored.bio,
   };
 }
 
@@ -687,6 +750,349 @@ export async function saveResult(
   }
 }
 
+export type NewsCategoryType =
+  | 'edital_aberto'
+  | 'autorizado_previsto'
+  | 'prorrogado_retificado'
+  | 'concursos_gerais';
+
+export interface AdminNewsItem {
+  id: string;
+  title: string;
+  summary: string;
+  url: string;
+  source: string;
+  category: NewsCategoryType;
+  categoryLabel: string;
+  publishedAt: string;
+  dateLabel: string;
+  published: boolean;
+  isAdminManaged: boolean;
+}
+
+export interface SaveAdminNewsInput {
+  id?: string;
+  title: string;
+  summary: string;
+  url?: string;
+  source?: string;
+  category: NewsCategoryType;
+  publishedAt?: string;
+  published?: boolean;
+}
+
+const NEWS_CATEGORY_LABELS: Record<NewsCategoryType, string> = {
+  edital_aberto: 'Edital aberto',
+  autorizado_previsto: 'Previsto / Autorizado',
+  prorrogado_retificado: 'Prorrogado / Retificado',
+  concursos_gerais: 'Concursos e Seleções',
+};
+
+const VALID_ID_REGEX = /^[a-zA-Z0-9_-]{1,128}$/;
+
+function normalizeNewsCategory(cat: unknown): NewsCategoryType {
+  if (
+    cat === 'edital_aberto' ||
+    cat === 'autorizado_previsto' ||
+    cat === 'prorrogado_retificado' ||
+    cat === 'concursos_gerais'
+  ) {
+    return cat;
+  }
+  return 'concursos_gerais';
+}
+
+function sanitizeNewsUrl(raw: unknown): string {
+  if (typeof raw !== 'string') return '';
+  const trimmed = raw.trim().slice(0, 1000);
+  if (!trimmed) return '';
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+      return parsed.toString().slice(0, 1000);
+    }
+  } catch {
+    return '';
+  }
+  return '';
+}
+
+function normalizeNewsDate(rawDate: unknown): { publishedAt: string; dateLabel: string } {
+  const str = typeof rawDate === 'string' ? rawDate.trim() : '';
+  let dt: Date;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(str)) {
+    dt = new Date(`${str}T12:00:00.000Z`);
+  } else if (str) {
+    const ms = Date.parse(str);
+    dt = Number.isFinite(ms) ? new Date(ms) : new Date();
+  } else {
+    dt = new Date();
+  }
+  const iso = dt.toISOString().slice(0, 40);
+  const dd = String(dt.getUTCDate()).padStart(2, '0');
+  const mm = String(dt.getUTCMonth() + 1).padStart(2, '0');
+  const yyyy = String(dt.getUTCFullYear());
+  return {
+    publishedAt: iso,
+    dateLabel: `${dd}/${mm}/${yyyy}`,
+  };
+}
+
+function mapDocToNewsItem(id: string, data: Record<string, unknown>): AdminNewsItem {
+  const category = normalizeNewsCategory(data.category);
+  const categoryLabel =
+    typeof data.categoryLabel === 'string' && data.categoryLabel.trim()
+      ? data.categoryLabel.trim().slice(0, 60)
+      : NEWS_CATEGORY_LABELS[category];
+  const { publishedAt, dateLabel } = normalizeNewsDate(data.publishedAt);
+  return {
+    id,
+    title: String(data.title || '').slice(0, 220),
+    summary: String(data.summary || '').slice(0, 1500),
+    url: sanitizeNewsUrl(data.url),
+    source: String(data.source || 'SimulaConcurso').slice(0, 120),
+    category,
+    categoryLabel,
+    publishedAt:
+      typeof data.publishedAt === 'string' && data.publishedAt.length >= 10
+        ? data.publishedAt.slice(0, 40)
+        : publishedAt,
+    dateLabel:
+      typeof data.dateLabel === 'string' && data.dateLabel.trim()
+        ? data.dateLabel.trim().slice(0, 30)
+        : dateLabel,
+    published: Boolean(data.published),
+    isAdminManaged: true,
+  };
+}
+
+export async function loadPublicNews(): Promise<AdminNewsItem[]> {
+  const path = 'noticias';
+  try {
+    const q = query(
+      collection(db, 'noticias'),
+      where('published', '==', true),
+      limit(50)
+    );
+    const snap = await getDocs(q);
+    const items = snap.docs.map((d) => mapDocToNewsItem(d.id, d.data() as Record<string, unknown>));
+    items.sort((a, b) => (Date.parse(b.publishedAt) || 0) - (Date.parse(a.publishedAt) || 0));
+    return items;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
+export async function loadAdminNews(): Promise<AdminNewsItem[]> {
+  if (!auth.currentUser) {
+    throw new Error('Entre como administrador para gerenciar as notícias.');
+  }
+  const path = 'noticias';
+  try {
+    const q = query(collection(db, 'noticias'), limit(100));
+    const snap = await getDocs(q);
+    const items = snap.docs.map((d) => mapDocToNewsItem(d.id, d.data() as Record<string, unknown>));
+    items.sort((a, b) => (Date.parse(b.publishedAt) || 0) - (Date.parse(a.publishedAt) || 0));
+    return items;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
+export async function saveAdminNews(input: SaveAdminNewsInput): Promise<AdminNewsItem> {
+  const user = auth.currentUser;
+  if (!user) {
+    throw new Error('Entre como administrador para salvar notícias.');
+  }
+  const title = String(input.title || '').trim().slice(0, 220);
+  if (title.length < 5) {
+    throw new Error('O título da notícia deve ter pelo menos 5 caracteres.');
+  }
+  const summary = String(input.summary || '').trim().slice(0, 1500);
+  const rawUrl = String(input.url || '').trim();
+  const url = sanitizeNewsUrl(rawUrl);
+  if (rawUrl && !url) {
+    throw new Error('A URL externa deve começar com http:// ou https://.');
+  }
+  const source = (String(input.source || '').trim() || 'SimulaConcurso').slice(0, 120);
+  const category = normalizeNewsCategory(input.category);
+  const categoryLabel = NEWS_CATEGORY_LABELS[category];
+  const { publishedAt, dateLabel } = normalizeNewsDate(input.publishedAt);
+  const published = input.published !== false;
+
+  const requestedId = typeof input.id === 'string' ? input.id.trim() : '';
+  if (requestedId && !VALID_ID_REGEX.test(requestedId)) {
+    throw new Error('Identificador de notícia inválido.');
+  }
+  const noticiaId =
+    requestedId ||
+    `news_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+  const path = `noticias/${noticiaId}`;
+  const ref = doc(db, 'noticias', noticiaId);
+
+  try {
+    const existingSnap = await getDoc(ref);
+    if (existingSnap.exists()) {
+      await updateDoc(ref, {
+        title,
+        summary,
+        url,
+        source,
+        category,
+        categoryLabel,
+        publishedAt,
+        dateLabel,
+        published,
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      await setDoc(ref, {
+        id: noticiaId,
+        title,
+        summary,
+        url,
+        source,
+        category,
+        categoryLabel,
+        publishedAt,
+        dateLabel,
+        published,
+        authorUid: user.uid,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+    return {
+      id: noticiaId,
+      title,
+      summary,
+      url,
+      source,
+      category,
+      categoryLabel,
+      publishedAt,
+      dateLabel,
+      published,
+      isAdminManaged: true,
+    };
+  } catch (error) {
+    handleFirestoreError(error, existingSnapOperation(requestedId), path);
+  }
+}
+
+function existingSnapOperation(requestedId: string): OperationType {
+  return requestedId ? OperationType.UPDATE : OperationType.CREATE;
+}
+
+export async function deleteAdminNews(id: string): Promise<void> {
+  if (!auth.currentUser) {
+    throw new Error('Entre como administrador para excluir notícias.');
+  }
+  const cleanId = String(id || '').trim();
+  if (!VALID_ID_REGEX.test(cleanId)) {
+    throw new Error('Identificador de notícia inválido.');
+  }
+  const path = `noticias/${cleanId}`;
+  try {
+    await deleteDoc(doc(db, 'noticias', cleanId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+export async function updateUserProfile(settings: UserProfileSettings): Promise<AppUser> {
+  const user = auth.currentUser;
+  if (!user || !user.emailVerified) {
+    throw new Error('Entre com uma conta verificada para atualizar seu perfil.');
+  }
+  const displayName = String(settings.displayName || '').trim().slice(0, 120);
+  if (displayName.length < 2) {
+    throw new Error('O nome de exibição deve ter pelo menos 2 caracteres.');
+  }
+  const rawCargo = String(settings.targetCargoId || '').trim();
+  if (rawCargo && !VALID_ID_REGEX.test(rawCargo)) {
+    throw new Error('Cargo de interesse inválido.');
+  }
+  const targetCargoId = rawCargo.slice(0, 128);
+  const preferredMode = settings.preferredMode === 'simulado' ? 'simulado' : 'treino';
+  const parsedGoal = Math.round(Number(settings.dailyGoal));
+  const dailyGoal =
+    Number.isFinite(parsedGoal) && parsedGoal >= 1 && parsedGoal <= 200 ? parsedGoal : 20;
+  const bio = String(settings.bio || '').trim().slice(0, 300);
+
+  if (user.displayName !== displayName) {
+    try {
+      await updateProfile(user, { displayName });
+    } catch (error) {
+      throw mapFirebaseAuthError(error);
+    }
+  }
+
+  const profilePath = `usuarios/${user.uid}`;
+  const ref = doc(db, 'usuarios', user.uid);
+  try {
+    const existingSnap = await getDoc(ref);
+    if (!existingSnap.exists()) {
+      await setDoc(ref, {
+        uid: user.uid,
+        email: (user.email || 'usuario@simulaconcurso.local').slice(0, 254),
+        displayName,
+        targetCargoId,
+        preferredMode,
+        dailyGoal,
+        bio,
+        role: 'student',
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      await updateDoc(ref, {
+        displayName,
+        targetCargoId,
+        preferredMode,
+        dailyGoal,
+        bio,
+        updatedAt: serverTimestamp(),
+      });
+    }
+    return await toAppUser(user);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, profilePath);
+  }
+}
+
+export async function changePassword(currentPassword: string, newPassword: string): Promise<void> {
+  const user = auth.currentUser;
+  if (!user || !user.email) {
+    throw new Error('Entre na sua conta para alterar a senha.');
+  }
+  const hasPasswordProvider = (user.providerData || []).some(
+    (p) => p.providerId === 'password'
+  );
+  if (!hasPasswordProvider) {
+    throw new Error('Sua conta utiliza login pelo Google e não possui senha local.');
+  }
+  if (!currentPassword) {
+    throw new Error('Informe sua senha atual.');
+  }
+  if (typeof newPassword !== 'string' || newPassword.length < 8 || newPassword.length > 128) {
+    throw new Error('A nova senha deve ter entre 8 e 128 caracteres.');
+  }
+  try {
+    const credential = EmailAuthProvider.credential(user.email, currentPassword);
+    await reauthenticateWithCredential(user, credential);
+    await updatePassword(user, newPassword);
+  } catch (error) {
+    const code = typeof (error as { code?: unknown })?.code === 'string'
+      ? (error as { code: string }).code
+      : '';
+    if (code === 'auth/wrong-password' || code === 'auth/invalid-credential') {
+      throw new Error('A senha atual informada está incorreta.');
+    }
+    throw mapFirebaseAuthError(error);
+  }
+}
+
 export function subscribeAuth(callback: (user: AppUser | null) => void): () => void {
   return onAuthStateChanged(auth, async (fbUser) => {
     if (!fbUser) {
@@ -722,6 +1128,12 @@ declare global {
       resetCatalog: typeof resetCatalog;
       loadResults: typeof loadResults;
       saveResult: typeof saveResult;
+      loadPublicNews: typeof loadPublicNews;
+      loadAdminNews: typeof loadAdminNews;
+      saveAdminNews: typeof saveAdminNews;
+      deleteAdminNews: typeof deleteAdminNews;
+      updateUserProfile: typeof updateUserProfile;
+      changePassword: typeof changePassword;
     };
   }
 }
@@ -743,4 +1155,10 @@ window.FirebaseBridge = {
   resetCatalog,
   loadResults,
   saveResult,
+  loadPublicNews,
+  loadAdminNews,
+  saveAdminNews,
+  deleteAdminNews,
+  updateUserProfile,
+  changePassword,
 };

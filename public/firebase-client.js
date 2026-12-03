@@ -4740,6 +4740,9 @@
       return debugFail("not implemented");
     }
   };
+  async function updateEmailPassword(auth2, request) {
+    return _performApiRequest(auth2, "POST", "/v1/accounts:update", request);
+  }
   async function linkEmailPassword(auth2, request) {
     return _performApiRequest(auth2, "POST", "/v1/accounts:signUp", request);
   }
@@ -5669,6 +5672,9 @@
   async function signInWithCredential(auth2, credential) {
     return _signInWithCredential(_castAuth(auth2), credential);
   }
+  async function reauthenticateWithCredential(user, credential) {
+    return _reauthenticate(getModularInstance(user), credential);
+  }
   function _setActionCodeSettingsOnRequest(auth2, request, actionCodeSettings) {
     _assert(
       actionCodeSettings.url?.length > 0,
@@ -5823,6 +5829,29 @@
       passwordProvider.photoURL = userInternal.photoURL;
     }
     await userInternal._updateTokensIfNecessary(response);
+  }
+  function updatePassword(user, newPassword) {
+    return updateEmailOrPassword(getModularInstance(user), null, newPassword);
+  }
+  async function updateEmailOrPassword(user, email, password) {
+    const { auth: auth2 } = user;
+    const idToken = await user.getIdToken();
+    const request = {
+      idToken,
+      returnSecureToken: true
+    };
+    if (email) {
+      request.email = email;
+    }
+    if (password) {
+      request.password = password;
+    }
+    const response = await _logoutIfInvalidated(user, updateEmailPassword(auth2, request));
+    await user._updateTokensIfNecessary(
+      response,
+      /* reload */
+      true
+    );
   }
   function onIdTokenChanged(auth2, nextOrObserver, error, completed) {
     return getModularInstance(auth2).onIdTokenChanged(nextOrObserver, error, completed);
@@ -33780,6 +33809,23 @@ This typically indicates that your device does not have a healthy Internet conne
     const t = ua(e2.firestore, fa), n = ha(t), r = new pa(t);
     return __PRIVATE_validateHasExplicitOrderByForLimitToLast(e2._query), __PRIVATE_firestoreClientGetDocumentsViaSnapshotListener(n, e2._query).then(((n2) => new QuerySnapshot(t, r, e2, n2)));
   }
+  function setDoc(e2, t, n) {
+    e2 = ua(e2, ta);
+    const r = ua(e2.firestore, fa), s = __PRIVATE_applyFirestoreDataConverter(e2.converter, t, n), a = da(r);
+    return executeWrite(r, [__PRIVATE_parseSetData(a, "setDoc", e2._key, s, null !== e2.converter, n).toMutation(e2._key, Precondition.none())]);
+  }
+  function updateDoc(e2, t, n, ...r) {
+    e2 = ua(e2, ta);
+    const s = ua(e2.firestore, fa), a = da(s);
+    let o;
+    o = "string" == typeof // For Compat types, we have to "extract" the underlying types before
+    // performing validation.
+    (t = getModularInstance(t)) || t instanceof FieldPath2 ? __PRIVATE_parseUpdateVarargs(a, "updateDoc", e2._key, t, n, r) : __PRIVATE_parseUpdateData(a, "updateDoc", e2._key, t);
+    return executeWrite(s, [o.toMutation(e2._key, Precondition.exists(true))]);
+  }
+  function deleteDoc(e2) {
+    return executeWrite(ua(e2.firestore, fa), [new __PRIVATE_DeleteMutation(e2._key, Precondition.none())]);
+  }
   function addDoc(e2, t) {
     const n = ua(e2.firestore, fa), r = doc(e2), s = __PRIVATE_applyFirestoreDataConverter(e2.converter, t), a = da(e2.firestore);
     return executeWrite(n, [__PRIVATE_parseSetData(a, "addDoc", r._key, s, null !== e2.converter, {}).toMutation(r._key, Precondition.exists(false))]).then((() => r));
@@ -33915,8 +33961,24 @@ This typically indicates that your device does not have a healthy Internet conne
       handleFirestoreError(error, "get" /* GET */, adminPath);
     }
   }
+  function normalizeProfileData(data, fallbackDisplayName) {
+    const displayName = typeof data?.displayName === "string" && data.displayName.trim() ? data.displayName.trim().slice(0, 120) : fallbackDisplayName.slice(0, 120);
+    const rawCargo = typeof data?.targetCargoId === "string" ? data.targetCargoId.trim() : "";
+    const targetCargoId = VALID_ID_REGEX.test(rawCargo) ? rawCargo.slice(0, 128) : "";
+    const preferredMode = data?.preferredMode === "simulado" ? "simulado" : "treino";
+    const rawGoal = Number(data?.dailyGoal);
+    const dailyGoal = Number.isInteger(rawGoal) && rawGoal >= 1 && rawGoal <= 200 ? rawGoal : 20;
+    const bio = typeof data?.bio === "string" ? data.bio.trim().slice(0, 300) : "";
+    let createdAt = "";
+    const rawCreated = data?.createdAt;
+    if (rawCreated && typeof rawCreated.toDate === "function") {
+      createdAt = rawCreated.toDate().toISOString();
+    }
+    return { displayName, targetCargoId, preferredMode, dailyGoal, bio, createdAt };
+  }
   async function ensureUserProfile(user) {
     const profilePath = `usuarios/${user.uid}`;
+    const fallbackName = (user.displayName || user.email || "Estudante").slice(0, 120);
     try {
       const ref = doc(db, "usuarios", user.uid);
       const snap = await getDoc(ref);
@@ -33927,14 +33989,16 @@ This typically indicates that your device does not have a healthy Internet conne
             tx.set(ref, {
               uid: user.uid,
               email: (user.email || "usuario@simulaconcurso.local").slice(0, 254),
-              displayName: (user.displayName || user.email || "Estudante").slice(0, 120),
+              displayName: fallbackName,
               role: "student",
               createdAt: serverTimestamp(),
               updatedAt: serverTimestamp()
             });
           }
         });
+        return normalizeProfileData(void 0, fallbackName);
       }
+      return normalizeProfileData(snap.data(), fallbackName);
     } catch (error) {
       handleFirestoreError(error, "write" /* WRITE */, profilePath);
     }
@@ -33955,6 +34019,8 @@ This typically indicates that your device does not have a healthy Internet conne
         return new Error("Este e-mail j\xE1 est\xE1 cadastrado. Tente entrar ou recuperar sua senha.");
       case "auth/weak-password":
         return new Error("A senha deve ter pelo menos 6 caracteres (recomendamos 8 ou mais).");
+      case "auth/requires-recent-login":
+        return new Error("Por seguran\xE7a, saia e entre novamente antes de concluir esta altera\xE7\xE3o.");
       case "auth/too-many-requests":
         return new Error("Muitas tentativas em sequ\xEAncia. Aguarde alguns minutos e tente novamente.");
       case "auth/operation-not-allowed":
@@ -33968,23 +34034,31 @@ This typically indicates that your device does not have a healthy Internet conne
     }
   }
   async function toAppUser(user) {
+    const providers = (user.providerData || []).map((p2) => p2.providerId).filter((p2) => Boolean(p2));
     if (!user.emailVerified) {
       return {
         id: user.uid,
         email: user.email || "",
         displayName: user.displayName || user.email || "Estudante",
         role: "student",
-        emailVerified: false
+        emailVerified: false,
+        providers
       };
     }
-    await ensureUserProfile(user);
+    const stored = await ensureUserProfile(user);
     const role = await resolveUserRole(user);
     return {
       id: user.uid,
       email: user.email || "",
-      displayName: user.displayName || user.email || "Estudante",
+      displayName: stored.displayName || user.displayName || user.email || "Estudante",
       role,
-      emailVerified: user.emailVerified
+      emailVerified: user.emailVerified,
+      providers,
+      createdAt: stored.createdAt || user.metadata?.creationTime || "",
+      targetCargoId: stored.targetCargoId,
+      preferredMode: stored.preferredMode,
+      dailyGoal: stored.dailyGoal,
+      bio: stored.bio
     };
   }
   async function signInWithGoogle() {
@@ -34370,6 +34444,282 @@ This typically indicates that your device does not have a healthy Internet conne
       handleFirestoreError(error, "create" /* CREATE */, path);
     }
   }
+  var NEWS_CATEGORY_LABELS = {
+    edital_aberto: "Edital aberto",
+    autorizado_previsto: "Previsto / Autorizado",
+    prorrogado_retificado: "Prorrogado / Retificado",
+    concursos_gerais: "Concursos e Sele\xE7\xF5es"
+  };
+  var VALID_ID_REGEX = /^[a-zA-Z0-9_-]{1,128}$/;
+  function normalizeNewsCategory(cat) {
+    if (cat === "edital_aberto" || cat === "autorizado_previsto" || cat === "prorrogado_retificado" || cat === "concursos_gerais") {
+      return cat;
+    }
+    return "concursos_gerais";
+  }
+  function sanitizeNewsUrl(raw) {
+    if (typeof raw !== "string") return "";
+    const trimmed = raw.trim().slice(0, 1e3);
+    if (!trimmed) return "";
+    try {
+      const parsed = new URL(trimmed);
+      if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+        return parsed.toString().slice(0, 1e3);
+      }
+    } catch {
+      return "";
+    }
+    return "";
+  }
+  function normalizeNewsDate(rawDate) {
+    const str = typeof rawDate === "string" ? rawDate.trim() : "";
+    let dt2;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(str)) {
+      dt2 = /* @__PURE__ */ new Date(`${str}T12:00:00.000Z`);
+    } else if (str) {
+      const ms = Date.parse(str);
+      dt2 = Number.isFinite(ms) ? new Date(ms) : /* @__PURE__ */ new Date();
+    } else {
+      dt2 = /* @__PURE__ */ new Date();
+    }
+    const iso = dt2.toISOString().slice(0, 40);
+    const dd = String(dt2.getUTCDate()).padStart(2, "0");
+    const mm = String(dt2.getUTCMonth() + 1).padStart(2, "0");
+    const yyyy = String(dt2.getUTCFullYear());
+    return {
+      publishedAt: iso,
+      dateLabel: `${dd}/${mm}/${yyyy}`
+    };
+  }
+  function mapDocToNewsItem(id, data) {
+    const category = normalizeNewsCategory(data.category);
+    const categoryLabel = typeof data.categoryLabel === "string" && data.categoryLabel.trim() ? data.categoryLabel.trim().slice(0, 60) : NEWS_CATEGORY_LABELS[category];
+    const { publishedAt, dateLabel } = normalizeNewsDate(data.publishedAt);
+    return {
+      id,
+      title: String(data.title || "").slice(0, 220),
+      summary: String(data.summary || "").slice(0, 1500),
+      url: sanitizeNewsUrl(data.url),
+      source: String(data.source || "SimulaConcurso").slice(0, 120),
+      category,
+      categoryLabel,
+      publishedAt: typeof data.publishedAt === "string" && data.publishedAt.length >= 10 ? data.publishedAt.slice(0, 40) : publishedAt,
+      dateLabel: typeof data.dateLabel === "string" && data.dateLabel.trim() ? data.dateLabel.trim().slice(0, 30) : dateLabel,
+      published: Boolean(data.published),
+      isAdminManaged: true
+    };
+  }
+  async function loadPublicNews() {
+    const path = "noticias";
+    try {
+      const q = query(
+        collection(db, "noticias"),
+        where("published", "==", true),
+        limit(50)
+      );
+      const snap = await getDocs(q);
+      const items = snap.docs.map((d) => mapDocToNewsItem(d.id, d.data()));
+      items.sort((a, b2) => (Date.parse(b2.publishedAt) || 0) - (Date.parse(a.publishedAt) || 0));
+      return items;
+    } catch (error) {
+      handleFirestoreError(error, "list" /* LIST */, path);
+    }
+  }
+  async function loadAdminNews() {
+    if (!auth.currentUser) {
+      throw new Error("Entre como administrador para gerenciar as not\xEDcias.");
+    }
+    const path = "noticias";
+    try {
+      const q = query(collection(db, "noticias"), limit(100));
+      const snap = await getDocs(q);
+      const items = snap.docs.map((d) => mapDocToNewsItem(d.id, d.data()));
+      items.sort((a, b2) => (Date.parse(b2.publishedAt) || 0) - (Date.parse(a.publishedAt) || 0));
+      return items;
+    } catch (error) {
+      handleFirestoreError(error, "list" /* LIST */, path);
+    }
+  }
+  async function saveAdminNews(input) {
+    const user = auth.currentUser;
+    if (!user) {
+      throw new Error("Entre como administrador para salvar not\xEDcias.");
+    }
+    const title = String(input.title || "").trim().slice(0, 220);
+    if (title.length < 5) {
+      throw new Error("O t\xEDtulo da not\xEDcia deve ter pelo menos 5 caracteres.");
+    }
+    const summary = String(input.summary || "").trim().slice(0, 1500);
+    const rawUrl = String(input.url || "").trim();
+    const url = sanitizeNewsUrl(rawUrl);
+    if (rawUrl && !url) {
+      throw new Error("A URL externa deve come\xE7ar com http:// ou https://.");
+    }
+    const source = (String(input.source || "").trim() || "SimulaConcurso").slice(0, 120);
+    const category = normalizeNewsCategory(input.category);
+    const categoryLabel = NEWS_CATEGORY_LABELS[category];
+    const { publishedAt, dateLabel } = normalizeNewsDate(input.publishedAt);
+    const published = input.published !== false;
+    const requestedId = typeof input.id === "string" ? input.id.trim() : "";
+    if (requestedId && !VALID_ID_REGEX.test(requestedId)) {
+      throw new Error("Identificador de not\xEDcia inv\xE1lido.");
+    }
+    const noticiaId = requestedId || `news_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+    const path = `noticias/${noticiaId}`;
+    const ref = doc(db, "noticias", noticiaId);
+    try {
+      const existingSnap = await getDoc(ref);
+      if (existingSnap.exists()) {
+        await updateDoc(ref, {
+          title,
+          summary,
+          url,
+          source,
+          category,
+          categoryLabel,
+          publishedAt,
+          dateLabel,
+          published,
+          updatedAt: serverTimestamp()
+        });
+      } else {
+        await setDoc(ref, {
+          id: noticiaId,
+          title,
+          summary,
+          url,
+          source,
+          category,
+          categoryLabel,
+          publishedAt,
+          dateLabel,
+          published,
+          authorUid: user.uid,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp()
+        });
+      }
+      return {
+        id: noticiaId,
+        title,
+        summary,
+        url,
+        source,
+        category,
+        categoryLabel,
+        publishedAt,
+        dateLabel,
+        published,
+        isAdminManaged: true
+      };
+    } catch (error) {
+      handleFirestoreError(error, existingSnapOperation(requestedId), path);
+    }
+  }
+  function existingSnapOperation(requestedId) {
+    return requestedId ? "update" /* UPDATE */ : "create" /* CREATE */;
+  }
+  async function deleteAdminNews(id) {
+    if (!auth.currentUser) {
+      throw new Error("Entre como administrador para excluir not\xEDcias.");
+    }
+    const cleanId = String(id || "").trim();
+    if (!VALID_ID_REGEX.test(cleanId)) {
+      throw new Error("Identificador de not\xEDcia inv\xE1lido.");
+    }
+    const path = `noticias/${cleanId}`;
+    try {
+      await deleteDoc(doc(db, "noticias", cleanId));
+    } catch (error) {
+      handleFirestoreError(error, "delete" /* DELETE */, path);
+    }
+  }
+  async function updateUserProfile(settings) {
+    const user = auth.currentUser;
+    if (!user || !user.emailVerified) {
+      throw new Error("Entre com uma conta verificada para atualizar seu perfil.");
+    }
+    const displayName = String(settings.displayName || "").trim().slice(0, 120);
+    if (displayName.length < 2) {
+      throw new Error("O nome de exibi\xE7\xE3o deve ter pelo menos 2 caracteres.");
+    }
+    const rawCargo = String(settings.targetCargoId || "").trim();
+    if (rawCargo && !VALID_ID_REGEX.test(rawCargo)) {
+      throw new Error("Cargo de interesse inv\xE1lido.");
+    }
+    const targetCargoId = rawCargo.slice(0, 128);
+    const preferredMode = settings.preferredMode === "simulado" ? "simulado" : "treino";
+    const parsedGoal = Math.round(Number(settings.dailyGoal));
+    const dailyGoal = Number.isFinite(parsedGoal) && parsedGoal >= 1 && parsedGoal <= 200 ? parsedGoal : 20;
+    const bio = String(settings.bio || "").trim().slice(0, 300);
+    if (user.displayName !== displayName) {
+      try {
+        await updateProfile(user, { displayName });
+      } catch (error) {
+        throw mapFirebaseAuthError(error);
+      }
+    }
+    const profilePath = `usuarios/${user.uid}`;
+    const ref = doc(db, "usuarios", user.uid);
+    try {
+      const existingSnap = await getDoc(ref);
+      if (!existingSnap.exists()) {
+        await setDoc(ref, {
+          uid: user.uid,
+          email: (user.email || "usuario@simulaconcurso.local").slice(0, 254),
+          displayName,
+          targetCargoId,
+          preferredMode,
+          dailyGoal,
+          bio,
+          role: "student",
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp()
+        });
+      } else {
+        await updateDoc(ref, {
+          displayName,
+          targetCargoId,
+          preferredMode,
+          dailyGoal,
+          bio,
+          updatedAt: serverTimestamp()
+        });
+      }
+      return await toAppUser(user);
+    } catch (error) {
+      handleFirestoreError(error, "update" /* UPDATE */, profilePath);
+    }
+  }
+  async function changePassword(currentPassword, newPassword) {
+    const user = auth.currentUser;
+    if (!user || !user.email) {
+      throw new Error("Entre na sua conta para alterar a senha.");
+    }
+    const hasPasswordProvider = (user.providerData || []).some(
+      (p2) => p2.providerId === "password"
+    );
+    if (!hasPasswordProvider) {
+      throw new Error("Sua conta utiliza login pelo Google e n\xE3o possui senha local.");
+    }
+    if (!currentPassword) {
+      throw new Error("Informe sua senha atual.");
+    }
+    if (typeof newPassword !== "string" || newPassword.length < 8 || newPassword.length > 128) {
+      throw new Error("A nova senha deve ter entre 8 e 128 caracteres.");
+    }
+    try {
+      const credential = EmailAuthProvider.credential(user.email, currentPassword);
+      await reauthenticateWithCredential(user, credential);
+      await updatePassword(user, newPassword);
+    } catch (error) {
+      const code = typeof error?.code === "string" ? error.code : "";
+      if (code === "auth/wrong-password" || code === "auth/invalid-credential") {
+        throw new Error("A senha atual informada est\xE1 incorreta.");
+      }
+      throw mapFirebaseAuthError(error);
+    }
+  }
   function subscribeAuth(callback) {
     return onAuthStateChanged(auth, async (fbUser) => {
       if (!fbUser) {
@@ -34401,7 +34751,13 @@ This typically indicates that your device does not have a healthy Internet conne
     saveCatalog,
     resetCatalog,
     loadResults,
-    saveResult
+    saveResult,
+    loadPublicNews,
+    loadAdminNews,
+    saveAdminNews,
+    deleteAdminNews,
+    updateUserProfile,
+    changePassword
   };
 })();
 /*! Bundled license information:
