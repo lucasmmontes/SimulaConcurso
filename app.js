@@ -94,10 +94,17 @@ function createApp(options={}) {
         const decoded=await getAuth(verifier).verifyIdToken(token);
         const email=typeof decoded.email==='string'?decoded.email.toLowerCase():'';
         const allowedAdmins=(process.env.ADMIN_EMAILS||'lucascgr8@gmail.com').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean);
-        if(decoded.email_verified===true && allowedAdmins.includes(email)){
-          return {id:decoded.uid,email,role:'admin'};
-        }
-        return {id:decoded.uid,email,role:'student'};
+        if(decoded.email_verified!==true)return {id:decoded.uid,email,role:'student'};
+        if(allowedAdmins.includes(email))return {id:decoded.uid,email,role:'admin'};
+        // Firestore rules allow a signed-in user to read their own admin record.
+        // Check the same database the browser uses without privileged credentials.
+        let databaseId='(default)';
+        try{databaseId=require('./firebase-applet-config.json').firestoreDatabaseId||databaseId;}catch(_){}
+        const url='https://firestore.googleapis.com/v1/projects/'+encodeURIComponent(projectId)+'/databases/'+encodeURIComponent(databaseId)+'/documents/admins/'+encodeURIComponent(decoded.uid);
+        const response=await fetch(url,{headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(5000)});
+        if(response.ok)return {id:decoded.uid,email,role:'admin'};
+        if(response.status===404 || response.status===403)return {id:decoded.uid,email,role:'student'};
+        throw new Error('Não foi possível verificar a permissão de administrador.');
       }catch(_){return null;}
     }
     return getUser(req);
