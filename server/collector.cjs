@@ -20,6 +20,7 @@ var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: tru
 // src/collector.ts
 var collector_exports = {};
 __export(collector_exports, {
+  DEFAULT_AUTO_MATERIA_SLUGS: () => DEFAULT_HUB_SLUGS,
   collectQuestions: () => collectQuestions,
   extractFromEstudeGratisUrls: () => extractFromEstudeGratisUrls,
   fetchEstudeGratisQuestion: () => fetchEstudeGratisQuestion,
@@ -28,6 +29,7 @@ __export(collector_exports, {
   linkAndNormalizeCandidates: () => linkAndNormalizeCandidates,
   parseEstudeGratisListingHtml: () => parseEstudeGratisListingHtml,
   parseEstudeGratisQuestionHtml: () => parseEstudeGratisQuestionHtml,
+  runAutoInsertQuestions: () => runAutoInsertQuestions,
   validatePublicHttpUrl: () => validatePublicHttpUrl
 });
 module.exports = __toCommonJS(collector_exports);
@@ -413,7 +415,13 @@ var DEFAULT_HUB_SLUGS = [
   "direito-penal",
   "contabilidade-geral",
   "enfermagem",
-  "pedagogia"
+  "pedagogia",
+  "direito-civil",
+  "direito-processual-civil",
+  "direito-tributario",
+  "engenharia-civil",
+  "seguranca-da-informacao",
+  "etica-no-servico-publico"
 ];
 function matchMateriaSlug(requestedMateria, available) {
   const norm = normalizeCmp(requestedMateria);
@@ -442,9 +450,11 @@ function mapBancaSlug(banca) {
 }
 async function extractFromEstudeGratisUrls(urls, options = {}) {
   const maxItems = Math.min(Math.max(Number(options.maxItems) || 35, 1), 80);
+  const pageNum = Math.min(Math.max(Math.floor(Number(options.page) || 1), 1), 50);
   const discoveredQuestionUrls = [];
   const seenQuestions = /* @__PURE__ */ new Set();
   const sourceUrls = [];
+  let usedSlug = "";
   const pushQuestionUrl = (u) => {
     const clean = u.replace(/^http:/i, "https:");
     if (!seenQuestions.has(clean)) {
@@ -470,11 +480,17 @@ async function extractFromEstudeGratisUrls(urls, options = {}) {
     if (isRootHub || listing.questionUrls.length === 0) {
       let slugs = options.materia ? matchMateriaSlug(options.materia, listing.materias) : [];
       if (!slugs.length) {
-        slugs = DEFAULT_HUB_SLUGS;
+        const startIdx = Math.abs(Math.floor(Number(options.startSlugIndex) || 0)) % DEFAULT_HUB_SLUGS.length;
+        slugs = [
+          ...DEFAULT_HUB_SLUGS.slice(startIdx),
+          ...DEFAULT_HUB_SLUGS.slice(0, startIdx)
+        ];
       }
+      usedSlug = slugs[0] || "";
       const bancaSlug = options.bancas?.length ? mapBancaSlug(options.bancas[0]) : "";
-      const targetListingUrls = slugs.slice(0, 6).map(
-        (slug) => bancaSlug ? `https://www.estudegratis.com.br/questoes-de-concurso/materia/${slug}/banca/${bancaSlug}` : `https://www.estudegratis.com.br/questoes-de-concurso/materia/${slug}`
+      const pagQuery = pageNum > 1 ? `?pag=${pageNum}` : "";
+      const targetListingUrls = slugs.slice(0, 4).map(
+        (slug) => bancaSlug ? `https://www.estudegratis.com.br/questoes-de-concurso/materia/${slug}/banca/${bancaSlug}${pagQuery}` : `https://www.estudegratis.com.br/questoes-de-concurso/materia/${slug}${pagQuery}`
       );
       const subPages = await Promise.allSettled(
         targetListingUrls.map((u) => fetchEstudeGratisText(u, 7500))
@@ -510,7 +526,9 @@ async function extractFromEstudeGratisUrls(urls, options = {}) {
   }
   return {
     items,
-    sourceUrls: [...new Set(sourceUrls)].slice(0, 20)
+    sourceUrls: [...new Set(sourceUrls)].slice(0, 20),
+    usedSlug,
+    usedPage: pageNum
   };
 }
 
@@ -1578,8 +1596,258 @@ ${chunkText}` : ""
     mapGeminiError(err);
   }
 }
+function makeSafeCatalogSlug(name, prefix, existingIds) {
+  const base = normalizeText(name).replace(/\s+/g, "_").replace(/[^a-z0-9_-]/g, "").slice(0, 48);
+  let id = `${prefix}_${base || Date.now().toString(36)}`.slice(0, 80);
+  if (!existingIds.has(id)) {
+    existingIds.add(id);
+    return id;
+  }
+  let suffix = 2;
+  while (existingIds.has(`${id}_${suffix}`.slice(0, 96))) {
+    suffix++;
+  }
+  id = `${id}_${suffix}`.slice(0, 96);
+  existingIds.add(id);
+  return id;
+}
+function makeAutoQuestionId(externalOrSeed, existingIds) {
+  const clean = String(externalOrSeed || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 40);
+  let id = `auto_${clean || Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`.slice(0, 80);
+  while (existingIds.has(id)) {
+    id = `auto_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`.slice(0, 80);
+  }
+  existingIds.add(id);
+  return id;
+}
+async function runAutoInsertQuestions(req, deps) {
+  const catalog = {
+    cargos: Array.isArray(req?.catalog?.cargos) ? req.catalog.cargos : [],
+    materias: Array.isArray(req?.catalog?.materias) ? req.catalog.materias : [],
+    questoes: Array.isArray(req?.catalog?.questoes) ? req.catalog.questoes : []
+  };
+  const sourceMode = req?.source || "auto";
+  const cargoHint = String(req?.cargo || "").trim().slice(0, 120);
+  const materiaHint = String(req?.materia || "").trim().slice(0, 120);
+  const customUrl = String(req?.customUrl || "").trim();
+  const bancas = Array.isArray(req?.bancas) ? req.bancas.map((b) => String(b || "").trim()).filter(Boolean).slice(0, 8) : [];
+  const allowNewCargos = req?.allowNewCargos !== false;
+  const allowNewMaterias = req?.allowNewMaterias !== false;
+  const rawQty = Number(req?.quantidade);
+  const quantidade = Number.isFinite(rawQty) ? Math.min(Math.max(Math.floor(rawQty), 1), 30) : 10;
+  const cycleIndex = Math.max(0, Math.floor(Number(req?.cycleIndex) || 0));
+  const slugIdx = cycleIndex % DEFAULT_HUB_SLUGS.length;
+  const pageNum = Math.floor(cycleIndex / DEFAULT_HUB_SLUGS.length) + 1;
+  const rotatedMateriaSlug = materiaHint || DEFAULT_HUB_SLUGS[slugIdx];
+  const extractFn = deps?.extractEstudeGratis || extractFromEstudeGratisUrls;
+  const collectWebFn = deps?.collectWeb || collectQuestions;
+  let candidates = [];
+  let sources = [];
+  let totalExtracted = 0;
+  let duplicatesRemoved = 0;
+  let sourceUsed = "Estude Gr\xE1tis";
+  if (sourceMode === "url") {
+    const urls = parseMultipleUrls(customUrl);
+    if (urls.every((u) => isEstudeGratisUrl(u))) {
+      const eg = await extractFn(urls, {
+        cargo: cargoHint,
+        materia: materiaHint,
+        bancas,
+        maxItems: Math.min(quantidade * 2, 45),
+        includeComments: true,
+        page: pageNum,
+        startSlugIndex: slugIdx
+      });
+      sources = eg.sourceUrls.map((uri) => ({ title: "Estude Gr\xE1tis", uri }));
+      const normalized = linkAndNormalizeCandidates(
+        eg.items,
+        catalog,
+        eg.sourceUrls
+      );
+      const deduped = filterAndDeduplicateCandidates(normalized, catalog.questoes, true);
+      candidates = deduped.candidates;
+      totalExtracted = deduped.stats.totalExtracted;
+      duplicatesRemoved = deduped.stats.totalRemoved;
+      sourceUsed = "URL (Estude Gr\xE1tis)";
+    } else {
+      const webRes = await collectWebFn({
+        mode: "url",
+        url: customUrl,
+        cargo: cargoHint,
+        materia: materiaHint,
+        bancas,
+        quantidade,
+        removeDuplicates: true,
+        catalog
+      });
+      candidates = webRes.candidates;
+      sources = webRes.sources;
+      totalExtracted = webRes.stats.totalExtracted;
+      duplicatesRemoved = webRes.stats.totalRemoved;
+      sourceUsed = "URL personalizada";
+    }
+  } else if (sourceMode === "web_ai") {
+    const webRes = await collectWebFn({
+      mode: "search",
+      bancas: bancas.length ? bancas : ["FGV", "Cebraspe", "FCC", "Vunesp"],
+      cargo: cargoHint,
+      materia: materiaHint || rotatedMateriaSlug.replace(/-/g, " "),
+      quantidade,
+      removeDuplicates: true,
+      catalog
+    });
+    candidates = webRes.candidates;
+    sources = webRes.sources;
+    totalExtracted = webRes.stats.totalExtracted;
+    duplicatesRemoved = webRes.stats.totalRemoved;
+    sourceUsed = "Busca Web IA";
+  } else {
+    const targetUrls = ["https://www.estudegratis.com.br/questoes"];
+    let egError = null;
+    try {
+      const eg = await extractFn(targetUrls, {
+        cargo: cargoHint,
+        materia: materiaHint || rotatedMateriaSlug,
+        bancas,
+        maxItems: Math.min(quantidade * 2 + 6, 45),
+        includeComments: true,
+        page: pageNum,
+        startSlugIndex: slugIdx
+      });
+      sources = eg.sourceUrls.map((uri) => ({ title: "Estude Gr\xE1tis", uri }));
+      const normalized = linkAndNormalizeCandidates(
+        eg.items,
+        catalog,
+        eg.sourceUrls
+      );
+      const deduped = filterAndDeduplicateCandidates(normalized, catalog.questoes, true);
+      candidates = deduped.candidates;
+      totalExtracted = deduped.stats.totalExtracted;
+      duplicatesRemoved = deduped.stats.totalRemoved;
+    } catch (err) {
+      egError = err;
+    }
+    if (candidates.length === 0 && sourceMode === "auto" && process.env.GEMINI_API_KEY?.trim()) {
+      const webRes = await collectWebFn({
+        mode: "search",
+        bancas: bancas.length ? bancas : ["FGV", "Cebraspe"],
+        cargo: cargoHint,
+        materia: materiaHint || rotatedMateriaSlug.replace(/-/g, " "),
+        quantidade,
+        removeDuplicates: true,
+        catalog
+      });
+      candidates = webRes.candidates;
+      sources = webRes.sources;
+      totalExtracted = webRes.stats.totalExtracted;
+      duplicatesRemoved = webRes.stats.totalRemoved;
+      sourceUsed = "Busca Web IA (fallback)";
+    } else if (candidates.length === 0 && egError && totalExtracted === 0) {
+      throw egError;
+    }
+  }
+  const remainingQuestionRoom = Math.max(0, 2e3 - catalog.questoes.length);
+  const targetLimit = Math.min(quantidade, remainingQuestionRoom);
+  const existingCargoIds = new Set(catalog.cargos.map((c) => c.id));
+  const existingMateriaIds = new Set(catalog.materias.map((m) => m.id));
+  const existingQuestionIds = new Set(catalog.questoes.map((q) => q.id));
+  const workingCargos = catalog.cargos.map((c) => ({ ...c }));
+  const workingMaterias = catalog.materias.map((m) => ({ ...m }));
+  const newCargos = [];
+  const newMaterias = [];
+  const newQuestoes = [];
+  const letters = ["A", "B", "C", "D", "E"];
+  let invalidSkipped = 0;
+  for (const cand of candidates) {
+    if (newQuestoes.length >= targetLimit) break;
+    const enunciado = String(cand.enunciado || "").trim();
+    const alts = Array.isArray(cand.alternativas) ? cand.alternativas.map((a) => String(a || "").trim()).filter(Boolean).slice(0, 5) : [];
+    const explicacao = String(cand.explicacao || "").trim();
+    const banca = String(cand.banca || "").trim();
+    const prova = String(cand.prova || "").trim();
+    const gabValid = letters.slice(0, alts.length).includes(cand.gabarito);
+    if (enunciado.length < 20 || alts.length < 2 || !gabValid || explicacao.length < 10 || !banca || !prova) {
+      invalidSkipped++;
+      continue;
+    }
+    let cargoId = cand.matchedCargoId;
+    if (!cargoId) {
+      const matchedWorking = matchExistingCargo(cand.cargoSugerido, workingCargos);
+      if (matchedWorking) {
+        cargoId = matchedWorking.id;
+      } else if (allowNewCargos && workingCargos.length < 200) {
+        const nome = String(cand.cargoSugerido || "").trim().slice(0, 140) || "Concursos Gerais";
+        const descricao = String(cand.cargoDescricaoSugerida || "").trim().slice(0, 280) || `Quest\xF5es de concursos para ${nome}.`;
+        cargoId = makeSafeCatalogSlug(nome, "cargo", existingCargoIds);
+        const createdCargo = { id: cargoId, nome, descricao };
+        workingCargos.push(createdCargo);
+        newCargos.push(createdCargo);
+      } else {
+        invalidSkipped++;
+        continue;
+      }
+    }
+    let materiaId = "";
+    if (cand.matchedMateriaId && cand.matchedCargoId === cargoId) {
+      materiaId = cand.matchedMateriaId;
+    } else {
+      const matchedMat = matchExistingMateria(cand.materiaSugerida, cargoId, workingMaterias);
+      if (matchedMat) {
+        materiaId = matchedMat.id;
+      } else if (allowNewMaterias && workingMaterias.length < 1e3) {
+        const matNome = String(cand.materiaSugerida || "").trim().slice(0, 140) || "Conhecimentos Gerais";
+        materiaId = makeSafeCatalogSlug(matNome, "mat", existingMateriaIds);
+        const createdMat = { id: materiaId, nome: matNome, cargoId };
+        workingMaterias.push(createdMat);
+        newMaterias.push(createdMat);
+      } else {
+        invalidSkipped++;
+        continue;
+      }
+    }
+    const egIdMatch = String(cand.fonte || "").match(/questao-de-concurso\/(\d+)/i);
+    const idSeed = egIdMatch ? `eg_${egIdMatch[1]}` : cand.tempId;
+    const qId = makeAutoQuestionId(idSeed, existingQuestionIds);
+    newQuestoes.push({
+      id: qId,
+      cargoId,
+      materiaId,
+      enunciado: enunciado.slice(0, 4e3),
+      alternativas: alts,
+      gabarito: cand.gabarito,
+      explicacao: explicacao.slice(0, 3e3),
+      banca: banca.slice(0, 120),
+      prova: prova.slice(0, 240),
+      ano: String(cand.ano || "").trim().slice(0, 20)
+    });
+  }
+  return {
+    inserted: {
+      cargos: newCargos,
+      materias: newMaterias,
+      questoes: newQuestoes
+    },
+    stats: {
+      totalExtracted,
+      duplicatesRemoved,
+      invalidSkipped,
+      readyToInsert: newQuestoes.length,
+      newCargosCount: newCargos.length,
+      newMateriasCount: newMaterias.length
+    },
+    cycleInfo: {
+      cycleIndex,
+      nextCycleIndex: cycleIndex + 1,
+      rotatedMateriaSlug,
+      page: pageNum,
+      sourceUsed
+    },
+    sources
+  };
+}
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
+  DEFAULT_AUTO_MATERIA_SLUGS,
   collectQuestions,
   extractFromEstudeGratisUrls,
   fetchEstudeGratisQuestion,
@@ -1588,5 +1856,6 @@ ${chunkText}` : ""
   linkAndNormalizeCandidates,
   parseEstudeGratisListingHtml,
   parseEstudeGratisQuestionHtml,
+  runAutoInsertQuestions,
   validatePublicHttpUrl
 });

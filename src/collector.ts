@@ -1,5 +1,6 @@
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 import {
+  DEFAULT_AUTO_MATERIA_SLUGS,
   extractFromEstudeGratisUrls,
   fetchEstudeGratisQuestion,
   isEstudeGratisUrl,
@@ -7,6 +8,7 @@ import {
   parseEstudeGratisQuestionHtml,
 } from './estudegratis';
 export {
+  DEFAULT_AUTO_MATERIA_SLUGS,
   extractFromEstudeGratisUrls,
   fetchEstudeGratisQuestion,
   isEstudeGratisUrl,
@@ -1471,3 +1473,350 @@ export async function collectQuestions(req: CollectRequest): Promise<{
     mapGeminiError(err);
   }
 }
+
+export interface AutoInsertRequest {
+  source?: 'estudegratis' | 'web_ai' | 'auto' | 'url';
+  customUrl?: string;
+  bancas?: string[];
+  cargo?: string;
+  materia?: string;
+  quantidade?: number | string;
+  allowNewCargos?: boolean;
+  allowNewMaterias?: boolean;
+  cycleIndex?: number;
+  catalog: CatalogSnapshot;
+}
+
+export interface AutoInsertResult {
+  inserted: {
+    cargos: Array<{ id: string; nome: string; descricao: string }>;
+    materias: Array<{ id: string; nome: string; cargoId: string }>;
+    questoes: Array<{
+      id: string;
+      cargoId: string;
+      materiaId: string;
+      enunciado: string;
+      alternativas: string[];
+      gabarito: 'A' | 'B' | 'C' | 'D' | 'E';
+      explicacao: string;
+      banca: string;
+      prova: string;
+      ano: string;
+    }>;
+  };
+  stats: {
+    totalExtracted: number;
+    duplicatesRemoved: number;
+    invalidSkipped: number;
+    readyToInsert: number;
+    newCargosCount: number;
+    newMateriasCount: number;
+  };
+  cycleInfo: {
+    cycleIndex: number;
+    nextCycleIndex: number;
+    rotatedMateriaSlug: string;
+    page: number;
+    sourceUsed: string;
+  };
+  sources: Array<{ title: string; uri: string }>;
+}
+
+function makeSafeCatalogSlug(name: string, prefix: string, existingIds: Set<string>): string {
+  const base = normalizeText(name)
+    .replace(/\s+/g, '_')
+    .replace(/[^a-z0-9_-]/g, '')
+    .slice(0, 48);
+  let id = `${prefix}_${base || Date.now().toString(36)}`.slice(0, 80);
+  if (!existingIds.has(id)) {
+    existingIds.add(id);
+    return id;
+  }
+  let suffix = 2;
+  while (existingIds.has(`${id}_${suffix}`.slice(0, 96))) {
+    suffix++;
+  }
+  id = `${id}_${suffix}`.slice(0, 96);
+  existingIds.add(id);
+  return id;
+}
+
+function makeAutoQuestionId(externalOrSeed: string, existingIds: Set<string>): string {
+  const clean = String(externalOrSeed || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40);
+  let id = `auto_${clean || Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`.slice(0, 80);
+  while (existingIds.has(id)) {
+    id = `auto_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`.slice(0, 80);
+  }
+  existingIds.add(id);
+  return id;
+}
+
+export async function runAutoInsertQuestions(
+  req: AutoInsertRequest,
+  deps?: {
+    extractEstudeGratis?: typeof extractFromEstudeGratisUrls;
+    collectWeb?: typeof collectQuestions;
+  }
+): Promise<AutoInsertResult> {
+  const catalog: CatalogSnapshot = {
+    cargos: Array.isArray(req?.catalog?.cargos) ? req.catalog.cargos : [],
+    materias: Array.isArray(req?.catalog?.materias) ? req.catalog.materias : [],
+    questoes: Array.isArray(req?.catalog?.questoes) ? req.catalog.questoes : [],
+  };
+
+  const sourceMode = req?.source || 'auto';
+  const cargoHint = String(req?.cargo || '').trim().slice(0, 120);
+  const materiaHint = String(req?.materia || '').trim().slice(0, 120);
+  const customUrl = String(req?.customUrl || '').trim();
+  const bancas = Array.isArray(req?.bancas)
+    ? req.bancas.map((b) => String(b || '').trim()).filter(Boolean).slice(0, 8)
+    : [];
+  const allowNewCargos = req?.allowNewCargos !== false;
+  const allowNewMaterias = req?.allowNewMaterias !== false;
+
+  const rawQty = Number(req?.quantidade);
+  const quantidade = Number.isFinite(rawQty)
+    ? Math.min(Math.max(Math.floor(rawQty), 1), 30)
+    : 10;
+
+  const cycleIndex = Math.max(0, Math.floor(Number(req?.cycleIndex) || 0));
+  const slugIdx = cycleIndex % DEFAULT_AUTO_MATERIA_SLUGS.length;
+  const pageNum = Math.floor(cycleIndex / DEFAULT_AUTO_MATERIA_SLUGS.length) + 1;
+  const rotatedMateriaSlug = materiaHint || DEFAULT_AUTO_MATERIA_SLUGS[slugIdx];
+
+  const extractFn = deps?.extractEstudeGratis || extractFromEstudeGratisUrls;
+  const collectWebFn = deps?.collectWeb || collectQuestions;
+
+  let candidates: CollectedCandidate[] = [];
+  let sources: Array<{ title: string; uri: string }> = [];
+  let totalExtracted = 0;
+  let duplicatesRemoved = 0;
+  let sourceUsed = 'Estude Grátis';
+
+  if (sourceMode === 'url') {
+    const urls = parseMultipleUrls(customUrl);
+    if (urls.every((u) => isEstudeGratisUrl(u))) {
+      const eg = await extractFn(urls, {
+        cargo: cargoHint,
+        materia: materiaHint,
+        bancas,
+        maxItems: Math.min(quantidade * 2, 45),
+        includeComments: true,
+        page: pageNum,
+        startSlugIndex: slugIdx,
+      });
+      sources = eg.sourceUrls.map((uri) => ({ title: 'Estude Grátis', uri }));
+      const normalized = linkAndNormalizeCandidates(
+        eg.items as unknown as Array<Record<string, unknown>>,
+        catalog,
+        eg.sourceUrls
+      );
+      const deduped = filterAndDeduplicateCandidates(normalized, catalog.questoes, true);
+      candidates = deduped.candidates;
+      totalExtracted = deduped.stats.totalExtracted;
+      duplicatesRemoved = deduped.stats.totalRemoved;
+      sourceUsed = 'URL (Estude Grátis)';
+    } else {
+      const webRes = await collectWebFn({
+        mode: 'url',
+        url: customUrl,
+        cargo: cargoHint,
+        materia: materiaHint,
+        bancas,
+        quantidade,
+        removeDuplicates: true,
+        catalog,
+      });
+      candidates = webRes.candidates;
+      sources = webRes.sources;
+      totalExtracted = webRes.stats.totalExtracted;
+      duplicatesRemoved = webRes.stats.totalRemoved;
+      sourceUsed = 'URL personalizada';
+    }
+  } else if (sourceMode === 'web_ai') {
+    const webRes = await collectWebFn({
+      mode: 'search',
+      bancas: bancas.length ? bancas : ['FGV', 'Cebraspe', 'FCC', 'Vunesp'],
+      cargo: cargoHint,
+      materia: materiaHint || rotatedMateriaSlug.replace(/-/g, ' '),
+      quantidade,
+      removeDuplicates: true,
+      catalog,
+    });
+    candidates = webRes.candidates;
+    sources = webRes.sources;
+    totalExtracted = webRes.stats.totalExtracted;
+    duplicatesRemoved = webRes.stats.totalRemoved;
+    sourceUsed = 'Busca Web IA';
+  } else {
+    // 'estudegratis' ou 'auto': usa extração determinística com rotação de matéria e página
+    const targetUrls = ['https://www.estudegratis.com.br/questoes'];
+    let egError: unknown = null;
+    try {
+      const eg = await extractFn(targetUrls, {
+        cargo: cargoHint,
+        materia: materiaHint || rotatedMateriaSlug,
+        bancas,
+        maxItems: Math.min(quantidade * 2 + 6, 45),
+        includeComments: true,
+        page: pageNum,
+        startSlugIndex: slugIdx,
+      });
+      sources = eg.sourceUrls.map((uri) => ({ title: 'Estude Grátis', uri }));
+      const normalized = linkAndNormalizeCandidates(
+        eg.items as unknown as Array<Record<string, unknown>>,
+        catalog,
+        eg.sourceUrls
+      );
+      const deduped = filterAndDeduplicateCandidates(normalized, catalog.questoes, true);
+      candidates = deduped.candidates;
+      totalExtracted = deduped.stats.totalExtracted;
+      duplicatesRemoved = deduped.stats.totalRemoved;
+    } catch (err) {
+      egError = err;
+    }
+
+    if (candidates.length === 0 && sourceMode === 'auto' && process.env.GEMINI_API_KEY?.trim()) {
+      const webRes = await collectWebFn({
+        mode: 'search',
+        bancas: bancas.length ? bancas : ['FGV', 'Cebraspe'],
+        cargo: cargoHint,
+        materia: materiaHint || rotatedMateriaSlug.replace(/-/g, ' '),
+        quantidade,
+        removeDuplicates: true,
+        catalog,
+      });
+      candidates = webRes.candidates;
+      sources = webRes.sources;
+      totalExtracted = webRes.stats.totalExtracted;
+      duplicatesRemoved = webRes.stats.totalRemoved;
+      sourceUsed = 'Busca Web IA (fallback)';
+    } else if (candidates.length === 0 && egError && totalExtracted === 0) {
+      throw egError;
+    }
+  }
+
+  const remainingQuestionRoom = Math.max(0, 2000 - catalog.questoes.length);
+  const targetLimit = Math.min(quantidade, remainingQuestionRoom);
+
+  const existingCargoIds = new Set(catalog.cargos.map((c) => c.id));
+  const existingMateriaIds = new Set(catalog.materias.map((m) => m.id));
+  const existingQuestionIds = new Set(catalog.questoes.map((q) => q.id));
+
+  const workingCargos = catalog.cargos.map((c) => ({ ...c }));
+  const workingMaterias = catalog.materias.map((m) => ({ ...m }));
+
+  const newCargos: Array<{ id: string; nome: string; descricao: string }> = [];
+  const newMaterias: Array<{ id: string; nome: string; cargoId: string }> = [];
+  const newQuestoes: AutoInsertResult['inserted']['questoes'] = [];
+
+  const letters: Array<'A' | 'B' | 'C' | 'D' | 'E'> = ['A', 'B', 'C', 'D', 'E'];
+  let invalidSkipped = 0;
+
+  for (const cand of candidates) {
+    if (newQuestoes.length >= targetLimit) break;
+
+    const enunciado = String(cand.enunciado || '').trim();
+    const alts = Array.isArray(cand.alternativas)
+      ? cand.alternativas.map((a) => String(a || '').trim()).filter(Boolean).slice(0, 5)
+      : [];
+    const explicacao = String(cand.explicacao || '').trim();
+    const banca = String(cand.banca || '').trim();
+    const prova = String(cand.prova || '').trim();
+    const gabValid = letters.slice(0, alts.length).includes(cand.gabarito);
+
+    if (
+      enunciado.length < 20 ||
+      alts.length < 2 ||
+      !gabValid ||
+      explicacao.length < 10 ||
+      !banca ||
+      !prova
+    ) {
+      invalidSkipped++;
+      continue;
+    }
+
+    let cargoId = cand.matchedCargoId;
+    if (!cargoId) {
+      const matchedWorking = matchExistingCargo(cand.cargoSugerido, workingCargos);
+      if (matchedWorking) {
+        cargoId = matchedWorking.id;
+      } else if (allowNewCargos && workingCargos.length < 200) {
+        const nome = String(cand.cargoSugerido || '').trim().slice(0, 140) || 'Concursos Gerais';
+        const descricao =
+          String(cand.cargoDescricaoSugerida || '').trim().slice(0, 280) ||
+          `Questões de concursos para ${nome}.`;
+        cargoId = makeSafeCatalogSlug(nome, 'cargo', existingCargoIds);
+        const createdCargo = { id: cargoId, nome, descricao };
+        workingCargos.push(createdCargo);
+        newCargos.push(createdCargo);
+      } else {
+        invalidSkipped++;
+        continue;
+      }
+    }
+
+    let materiaId = '';
+    if (cand.matchedMateriaId && cand.matchedCargoId === cargoId) {
+      materiaId = cand.matchedMateriaId;
+    } else {
+      const matchedMat = matchExistingMateria(cand.materiaSugerida, cargoId, workingMaterias);
+      if (matchedMat) {
+        materiaId = matchedMat.id;
+      } else if (allowNewMaterias && workingMaterias.length < 1000) {
+        const matNome =
+          String(cand.materiaSugerida || '').trim().slice(0, 140) || 'Conhecimentos Gerais';
+        materiaId = makeSafeCatalogSlug(matNome, 'mat', existingMateriaIds);
+        const createdMat = { id: materiaId, nome: matNome, cargoId };
+        workingMaterias.push(createdMat);
+        newMaterias.push(createdMat);
+      } else {
+        invalidSkipped++;
+        continue;
+      }
+    }
+
+    const egIdMatch = String(cand.fonte || '').match(/questao-de-concurso\/(\d+)/i);
+    const idSeed = egIdMatch ? `eg_${egIdMatch[1]}` : cand.tempId;
+    const qId = makeAutoQuestionId(idSeed, existingQuestionIds);
+
+    newQuestoes.push({
+      id: qId,
+      cargoId,
+      materiaId,
+      enunciado: enunciado.slice(0, 4000),
+      alternativas: alts,
+      gabarito: cand.gabarito,
+      explicacao: explicacao.slice(0, 3000),
+      banca: banca.slice(0, 120),
+      prova: prova.slice(0, 240),
+      ano: String(cand.ano || '').trim().slice(0, 20),
+    });
+  }
+
+  return {
+    inserted: {
+      cargos: newCargos,
+      materias: newMaterias,
+      questoes: newQuestoes,
+    },
+    stats: {
+      totalExtracted,
+      duplicatesRemoved,
+      invalidSkipped,
+      readyToInsert: newQuestoes.length,
+      newCargosCount: newCargos.length,
+      newMateriasCount: newMaterias.length,
+    },
+    cycleInfo: {
+      cycleIndex,
+      nextCycleIndex: cycleIndex + 1,
+      rotatedMateriaSlug,
+      page: pageNum,
+      sourceUsed,
+    },
+    sources,
+  };
+}
+

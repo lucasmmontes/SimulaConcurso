@@ -539,7 +539,15 @@ const DEFAULT_HUB_SLUGS = [
   'contabilidade-geral',
   'enfermagem',
   'pedagogia',
+  'direito-civil',
+  'direito-processual-civil',
+  'direito-tributario',
+  'engenharia-civil',
+  'seguranca-da-informacao',
+  'etica-no-servico-publico',
 ];
+
+export { DEFAULT_HUB_SLUGS as DEFAULT_AUTO_MATERIA_SLUGS };
 
 function matchMateriaSlug(
   requestedMateria: string,
@@ -580,12 +588,16 @@ export async function extractFromEstudeGratisUrls(
     bancas?: string[];
     maxItems?: number;
     includeComments?: boolean;
+    page?: number;
+    startSlugIndex?: number;
   } = {}
-): Promise<{ items: EstudeGratisExtractedItem[]; sourceUrls: string[] }> {
+): Promise<{ items: EstudeGratisExtractedItem[]; sourceUrls: string[]; usedSlug?: string; usedPage?: number }> {
   const maxItems = Math.min(Math.max(Number(options.maxItems) || 35, 1), 80);
+  const pageNum = Math.min(Math.max(Math.floor(Number(options.page) || 1), 1), 50);
   const discoveredQuestionUrls: string[] = [];
   const seenQuestions = new Set<string>();
   const sourceUrls: string[] = [];
+  let usedSlug = '';
 
   const pushQuestionUrl = (u: string): void => {
     const clean = u.replace(/^http:/i, 'https:');
@@ -617,13 +629,19 @@ export async function extractFromEstudeGratisUrls(
     if (isRootHub || listing.questionUrls.length === 0) {
       let slugs = options.materia ? matchMateriaSlug(options.materia, listing.materias) : [];
       if (!slugs.length) {
-        slugs = DEFAULT_HUB_SLUGS;
+        const startIdx = Math.abs(Math.floor(Number(options.startSlugIndex) || 0)) % DEFAULT_HUB_SLUGS.length;
+        slugs = [
+          ...DEFAULT_HUB_SLUGS.slice(startIdx),
+          ...DEFAULT_HUB_SLUGS.slice(0, startIdx),
+        ];
       }
+      usedSlug = slugs[0] || '';
       const bancaSlug = options.bancas?.length ? mapBancaSlug(options.bancas[0]) : '';
-      const targetListingUrls = slugs.slice(0, 6).map((slug) =>
+      const pagQuery = pageNum > 1 ? `?pag=${pageNum}` : '';
+      const targetListingUrls = slugs.slice(0, 4).map((slug) =>
         bancaSlug
-          ? `https://www.estudegratis.com.br/questoes-de-concurso/materia/${slug}/banca/${bancaSlug}`
-          : `https://www.estudegratis.com.br/questoes-de-concurso/materia/${slug}`
+          ? `https://www.estudegratis.com.br/questoes-de-concurso/materia/${slug}/banca/${bancaSlug}${pagQuery}`
+          : `https://www.estudegratis.com.br/questoes-de-concurso/materia/${slug}${pagQuery}`
       );
       const subPages = await Promise.allSettled(
         targetListingUrls.map((u) => fetchEstudeGratisText(u, 7500))
@@ -662,5 +680,7 @@ export async function extractFromEstudeGratisUrls(
   return {
     items,
     sourceUrls: [...new Set(sourceUrls)].slice(0, 20),
+    usedSlug,
+    usedPage: pageNum,
   };
 }

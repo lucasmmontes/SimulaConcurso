@@ -436,5 +436,118 @@ test('concursos abertos: parsing de fases, links de edital/notícias, detecção
  assert.ok(html.includes('loadConcursosAbertos'));
  assert.ok(html.includes('setupConcursosAutoPolling'));
 });
+test('mecanismo de inserção automática exige admin, filtra duplicadas, cria cargos/matérias e rotaciona ciclos',async()=>{
+ const fs=require('node:fs');
+ const path=require('node:path');
+ const demo=createDemo();
+
+ assert.equal((await request(createApp({services:()=>demo})).post('/api/collector/auto-insert').send({source:'estudegratis'})).status,403);
+ const studentClient=request.agent(createApp({services:()=>demo}));
+ await studentClient.post('/api/register').send({email:'student-auto@exemplo.com',password:'senha-forte-123'});
+ assert.equal((await studentClient.post('/api/collector/auto-insert').send({source:'estudegratis'})).status,403);
+
+ const {runAutoInsertQuestions}=require('../server/collector.cjs');
+ const mockExtract=async(_urls,opts)=>({
+   items:[
+     {
+       enunciado:'Questão 01 - A Constituição Federal assegura o direito de petição aos Poderes Públicos independentemente do pagamento de taxas.',
+       alternativas:['Certo','Errado'],
+       gabarito:'A',
+       explicacao:'Art. 5º, XXXIV, alínea "a", da Constituição Federal de 1988.',
+       banca:'Cebraspe',
+       prova:'Polícia Federal — Escrivão de Polícia',
+       ano:'2024',
+       cargoSugerido:'Escrivão de Polícia Federal',
+       cargoDescricaoSugerida:'Cargo policial de nível superior.',
+       materiaSugerida:'Direito Constitucional',
+       fonte:'https://www.estudegratis.com.br/questao-de-concurso/777101',
+     },
+     {
+       enunciado:'De acordo com a Constituição Federal, a soberania é um fundamento da República Federativa do Brasil.',
+       alternativas:['Certo','Errado'],
+       gabarito:'A',
+       explicacao:'Duplicada que já existe no catálogo.',
+       banca:'Cebraspe',
+       prova:'PF — Agente',
+       ano:'2024',
+       cargoSugerido:'Agente',
+       materiaSugerida:'Direito Constitucional',
+       fonte:'https://www.estudegratis.com.br/questao-de-concurso/777102',
+     },
+     {
+       enunciado:'Curta demais',
+       alternativas:['A'],
+       gabarito:'A',
+       explicacao:'Inválida',
+       banca:'FGV',
+       prova:'Teste',
+       ano:'2024',
+       cargoSugerido:'Analista',
+       materiaSugerida:'Português',
+       fonte:'https://www.estudegratis.com.br/questao-de-concurso/777103',
+     }
+   ],
+   sourceUrls:[`https://www.estudegratis.com.br/questoes-de-concurso/materia/${opts.materia}?pag=${opts.page}`],
+   discoveredMaterias:[],
+ });
+
+ const resultCycle0=await runAutoInsertQuestions({
+   source:'estudegratis',
+   quantidade:10,
+   allowNewCargos:true,
+   allowNewMaterias:true,
+   cycleIndex:17,
+   catalog:{
+     cargos:[{id:'cargo_geral',nome:'Analista Geral',descricao:'Cargo base'}],
+     materias:[{id:'mat_geral',nome:'Língua Portuguesa',cargoId:'cargo_geral'}],
+     questoes:[{
+       id:'q_exist_1',
+       enunciado:'De acordo com a Constituição Federal, a soberania é um fundamento da República Federativa do Brasil.',
+       alternativas:['Certo','Errado'],
+     }],
+   },
+ },{extractEstudeGratis:mockExtract});
+
+ assert.equal(resultCycle0.inserted.cargos.length,1);
+ assert.equal(resultCycle0.inserted.cargos[0].nome,'Escrivão de Polícia Federal');
+ assert.equal(resultCycle0.inserted.materias.length,1);
+ assert.equal(resultCycle0.inserted.materias[0].nome,'Direito Constitucional');
+ assert.equal(resultCycle0.inserted.questoes.length,1);
+ assert.equal(resultCycle0.inserted.questoes[0].fonte,undefined);
+ assert.ok(resultCycle0.inserted.questoes[0].explicacao.includes('Art. 5º'));
+ assert.equal(resultCycle0.stats.duplicatesRemoved,1);
+ assert.equal(resultCycle0.cycleInfo.page,2);
+ assert.equal(resultCycle0.cycleInfo.nextCycleIndex,18);
+
+ const deniedNewCargo=await runAutoInsertQuestions({
+   source:'estudegratis',
+   quantidade:10,
+   allowNewCargos:false,
+   allowNewMaterias:true,
+   cycleIndex:0,
+   catalog:{cargos:[],materias:[],questoes:[]},
+ },{extractEstudeGratis:mockExtract});
+ assert.equal(deniedNewCargo.inserted.cargos.length,0);
+ assert.equal(deniedNewCargo.inserted.questoes.length,0);
+
+ const admin={...demo,user:async()=>({id:'admin',role:'admin'})};
+ const appAdmin=createApp({
+   services:()=>admin,
+   autoInserter:async()=>resultCycle0,
+ });
+ const adminClient=request.agent(appAdmin);
+ adminClient.jar.setCookie('simula_firebase=admin; Path=/');
+ const res=await adminClient.post('/api/collector/auto-insert').send({source:'estudegratis',quantidade:10});
+ assert.equal(res.status,200);
+ assert.equal(res.body.inserted.questoes.length,1);
+
+ const html=fs.readFileSync(path.join(__dirname,'..','public','index.html'),'utf8');
+ assert.ok(html.includes('data-tab="auto_import"'));
+ assert.ok(html.includes('id="admin-auto-insert"'));
+ assert.ok(html.includes('runAutoInsertCycle'));
+ assert.ok(html.includes('toggleAutoInsertScheduler'));
+ assert.ok(html.includes('stopAutoInsertScheduler'));
+});
+
 
 

@@ -702,6 +702,7 @@ footer a{color:#cbd5e1}
         <h3>🔐 Painel Admin</h3>
         <button data-tab="dash" class="active" onclick="adminTab('dash')">📊 Dashboard</button>
         <button data-tab="coletor" onclick="adminTab('coletor')">🤖 Coletor de Bancas</button>
+        <button data-tab="auto_import" onclick="adminTab('auto_import')">⚡ Inserção Automática</button>
         <button data-tab="questoes" onclick="adminTab('questoes')">📝 Questões</button>
         <button data-tab="cargos" onclick="adminTab('cargos')">💼 Cargos</button>
         <button data-tab="materias" onclick="adminTab('materias')">📚 Matérias</button>
@@ -724,7 +725,8 @@ footer a{color:#cbd5e1}
           <div class="card">
             <h3>🚀 Ações rápidas</h3>
             <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
-              <button class="btn btn-accent" onclick="adminTab('coletor')">🤖 Coletar questões de bancas</button>
+              <button class="btn btn-accent" onclick="adminTab('auto_import')">⚡ Inserção automática de questões</button>
+              <button class="btn btn-primary" onclick="adminTab('coletor')">🤖 Coletar questões de bancas</button>
               <button class="btn btn-primary" onclick="adminTab('questoes');openQuestaoModal()">+ Nova questão</button>
               <button class="btn btn-primary" onclick="adminTab('noticias');openNoticiaModal()">+ Nova notícia</button>
               <button class="btn btn-outline" onclick="adminTab('cargos')">+ Novo cargo</button>
@@ -912,6 +914,118 @@ footer a{color:#cbd5e1}
           </div>
           <div id="admNoticiasError" class="collector-alert error hidden" role="alert"></div>
           <div id="admNoticiasList" class="grid" style="gap:12px"></div>
+        </div>
+
+        <!-- INSERÇÃO AUTOMÁTICA -->
+        <div id="admin-auto-insert" class="hidden">
+          <div class="card">
+            <h2 style="color:var(--primary)">⚡ Inserção Automática de Questões</h2>
+            <p style="color:var(--muted);font-size:14px;margin-top:4px">Extrai, valida, remove duplicadas, vincula (ou cria) cargos e matérias e grava as questões diretamente no catálogo com explicação — sem link de fonte externa. Você pode executar um lote imediato ou ativar o agendador periódico.</p>
+
+            <div class="form-grid" style="margin-top:16px">
+              <div>
+                <label>Fonte de extração</label>
+                <select id="autoInsSource" onchange="onAutoInsertSourceChange()">
+                  <option value="auto" selected>Automática (Estude Grátis com rotação + fallback IA)</option>
+                  <option value="estudegratis">Estude Grátis (sem uso de cota IA, com rotação de matérias)</option>
+                  <option value="web_ai">Busca Web IA (Gemini)</option>
+                  <option value="url">URL(s) específica(s)</option>
+                </select>
+              </div>
+              <div>
+                <label>Quantidade por lote</label>
+                <select id="autoInsQtd">
+                  <option value="5">5 questões por ciclo</option>
+                  <option value="10" selected>10 questões por ciclo</option>
+                  <option value="15">15 questões por ciclo</option>
+                  <option value="20">20 questões por ciclo</option>
+                  <option value="30">30 questões por ciclo</option>
+                </select>
+              </div>
+              <div id="autoInsUrlWrap" class="hidden" style="grid-column:1/-1">
+                <label>URL(s) para extração automática (uma por linha)</label>
+                <textarea id="autoInsUrl" style="min-height:72px" placeholder="https://www.estudegratis.com.br/questoes-de-concurso/materia/direito-constitucional"></textarea>
+              </div>
+              <div>
+                <label>Bancas preferenciais (opcional, separadas por vírgula)</label>
+                <input id="autoInsBanca" placeholder="Ex: FGV, Cebraspe, FCC, Vunesp">
+              </div>
+              <div>
+                <label>Cargo alvo fixo (opcional — vazio = detecta e cria automaticamente)</label>
+                <input id="autoInsCargo" list="colCargosDatalist" placeholder="Deixe vazio para mapear/criar automático">
+              </div>
+              <div>
+                <label>Matéria alvo fixa (opcional — vazio = rotaciona matérias)</label>
+                <input id="autoInsMateria" list="colMateriasDatalist" placeholder="Deixe vazio para rotacionar entre matérias">
+              </div>
+              <div style="display:flex;flex-direction:column;justify-content:center;gap:8px;padding-top:6px">
+                <label style="display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--text);cursor:pointer;margin:0">
+                  <input type="checkbox" id="autoInsAllowNewCargos" checked style="width:auto;margin:0">
+                  💼 Criar novos cargos automaticamente
+                </label>
+                <label style="display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--text);cursor:pointer;margin:0">
+                  <input type="checkbox" id="autoInsAllowNewMaterias" checked style="width:auto;margin:0">
+                  📚 Criar novas matérias automaticamente
+                </label>
+              </div>
+            </div>
+
+            <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:16px">
+              <button type="button" class="btn btn-accent" id="autoInsRunBtn" onclick="runAutoInsertCycle(false)">⚡ Inserir lote agora</button>
+              <span id="autoInsLoading" class="hidden" style="font-size:14px;color:var(--primary);font-weight:700">⏳ Extraindo, validando e gravando questões no catálogo...</span>
+            </div>
+
+            <div style="margin-top:18px;padding-top:16px;border-top:1px solid var(--border)">
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px">
+                <b style="font-size:15px">🕒 Agendamento automático contínuo (enquanto este painel estiver aberto)</b>
+                <span id="autoInsStatusBadge" class="badge badge-blue">Agendador parado</span>
+              </div>
+              <div class="form-grid">
+                <div>
+                  <label>Intervalo entre ciclos</label>
+                  <select id="autoInsInterval">
+                    <option value="120000">A cada 2 minutos</option>
+                    <option value="300000" selected>A cada 5 minutos</option>
+                    <option value="600000">A cada 10 minutos</option>
+                    <option value="900000">A cada 15 minutos</option>
+                  </select>
+                </div>
+                <div>
+                  <label>Limite de questões nesta sessão automática</label>
+                  <select id="autoInsMaxSession">
+                    <option value="30">Até 30 questões</option>
+                    <option value="50" selected>Até 50 questões</option>
+                    <option value="100">Até 100 questões</option>
+                    <option value="200">Até 200 questões</option>
+                    <option value="500">Até 500 questões</option>
+                  </select>
+                </div>
+              </div>
+              <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:12px">
+                <button type="button" class="btn btn-primary" id="autoInsScheduleBtn" onclick="toggleAutoInsertScheduler()">▶ Iniciar inserção automática periódica</button>
+                <span id="autoInsNextRunText" style="font-size:13px;color:var(--muted)">Próxima execução: inativa.</span>
+              </div>
+            </div>
+
+            <div id="autoInsError" class="collector-alert error hidden" role="alert"></div>
+          </div>
+
+          <div class="grid grid-4" style="margin-top:16px">
+            <div class="card"><b style="font-size:24px" id="autoInsStatInserted">0</b><p>Inseridas na sessão</p></div>
+            <div class="card"><b style="font-size:24px" id="autoInsStatNewCargos">0</b><p>Novos cargos</p></div>
+            <div class="card"><b style="font-size:24px" id="autoInsStatNewMats">0</b><p>Novas matérias</p></div>
+            <div class="card"><b style="font-size:24px" id="autoInsStatCycles">0</b><p>Ciclos executados</p></div>
+          </div>
+
+          <div class="card" style="margin-top:16px">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px">
+              <h3>📜 Registro de inserções automáticas</h3>
+              <span id="autoInsCatalogUsage" style="font-size:13px;color:var(--muted)">Catálogo: 0 / 2000 questões</span>
+            </div>
+            <div id="autoInsertLog" style="display:grid;gap:10px">
+              <div class="empty" style="padding:20px 10px">Nenhum ciclo executado ainda nesta sessão.</div>
+            </div>
+          </div>
         </div>
 
         <!-- BACKUP -->
@@ -1442,6 +1556,7 @@ async function loadPublicPreviewCatalog(){
 }
 function showGuest(message='', successMsg=''){
   resolveConfirm(false);
+  if(typeof stopAutoInsertScheduler==='function') stopAutoInsertScheduler(true);
   if(currentSim?.timerInt)clearInterval(currentSim.timerInt);
   currentSim=null;lastResult=null;currentUser=null;isAdmin=false;siteReady=false;historyCache=[];adminNewsCache=[];adminNewsLoaded=false;DB={cargos:DB.cargos||[],materias:DB.materias||[],questoes:[]};catalogVersion=0;
   document.getElementById('questoesActive').classList.add('hidden');
@@ -2960,14 +3075,19 @@ async function logoutAccount(){
    toast('Você saiu da conta.');
  }catch(e){toast('Não foi possível sair: '+formatFirebaseError(e));}
 }
-function adminLogout(){logoutAccount();}
+function adminLogout(){
+  if(typeof stopAutoInsertScheduler==='function') stopAutoInsertScheduler(true);
+  logoutAccount();
+}
 function adminTab(tab){
-  ['dash','coletor','questoes','cargos','materias','noticias','backup'].forEach(t=>{
-    const el=document.getElementById('admin-'+t);
+  ['dash','coletor','auto_import','questoes','cargos','materias','noticias','backup'].forEach(t=>{
+    const elId = t==='auto_import' ? 'admin-auto-insert' : 'admin-'+t;
+    const el=document.getElementById(elId);
     if(el) el.classList.toggle('hidden', t!==tab);
   });
   document.querySelectorAll('.admin-side button[data-tab]').forEach(b=>b.classList.toggle('active', b.dataset.tab===tab));
-  if(tab==='coletor') refreshCollectorDatalists();
+  if(tab==='coletor' || tab==='auto_import') refreshCollectorDatalists();
+  if(tab==='auto_import') updateAutoInsertSummaryUI();
   if(tab==='noticias') loadAdminNoticiasList(false);
   renderAdminAll();
 }
@@ -3466,6 +3586,348 @@ async function publishCollectedBatch(){
     toast(`${newQuestions.length} questão(ões) publicada(s) no catálogo com sucesso!`);
   }finally{
     pubBtn.disabled=false;
+  }
+}
+
+/* INSERÇÃO AUTOMÁTICA DE QUESTÕES */
+let autoInsertBusy = false;
+let autoInsertTimer = null;
+let autoInsertCountdownTimer = null;
+let autoInsertActive = false;
+let autoInsertNextAt = 0;
+let autoInsertCycleIndex = (()=>{ try{ return Math.max(0, Number(localStorage.getItem('simula_auto_insert_cycle')||0)||0); }catch(_){ return 0; } })();
+let autoInsertSessionStats = { inserted: 0, newCargos: 0, newMaterias: 0, duplicates: 0, cycles: 0 };
+let autoInsertLogs = [];
+
+function setAutoInsertError(msg){
+  const box=document.getElementById('autoInsError');
+  if(!box) return;
+  if(!msg){ box.classList.add('hidden'); box.textContent=''; return; }
+  box.textContent=msg;
+  box.classList.remove('hidden');
+}
+function onAutoInsertSourceChange(){
+  const src=document.getElementById('autoInsSource')?.value || 'auto';
+  const wrap=document.getElementById('autoInsUrlWrap');
+  if(wrap) wrap.classList.toggle('hidden', src!=='url');
+}
+function updateAutoInsertSummaryUI(){
+  const setTxt=(id,val)=>{ const el=document.getElementById(id); if(el) el.textContent=String(val); };
+  setTxt('autoInsStatInserted', autoInsertSessionStats.inserted);
+  setTxt('autoInsStatNewCargos', autoInsertSessionStats.newCargos);
+  setTxt('autoInsStatNewMats', autoInsertSessionStats.newMaterias);
+  setTxt('autoInsStatCycles', autoInsertSessionStats.cycles);
+  setTxt('autoInsCatalogUsage', `Catálogo: ${DB.questoes.length} / 2000 questões • ${DB.cargos.length} / 200 cargos • ${DB.materias.length} / 1000 matérias`);
+  const badge=document.getElementById('autoInsStatusBadge');
+  const btn=document.getElementById('autoInsScheduleBtn');
+  if(badge){
+    badge.className = 'badge ' + (autoInsertActive ? 'badge-green' : 'badge-blue');
+    badge.textContent = autoInsertActive ? 'Agendador ativo' : 'Agendador parado';
+  }
+  if(btn){
+    btn.textContent = autoInsertActive ? '⏸ Pausar inserção automática' : '▶ Iniciar inserção automática periódica';
+  }
+  updateAutoInsertCountdownText();
+}
+function updateAutoInsertCountdownText(){
+  const el=document.getElementById('autoInsNextRunText');
+  if(!el) return;
+  if(!autoInsertActive){
+    el.textContent='Próxima execução: inativa.';
+    return;
+  }
+  if(autoInsertBusy){
+    el.textContent='Executando ciclo agora...';
+    return;
+  }
+  const remainSec=Math.max(0, Math.ceil((autoInsertNextAt - Date.now())/1000));
+  const min=Math.floor(remainSec/60);
+  const sec=String(remainSec%60).padStart(2,'0');
+  el.textContent=`Próxima execução automática em ${min}:${sec} (ciclo #${autoInsertCycleIndex+1}).`;
+}
+function renderAutoInsertLog(){
+  const box=document.getElementById('autoInsertLog');
+  if(!box) return;
+  if(!autoInsertLogs.length){
+    box.innerHTML='<div class="empty" style="padding:20px 10px">Nenhum ciclo executado ainda nesta sessão.</div>';
+    return;
+  }
+  box.innerHTML=autoInsertLogs.map(entry=>`<div style="border:1px solid var(--border);border-radius:12px;padding:12px 14px;background:${entry.status==='ok'?'#f0fdf4':(entry.status==='warn'?'#fffbeb':'#fef2f2')}">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+      <b>${esc(entry.title)}</b>
+      <span style="font-size:12px;color:var(--muted)">${esc(entry.time)}</span>
+    </div>
+    <p style="font-size:13px;color:var(--text);margin-top:4px">${esc(entry.detail)}</p>
+  </div>`).join('');
+}
+function appendAutoInsertLog(entry){
+  autoInsertLogs.unshift({
+    ...entry,
+    time: new Date().toLocaleTimeString('pt-BR', { hour:'2-digit', minute:'2-digit', second:'2-digit' })
+  });
+  if(autoInsertLogs.length > 25) autoInsertLogs.length = 25;
+  renderAutoInsertLog();
+}
+function stopAutoInsertScheduler(silent=false){
+  if(autoInsertTimer){ clearInterval(autoInsertTimer); autoInsertTimer=null; }
+  if(autoInsertCountdownTimer){ clearInterval(autoInsertCountdownTimer); autoInsertCountdownTimer=null; }
+  const wasActive=autoInsertActive;
+  autoInsertActive=false;
+  autoInsertNextAt=0;
+  updateAutoInsertSummaryUI();
+  if(!silent && wasActive) toast('Agendador de inserção automática pausado.');
+}
+function toggleAutoInsertScheduler(){
+  if(!isAdmin){ toast('Acesso restrito ao administrador.'); return; }
+  if(autoInsertActive){
+    stopAutoInsertScheduler(false);
+    return;
+  }
+  const src=document.getElementById('autoInsSource')?.value || 'auto';
+  if(src==='url'){
+    const raw=document.getElementById('autoInsUrl')?.value.trim() || '';
+    const firstUrl=raw.split(/[\n,\s]+/).map(x=>x.trim()).find(Boolean) || '';
+    if(!safeUrl(firstUrl)){
+      setAutoInsertError('Informe ao menos uma URL pública válida antes de iniciar o agendador por URL.');
+      return;
+    }
+  }
+  if(DB.questoes.length >= 2000){
+    setAutoInsertError('O catálogo já atingiu o limite máximo de 2000 questões.');
+    return;
+  }
+  setAutoInsertError('');
+  const intervalMs=Math.max(60000, Number(document.getElementById('autoInsInterval')?.value || 300000) || 300000);
+  autoInsertActive=true;
+  autoInsertNextAt=Date.now()+intervalMs;
+  updateAutoInsertSummaryUI();
+  autoInsertCountdownTimer=setInterval(updateAutoInsertCountdownText, 1000);
+  autoInsertTimer=setInterval(()=>{
+    if(!isAdmin || !autoInsertActive){ stopAutoInsertScheduler(true); return; }
+    autoInsertNextAt=Date.now()+intervalMs;
+    runAutoInsertCycle(true);
+  }, intervalMs);
+  toast('Inserção automática periódica iniciada!');
+  runAutoInsertCycle(true);
+}
+async function runAutoInsertCycle(fromScheduler=false){
+  if(!isAdmin || autoInsertBusy) return;
+  setAutoInsertError('');
+  const maxSession=Math.max(1, Number(document.getElementById('autoInsMaxSession')?.value || 50) || 50);
+  if(fromScheduler && autoInsertSessionStats.inserted >= maxSession){
+    stopAutoInsertScheduler(true);
+    toast(`Meta da sessão atingida (${maxSession} questões inseridas). Agendador pausado.`);
+    appendAutoInsertLog({
+      status:'warn',
+      title:'Agendador pausado automaticamente',
+      detail:`Meta de ${maxSession} questões inseridas nesta sessão foi atingida.`
+    });
+    return;
+  }
+  if(DB.questoes.length >= 2000){
+    if(autoInsertActive) stopAutoInsertScheduler(true);
+    setAutoInsertError('O catálogo atingiu o limite máximo de 2000 questões.');
+    return;
+  }
+
+  const source=document.getElementById('autoInsSource')?.value || 'auto';
+  const customUrl=document.getElementById('autoInsUrl')?.value.trim() || '';
+  if(source==='url'){
+    const firstUrl=customUrl.split(/[\n,\s]+/).map(x=>x.trim()).find(Boolean) || '';
+    if(!safeUrl(firstUrl)){
+      setAutoInsertError('Informe pelo menos uma URL pública válida começando com http:// ou https://.');
+      if(autoInsertActive) stopAutoInsertScheduler(true);
+      return;
+    }
+  }
+
+  const bancas=String(document.getElementById('autoInsBanca')?.value || '').split(',').map(x=>x.trim()).filter(Boolean);
+  const cargo=document.getElementById('autoInsCargo')?.value.trim() || '';
+  const materia=document.getElementById('autoInsMateria')?.value.trim() || '';
+  const quantidade=Math.min(30, Math.max(1, Number(document.getElementById('autoInsQtd')?.value || 10) || 10));
+  const allowNewCargos=Boolean(document.getElementById('autoInsAllowNewCargos')?.checked);
+  const allowNewMaterias=Boolean(document.getElementById('autoInsAllowNewMaterias')?.checked);
+
+  autoInsertBusy=true;
+  const runBtn=document.getElementById('autoInsRunBtn');
+  const loadEl=document.getElementById('autoInsLoading');
+  if(runBtn) runBtn.disabled=true;
+  if(loadEl) loadEl.classList.remove('hidden');
+  updateAutoInsertCountdownText();
+
+  try{
+    const headers={'Content-Type':'application/json'};
+    if(window.FirebaseBridge && typeof window.FirebaseBridge.getIdToken==='function'){
+      const token=await window.FirebaseBridge.getIdToken();
+      headers['Authorization']='Bearer '+token;
+    }
+    const payload={
+      source,
+      customUrl,
+      bancas,
+      cargo,
+      materia,
+      quantidade,
+      allowNewCargos,
+      allowNewMaterias,
+      cycleIndex: autoInsertCycleIndex,
+      catalog:{
+        cargos: DB.cargos.map(c=>({id:c.id,nome:c.nome,descricao:c.descricao||''})),
+        materias: DB.materias.map(m=>({id:m.id,nome:m.nome,cargoId:m.cargoId})),
+        questoes: DB.questoes.map(q=>({id:q.id,enunciado:q.enunciado,alternativas:Array.isArray(q.alternativas)?q.alternativas:[]}))
+      }
+    };
+    const body=JSON.stringify(payload);
+    if(new TextEncoder().encode(body).length > 4_000_000){
+      throw new Error('O catálogo local excedeu o limite de envio para verificação no servidor.');
+    }
+    const resp=await fetch('/api/collector/auto-insert',{method:'POST',headers,body});
+    const data=await resp.json().catch(()=>({}));
+    if(!resp.ok) throw new Error(data.error || 'Falha ao executar inserção automática.');
+
+    const cycleInfo=data.cycleInfo || {};
+    autoInsertCycleIndex = Number.isFinite(Number(cycleInfo.nextCycleIndex)) ? Number(cycleInfo.nextCycleIndex) : (autoInsertCycleIndex + 1);
+    try{ localStorage.setItem('simula_auto_insert_cycle', String(autoInsertCycleIndex)); }catch(_){}
+
+    const inserted=data.inserted || { cargos:[], materias:[], questoes:[] };
+    const stats=data.stats || {};
+    const incomingCargos=Array.isArray(inserted.cargos) ? inserted.cargos : [];
+    const incomingMaterias=Array.isArray(inserted.materias) ? inserted.materias : [];
+    const incomingQuestoes=Array.isArray(inserted.questoes) ? inserted.questoes : [];
+
+    autoInsertSessionStats.cycles += 1;
+    autoInsertSessionStats.duplicates += Number(stats.duplicatesRemoved || 0);
+
+    if(!incomingQuestoes.length){
+      updateAutoInsertSummaryUI();
+      appendAutoInsertLog({
+        status:'warn',
+        title:`Ciclo #${autoInsertSessionStats.cycles} (${cycleInfo.sourceUsed || source} • ${cycleInfo.rotatedMateriaSlug || 'geral'} p.${cycleInfo.page || 1})`,
+        detail:`Nenhuma questão inédita pronta para inserir (${stats.totalExtracted || 0} analisadas, ${stats.duplicatesRemoved || 0} duplicadas, ${stats.invalidSkipped || 0} descartadas). O próximo ciclo avançará na rotação.`
+      });
+      if(!fromScheduler) toast('Nenhuma questão nova neste ciclo (duplicadas filtradas). Tente novamente para rotacionar a matéria.');
+      return;
+    }
+
+    const nextDB={
+      cargos: DB.cargos.map(c=>({...c})),
+      materias: DB.materias.map(m=>({...m})),
+      questoes: DB.questoes.map(q=>({...q}))
+    };
+    const cargoIdMap={};
+    let addedCargos=0;
+    for(const cg of incomingCargos){
+      if(!cg || !cg.id || !cg.nome) continue;
+      const existing=nextDB.cargos.find(x=>x.id===cg.id || normKey(x.nome)===normKey(cg.nome));
+      if(existing){
+        cargoIdMap[cg.id]=existing.id;
+      } else if(nextDB.cargos.length < 200){
+        nextDB.cargos.push({ id:cg.id, nome:cg.nome, descricao:cg.descricao||`Questões de concursos para ${cg.nome}.` });
+        cargoIdMap[cg.id]=cg.id;
+        addedCargos++;
+      }
+    }
+
+    const materiaIdMap={};
+    let addedMaterias=0;
+    for(const mt of incomingMaterias){
+      if(!mt || !mt.id || !mt.nome) continue;
+      const targetCargoId=cargoIdMap[mt.cargoId] || mt.cargoId;
+      if(!nextDB.cargos.some(c=>c.id===targetCargoId)) continue;
+      const existing=nextDB.materias.find(x=>x.id===mt.id || (x.cargoId===targetCargoId && normKey(x.nome)===normKey(mt.nome)));
+      if(existing){
+        materiaIdMap[mt.id]=existing.id;
+      } else if(nextDB.materias.length < 1000){
+        nextDB.materias.push({ id:mt.id, nome:mt.nome, cargoId:targetCargoId });
+        materiaIdMap[mt.id]=mt.id;
+        addedMaterias++;
+      }
+    }
+
+    const addedQuestions=[];
+    const maxBytes = window.FirebaseBridge ? 900_000 : 730_000;
+    const encoder = new TextEncoder();
+    for(const q of incomingQuestoes){
+      if(nextDB.questoes.length + addedQuestions.length >= 2000) break;
+      const targetCargoId=cargoIdMap[q.cargoId] || q.cargoId;
+      const targetMateriaId=materiaIdMap[q.materiaId] || q.materiaId;
+      if(!nextDB.cargos.some(c=>c.id===targetCargoId) || !nextDB.materias.some(m=>m.id===targetMateriaId)) continue;
+      const cleanQ={
+        id: q.id || uid(),
+        cargoId: targetCargoId,
+        materiaId: targetMateriaId,
+        enunciado: String(q.enunciado||'').trim(),
+        alternativas: Array.isArray(q.alternativas)?q.alternativas.slice(0,5):[],
+        gabarito: q.gabarito,
+        explicacao: String(q.explicacao||'').trim(),
+        banca: String(q.banca||'').trim(),
+        prova: String(q.prova||'').trim(),
+        ano: String(q.ano||'').trim()
+      };
+      if(nextDB.questoes.some(eq=>eq.id===cleanQ.id || isSameQuestionLocal(eq, cleanQ))) continue;
+      if(addedQuestions.some(aq=>aq.id===cleanQ.id || isSameQuestionLocal(aq, cleanQ))) continue;
+
+      const candidateCatalog={
+        cargos: nextDB.cargos,
+        materias: nextDB.materias,
+        questoes: [cleanQ, ...addedQuestions, ...nextDB.questoes]
+      };
+      if(encoder.encode(JSON.stringify(candidateCatalog)).length > maxBytes){
+        break;
+      }
+      addedQuestions.push(cleanQ);
+    }
+
+    if(!addedQuestions.length){
+      updateAutoInsertSummaryUI();
+      appendAutoInsertLog({
+        status:'warn',
+        title:`Ciclo #${autoInsertSessionStats.cycles} sem gravação`,
+        detail:'As questões deste ciclo já constavam no catálogo atual ou atingiram o limite de tamanho do documento.'
+      });
+      return;
+    }
+
+    nextDB.questoes=[...addedQuestions, ...nextDB.questoes];
+    const ok=await saveData(nextDB);
+    if(!ok){
+      appendAutoInsertLog({
+        status:'error',
+        title:`Falha ao salvar ciclo #${autoInsertSessionStats.cycles}`,
+        detail:'Não foi possível gravar o novo lote no banco de dados.'
+      });
+      return;
+    }
+
+    DB=nextDB;
+    autoInsertSessionStats.inserted += addedQuestions.length;
+    autoInsertSessionStats.newCargos += addedCargos;
+    autoInsertSessionStats.newMaterias += addedMaterias;
+    refreshSelects();
+    refreshCollectorDatalists();
+    renderAdminAll();
+    renderHome();
+    updateAutoInsertSummaryUI();
+
+    appendAutoInsertLog({
+      status:'ok',
+      title:`+${addedQuestions.length} questão(ões) inserida(s) • Ciclo #${autoInsertSessionStats.cycles}`,
+      detail:`Fonte: ${cycleInfo.sourceUsed || source} (${cycleInfo.rotatedMateriaSlug || 'geral'}, pág. ${cycleInfo.page || 1}) • ${addedCargos} novo(s) cargo(s) • ${addedMaterias} nova(s) matéria(s) • ${stats.duplicatesRemoved || 0} duplicada(s) ignorada(s).`
+    });
+    toast(`⚡ ${addedQuestions.length} questão(ões) inserida(s) automaticamente no catálogo!`);
+  }catch(err){
+    const msg=err?.message || 'Erro ao executar inserção automática.';
+    setAutoInsertError(msg);
+    appendAutoInsertLog({
+      status:'error',
+      title:`Erro no ciclo #${autoInsertSessionStats.cycles + 1}`,
+      detail: msg
+    });
+  }finally{
+    autoInsertBusy=false;
+    if(runBtn) runBtn.disabled=false;
+    if(loadEl) loadEl.classList.add('hidden');
+    updateAutoInsertCountdownText();
   }
 }
 async function deleteQuestao(id){ if(!await askConfirm({title:'Excluir questão?',message:'Esta questão será removida do catálogo.',confirmText:'Excluir',cancelText:'Cancelar'})) return; DB.questoes=DB.questoes.filter(q=>q.id!==id); if(!await saveData(DB)) return; renderAdminAll(); renderHome(); toast('Questão excluída.'); }
