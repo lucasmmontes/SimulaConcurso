@@ -308,6 +308,8 @@ test('botão Minha conta / sair oferece acesso ao perfil e configurações bási
  const path=require('node:path');
  const html=fs.readFileSync(path.join(__dirname,'..','public','index.html'),'utf8');
  assert.ok(html.includes('id="accountMenu"'));
+ assert.ok(html.includes('id="accMenuAdminBtn"'));
+ assert.equal(html.includes('id="adminHeaderBtn"'),false);
  assert.ok(html.includes("openProfileModal('perfil')"));
  assert.ok(html.includes("openProfileModal('config')"));
  assert.ok(html.includes('id="profileModal"'));

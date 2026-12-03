@@ -333,7 +333,6 @@ footer a{color:#cbd5e1}
           <button type="button" role="menuitem" class="danger" onclick="closeAccountMenu();confirmLogoutAccount()">🚪 Sair da conta</button>
         </div>
       </div>
-      <button type="button" class="btn btn-outline btn-sm hidden" id="adminHeaderBtn" onclick="openAdminLogin()">Painel Admin</button>
       <button type="button" class="btn btn-primary btn-sm" onclick="showSection('simulados')">Começar simulado</button>
     </div>
   </div>
@@ -1455,8 +1454,6 @@ function showGuest(message='', successMsg=''){
   if(guestBanner) guestBanner.classList.remove('hidden');
   const heroAuthBtn=document.getElementById('heroAuthBtn');
   if(heroAuthBtn) heroAuthBtn.classList.remove('hidden');
-  const admHdr=document.getElementById('adminHeaderBtn');
-  if(admHdr) admHdr.classList.add('hidden');
   syncConcursosAdminVisibility();
   loadPublicPreviewCatalog();
   if(message || successMsg){
@@ -1494,8 +1491,6 @@ async function activateUser(user){
     if(guestBanner) guestBanner.classList.add('hidden');
     const heroAuthBtn=document.getElementById('heroAuthBtn');
     if(heroAuthBtn) heroAuthBtn.classList.add('hidden');
-    const admHdr=document.getElementById('adminHeaderBtn');
-    if(admHdr) admHdr.classList.toggle('hidden', !isAdmin);
     syncConcursosAdminVisibility();
     document.getElementById('verifyEmailBox').classList.add('hidden');
     document.getElementById('authMainBox').classList.remove('hidden');
@@ -2623,6 +2618,7 @@ function updateAccountButton(){
     if(menuAdmin) menuAdmin.classList.toggle('hidden', !isAdmin);
   } else {
     closeAccountMenu();
+    if(menuAdmin) menuAdmin.classList.add('hidden');
     btn.textContent = 'Entrar / cadastrar';
   }
 }
