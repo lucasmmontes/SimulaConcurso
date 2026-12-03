@@ -33881,7 +33881,16 @@ This typically indicates that your device does not have a healthy Internet conne
   }
   void testConnection();
   async function fetchSeedCatalog() {
-    const resp = await fetch("/api/seed");
+    const user = auth.currentUser;
+    if (!user) {
+      throw new Error("Entre na sua conta para acessar as quest\xF5es do simulado.");
+    }
+    const token = await user.getIdToken();
+    const resp = await fetch("/api/seed", {
+      headers: {
+        Authorization: `Bearer ${token}`
+      }
+    });
     if (!resp.ok) {
       throw new Error("N\xE3o foi poss\xEDvel carregar o cat\xE1logo inicial.");
     }
@@ -34083,7 +34092,28 @@ This typically indicates that your device does not have a healthy Internet conne
       const hasStubs = loadedCatalog.questoes.some(isPdfStub) || loadedCatalog.cargos.some(
         (c) => c.id === "cargo_pmerj_soldado_2024" && String(c.descricao || "").includes("caderno oficial")
       );
-      if (hasStubs) {
+      let needsSeedSync = hasStubs;
+      if (!needsSeedSync) {
+        try {
+          const sumResp = await fetch("/api/public-summary");
+          if (sumResp.ok) {
+            const sum = await sumResp.json();
+            const curCargoIds = new Set(loadedCatalog.cargos.map((c) => String(c.id || "")));
+            const curMatIds = new Set(loadedCatalog.materias.map((m) => String(m.id || "")));
+            const curEgCount = loadedCatalog.questoes.filter(
+              (q) => String(q.id || "").startsWith("eg_")
+            ).length;
+            const missingCargo = Array.isArray(sum.cargos) && sum.cargos.some((c) => c.id && !curCargoIds.has(c.id));
+            const missingMat = Array.isArray(sum.materias) && sum.materias.some((m) => m.id && !curMatIds.has(m.id));
+            const missingEg = typeof sum.estudeGratisCount === "number" && curEgCount < sum.estudeGratisCount;
+            if (missingCargo || missingMat || missingEg) {
+              needsSeedSync = true;
+            }
+          }
+        } catch {
+        }
+      }
+      if (needsSeedSync) {
         try {
           const seed2 = sanitizeCatalog(await fetchSeedCatalog());
           const seedQMap = new Map(seed2.questoes.map((q) => [String(q.id || ""), q]));
@@ -34096,6 +34126,25 @@ This typically indicates that your device does not have a healthy Internet conne
             }
             return c;
           });
+          const existingCargoIds = new Set(upgradedCargos.map((c) => String(c.id || "")));
+          for (const sc of seed2.cargos) {
+            const scId = String(sc.id || "");
+            if (scId && !existingCargoIds.has(scId) && upgradedCargos.length < 200) {
+              existingCargoIds.add(scId);
+              upgradedCargos.push(sc);
+              changed = true;
+            }
+          }
+          const mergedMaterias = [...loadedCatalog.materias];
+          const existingMatIds = new Set(mergedMaterias.map((m) => String(m.id || "")));
+          for (const sm of seed2.materias) {
+            const smId = String(sm.id || "");
+            if (smId && !existingMatIds.has(smId) && mergedMaterias.length < 1e3) {
+              existingMatIds.add(smId);
+              mergedMaterias.push(sm);
+              changed = true;
+            }
+          }
           const upgradedQuestoes = loadedCatalog.questoes.map((q) => {
             const qId = String(q.id || "");
             if (isPdfStub(q) && seedQMap.has(qId)) {
@@ -34104,8 +34153,18 @@ This typically indicates that your device does not have a healthy Internet conne
             }
             return q;
           });
+          const existingQuestaoIds = new Set(upgradedQuestoes.map((q) => String(q.id || "")));
+          for (const sq of seed2.questoes) {
+            const sqId = String(sq.id || "");
+            if (sqId.startsWith("eg_") && !existingQuestaoIds.has(sqId) && upgradedQuestoes.length < 2e3) {
+              existingQuestaoIds.add(sqId);
+              upgradedQuestoes.push(sq);
+              changed = true;
+            }
+          }
           if (changed) {
             loadedCatalog.cargos = upgradedCargos;
+            loadedCatalog.materias = mergedMaterias;
             loadedCatalog.questoes = upgradedQuestoes;
             if (isAdmin && auth.currentUser) {
               try {

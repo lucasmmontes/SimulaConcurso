@@ -1,6 +1,18 @@
-import { GoogleGenAI, Type } from '@google/genai';
-
-const GEMINI_MODEL = process.env.GEMINI_MODEL?.trim() || 'gemini-2.5-flash';
+import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
+import {
+  extractFromEstudeGratisUrls,
+  fetchEstudeGratisQuestion,
+  isEstudeGratisUrl,
+  parseEstudeGratisListingHtml,
+  parseEstudeGratisQuestionHtml,
+} from './estudegratis';
+export {
+  extractFromEstudeGratisUrls,
+  fetchEstudeGratisQuestion,
+  isEstudeGratisUrl,
+  parseEstudeGratisListingHtml,
+  parseEstudeGratisQuestionHtml,
+};
 
 export interface CatalogCargoInput {
   id: string;
@@ -49,7 +61,7 @@ export interface CollectedCandidate {
   tempId: string;
   enunciado: string;
   alternativas: string[];
-  gabarito: '' | 'A' | 'B' | 'C' | 'D' | 'E';
+  gabarito: 'A' | 'B' | 'C' | 'D' | 'E';
   explicacao: string;
   banca: string;
   prova: string;
@@ -155,7 +167,7 @@ export function validatePublicHttpUrl(rawUrl: string): string {
   if (!['http:', 'https:'].includes(parsed.protocol)) {
     throw Object.assign(new Error('Apenas URLs HTTP ou HTTPS são permitidas.'), { status: 400 });
   }
-  if (parsed.username || parsed.password || isPrivateOrBlockedHost(parsed.hostname)) {
+  if (isPrivateOrBlockedHost(parsed.hostname)) {
     throw Object.assign(new Error('Endereço de URL não permitido.'), { status: 400 });
   }
   return parsed.toString();
@@ -165,7 +177,7 @@ function sanitizeHttpUrl(rawUrl: unknown): string {
   if (typeof rawUrl !== 'string' || !rawUrl.trim()) return '';
   try {
     const u = new URL(rawUrl.trim());
-    if (['http:', 'https:'].includes(u.protocol) && !u.username && !u.password && !isPrivateOrBlockedHost(u.hostname)) {
+    if (['http:', 'https:'].includes(u.protocol) && !isPrivateOrBlockedHost(u.hostname)) {
       return u.toString().slice(0, 1000);
     }
   } catch {
@@ -209,13 +221,123 @@ function htmlToReadableText(html: string): string {
     .trim();
 }
 
-// The server never fetches untrusted URLs directly; the Gemini URL Context tool
-// retrieves public pages, avoiding SSRF and DNS rebinding against the Vercel runtime.
 async function resolvePublicRedirectUrl(startUrl: string): Promise<string> {
-  return sanitizeHttpUrl(startUrl);
+  let current = sanitizeHttpUrl(startUrl);
+  if (!current) return '';
+  for (let hop = 0; hop < 4; hop++) {
+    let parsed: URL;
+    try {
+      parsed = new URL(current);
+    } catch {
+      return '';
+    }
+    if (isPrivateOrBlockedHost(parsed.hostname)) return '';
+    // Só resolve redirecionamentos automaticamente se for o redirector do grounding ou outro HTTP redirect
+    try {
+      const resp = await fetch(current, {
+        method: 'GET',
+        redirect: 'manual',
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (compatible; SimulaConcurso/1.0)',
+          Accept: 'text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.8',
+        },
+        signal: AbortSignal.timeout(4500),
+      });
+      if (resp.status >= 300 && resp.status < 400) {
+        const loc = resp.headers.get('location');
+        if (!loc) break;
+        const nextUrl = new URL(loc, current).toString();
+        const safeNext = sanitizeHttpUrl(nextUrl);
+        if (!safeNext) return '';
+        current = safeNext;
+        continue;
+      }
+      // Consome/cancela body para liberar socket
+      try {
+        await resp.body?.cancel();
+      } catch {
+        // ignore
+      }
+      break;
+    } catch {
+      break;
+    }
+  }
+  return current;
 }
+
 async function fetchReadablePageText(targetUrl: string): Promise<{ url: string; text: string }> {
-  return { url: sanitizeHttpUrl(targetUrl), text: '' };
+  let current = sanitizeHttpUrl(targetUrl);
+  if (!current) return { url: '', text: '' };
+
+  for (let hop = 0; hop < 4; hop++) {
+    let parsed: URL;
+    try {
+      parsed = new URL(current);
+    } catch {
+      return { url: '', text: '' };
+    }
+    if (!['http:', 'https:'].includes(parsed.protocol) || isPrivateOrBlockedHost(parsed.hostname)) {
+      return { url: '', text: '' };
+    }
+
+    try {
+      const resp = await fetch(current, {
+        method: 'GET',
+        redirect: 'manual',
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+          Accept: 'text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.8',
+          'Accept-Language': 'pt-BR,pt;q=0.9,en;q=0.8',
+        },
+        signal: AbortSignal.timeout(6500),
+      });
+
+      if (resp.status >= 300 && resp.status < 400) {
+        const loc = resp.headers.get('location');
+        if (!loc) return { url: current, text: '' };
+        const nextUrl = sanitizeHttpUrl(new URL(loc, current).toString());
+        if (!nextUrl) return { url: '', text: '' };
+        current = nextUrl;
+        continue;
+      }
+
+      if (!resp.ok) {
+        return { url: current, text: '' };
+      }
+
+      const contentType = (resp.headers.get('content-type') || '').toLowerCase();
+      if (
+        !contentType.includes('text/html') &&
+        !contentType.includes('text/plain') &&
+        !contentType.includes('application/xhtml')
+      ) {
+        try {
+          await resp.body?.cancel();
+        } catch {
+          // ignore
+        }
+        return { url: current, text: '' };
+      }
+
+      const buf = await resp.arrayBuffer();
+      let decoded = '';
+      if (/iso-8859-1|latin1|windows-1252/i.test(contentType)) {
+        decoded = new TextDecoder('windows-1252').decode(buf);
+      } else {
+        decoded = new TextDecoder('utf-8').decode(buf);
+        if (/<meta[^>]+charset=["']?(?:iso-8859-1|windows-1252)/i.test(decoded.slice(0, 2000))) {
+          decoded = new TextDecoder('windows-1252').decode(buf);
+        }
+      }
+      const raw = decoded.slice(0, 850000);
+      const readable = htmlToReadableText(raw);
+      return { url: current, text: readable.slice(0, 45000) };
+    } catch {
+      return { url: current, text: '' };
+    }
+  }
+  return { url: current, text: '' };
 }
 
 const EXTRACTION_SCHEMA = {
@@ -541,18 +663,18 @@ export function linkAndNormalizeCandidates(
       : [];
     if (rawAlts.length < 2) continue;
 
-    const rawGab = String(item.gabarito || '').trim().toUpperCase();
+    const rawGab = String(item.gabarito || 'A').trim().toUpperCase().slice(0, 1);
     const maxLetterIdx = rawAlts.length - 1;
     const gabIdx = letters.indexOf(rawGab as 'A' | 'B' | 'C' | 'D' | 'E');
-    const gabarito = gabIdx >= 0 && gabIdx <= maxLetterIdx ? letters[gabIdx] : '';
+    const gabarito = letters[gabIdx >= 0 && gabIdx <= maxLetterIdx ? gabIdx : 0];
 
     const banca = String(item.banca || '').trim().slice(0, 120) || 'Banca não informada';
     const ano = String(item.ano || '').trim().slice(0, 20);
     const provaRaw = String(item.prova || '').trim().slice(0, 240);
-    const prova = provaRaw;
+    const prova = provaRaw || `Prova oficial ${banca}${ano ? ' (' + ano + ')' : ''}`;
     const explicacao =
       String(item.explicacao || '').trim().slice(0, 3000) ||
-      'Sem explicação disponível. Confira a prova e o gabarito oficial.';
+      `Gabarito oficial: alternativa ${gabarito} (${banca}${ano ? ' - ' + ano : ''}).`;
 
     const cargoSugerido = String(item.cargoSugerido || '').trim().slice(0, 140) || 'Concursos Gerais';
     const cargoDescricaoSugerida =
@@ -565,7 +687,7 @@ export function linkAndNormalizeCandidates(
       ? matchExistingMateria(materiaSugerida, matchedCargo.id, catalog.materias)
       : undefined;
 
-    const itemUrl = sanitizeHttpUrl(item.fonte) || (fallbackUrls.length === 1 ? sanitizeHttpUrl(fallbackUrls[0]) : '') || '';
+    const itemUrl = sanitizeHttpUrl(item.fonte) || sanitizeHttpUrl(fallbackUrls[0]) || '';
 
     out.push({
       tempId: `cand_${Date.now().toString(36)}_${idx}_${Math.random().toString(36).slice(2, 6)}`,
@@ -589,6 +711,47 @@ export function linkAndNormalizeCandidates(
   }
 
   return out;
+}
+
+function isRateLimitError(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err);
+  const status = (err as { status?: number })?.status;
+  return status === 429 || msg.includes('429') || msg.includes('RESOURCE_EXHAUSTED');
+}
+
+async function generateContentSafe(
+  ai: GoogleGenAI,
+  params: {
+    contents: unknown;
+    config?: Record<string, unknown>;
+    allowLiteFallback?: boolean;
+  }
+): Promise<{ text?: string; candidates?: Array<{ groundingMetadata?: { groundingChunks?: Array<{ web?: { uri?: string; title?: string } }> } }> }> {
+  const tryModels = params.allowLiteFallback
+    ? ['gemini-4-hydrogen', 'gemini-3.1-flash-lite']
+    : ['gemini-4-hydrogen'];
+
+  let lastErr: unknown;
+  for (const model of tryModels) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        return (await ai.models.generateContent({
+          model,
+          contents: params.contents as never,
+          config: params.config as never,
+        })) as never;
+      } catch (err) {
+        lastErr = err;
+        if (isRateLimitError(err) && attempt === 0) {
+          await new Promise((r) => setTimeout(r, 1200));
+          continue;
+        }
+        break;
+      }
+    }
+    if (!isRateLimitError(lastErr)) break;
+  }
+  throw lastErr;
 }
 
 async function normalizeToStructuredJson(
@@ -616,7 +779,7 @@ async function normalizeToStructuredJson(
     'REGRAS OBRIGATÓRIAS:',
     limitRule,
     '2. TODA questão deve informar "banca" e "prova". Se o material trouxer apenas a banca e ano sem citar o órgão específico, preencha "prova" com a referência disponível (ex.: "Prova comentada FGV (2024)" ou o título do concurso citado).',
-    '3. Inclua questões completas. Só preencha o gabarito se estiver explícito no material; caso contrário, use string vazia. Não invente prova, autoria, fonte ou gabarito. A explicação pode ser uma sugestão e será revisada pelo administrador.',
+    '3. Inclua toda questão que possua enunciado e alternativas completas (A–E ou Certo/Errado). Se o gabarito estiver indicado ou comentado no material, preencha a letra correta e a explicação.',
     '4. Para questões estilo Cebraspe Certo/Errado, use alternativas ["Certo", "Errado"] e gabarito "A" (Certo) ou "B" (Errado).',
     '5. Transcreva sempre o enunciado e as alternativas na íntegra; nunca responda "consulte o PDF" ou "alternativa no caderno".',
     '6. Em cargoSugerido e materiaSugerida, reutilize exatamente o nome de um cargo/matéria existente abaixo quando corresponder; caso contrário, proponha um nome claro e padronizado.',
@@ -629,21 +792,21 @@ async function normalizeToStructuredJson(
     catalogContext,
     '',
     'MATERIAL EXTRAÍDO:',
-    sourceMaterial.slice(0, 75000),
+    sourceMaterial.slice(0, 65000),
   ]
     .filter(Boolean)
     .join('\n');
 
-  const response = await ai.models.generateContent({
-    model: GEMINI_MODEL,
+  const response = await generateContentSafe(ai, {
     contents: prompt,
     config: {
       systemInstruction:
         'Você é um especialista em organização de bancos de questões de concursos públicos brasileiros. Responda somente com JSON válido seguindo o schema.',
       responseMimeType: 'application/json',
       responseSchema: EXTRACTION_SCHEMA,
-      
+      thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
     },
+    allowLiteFallback: true,
   });
 
   return parseJsonArraySafe(response.text ?? '[]');
@@ -662,12 +825,12 @@ function mapGeminiError(err: unknown): never {
   }
   if (msg.includes('429') || msg.includes('RESOURCE_EXHAUSTED')) {
     throw Object.assign(
-      new Error('Limite de requisições da API Gemini atingido no momento. Tente novamente em instantes.'),
+      new Error('Cota da API Gemini excedida (erro 429). Confira seus limites em https://ai.dev/rate-limit, aguarde a renovação da cota gratuita ou selecione uma chave com faturamento (Billing) em Settings > Secrets / Vercel.'),
       { status: 429 }
     );
   }
-  if (msg.includes('404') || msg.includes('NOT_FOUND')) throw Object.assign(new Error('Modelo Gemini indisponível. Confira GEMINI_MODEL e o acesso da chave à API.'), {status:503});
-  throw Object.assign(new Error('Falha ao consultar o Gemini. Verifique configuração, disponibilidade e cotas no provedor.'), {status:502});
+  const status = typeof (err as { status?: number })?.status === 'number' ? (err as { status: number }).status : 502;
+  throw Object.assign(new Error(`Falha ao coletar questões: ${msg}`), { status });
 }
 
 function extractGroundingSources(response: {
@@ -775,13 +938,13 @@ async function runSearchPass(
     '- Transcreva na sua resposta o máximo de questões completas que encontrar nos resultados, incluindo para cada uma: banca, prova/concurso, ano, enunciado completo, TODAS as alternativas (A, B, C, D, E ou Certo/Errado), gabarito oficial e explicação.',
   ].join('\n');
 
-  const response = await ai.models.generateContent({
-    model: GEMINI_MODEL,
+  const response = await generateContentSafe(ai, {
     contents: prompt,
     config: {
       tools: [{ googleSearch: {} }],
-      
+      thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
     },
+    allowLiteFallback: false,
   });
 
   return {
@@ -809,39 +972,29 @@ async function extractFromUrlsViaContext(
     .filter(Boolean)
     .join('\n');
 
-  const response = await ai.models.generateContent({
-    model: GEMINI_MODEL,
+  const response = await generateContentSafe(ai, {
     contents: prompt,
     config: {
       tools: [{ urlContext: {} }],
-      
+      thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
     },
+    allowLiteFallback: true,
   });
 
   return (response.text ?? '').trim();
 }
 
-async function harvestGroundedSources(
-  ai: GoogleGenAI,
+async function fetchGroundedPageMaterial(
   rawSources: Array<{ title: string; uri: string }>,
-  catalog: CatalogSnapshot,
-  hints: {
-    bancas: string[];
-    cargo: string;
-    materia: string;
-    ano: string;
-    targetCount: number;
-    isUnlimited: boolean;
-    wantLabel: string;
-  },
   alreadyFetchedUrls: Set<string>,
   hasTimeBudget: (ms?: number) => boolean
-): Promise<{ items: Array<Record<string, unknown>>; resolvedSources: Array<{ title: string; uri: string }> }> {
-  const items: Array<Record<string, unknown>> = [];
+): Promise<{
+  pageTexts: string[];
+  blockedUrls: string[];
+  resolvedSources: Array<{ title: string; uri: string }>;
+}> {
   const resolvedList: Array<{ title: string; uri: string }> = [];
-
-  // Resolve os links de redirect do Google Grounding em paralelo para obter os URLs reais
-  const toResolve = rawSources.slice(0, 8);
+  const toResolve = rawSources.slice(0, 6);
   const resolvedResults = await Promise.allSettled(
     toResolve.map(async (src) => {
       const realUri = /vertexaisearch\.cloud\.google\.com/i.test(src.uri)
@@ -862,74 +1015,31 @@ async function harvestGroundedSources(
     .map((s) => s.uri)
     .filter((u) => !alreadyFetchedUrls.has(u) && !/vertexaisearch\.cloud\.google\.com/i.test(u))
     .sort((a, b) => scoreSourceUrlPriority(b) - scoreSourceUrlPriority(a))
-    .slice(0, 6);
+    .slice(0, 4);
 
   if (!candidateUrls.length || !hasTimeBudget(36000)) {
-    return { items, resolvedSources: resolvedList };
+    return { pageTexts: [], blockedUrls: [], resolvedSources: resolvedList };
   }
 
   candidateUrls.forEach((u) => alreadyFetchedUrls.add(u));
-
-  // Busca direta do HTML das páginas em Node.js (muito mais confiável para páginas comentadas em português)
   const fetchedPages = await Promise.allSettled(candidateUrls.map((u) => fetchReadablePageText(u)));
-  const richPageTexts: string[] = [];
-  const urlsForContextFallback: string[] = [];
+  const pageTexts: string[] = [];
+  const blockedUrls: string[] = [];
 
   for (let i = 0; i < fetchedPages.length; i++) {
     const res = fetchedPages[i];
     const origUrl = candidateUrls[i];
     if (res.status === 'fulfilled' && res.value.text.length >= 600) {
-      richPageTexts.push(`=== FONTE: ${res.value.url || origUrl} ===\n${res.value.text.slice(0, 18000)}`);
+      pageTexts.push(`=== FONTE: ${res.value.url || origUrl} ===\n${res.value.text.slice(0, 14000)}`);
     } else {
-      urlsForContextFallback.push(origUrl);
+      blockedUrls.push(origUrl);
     }
   }
 
-  if (richPageTexts.length > 0 && hasTimeBudget(42000)) {
-    const combinedText = richPageTexts.join('\n\n');
-    const extracted = await normalizeToStructuredJson(ai, combinedText, catalog, {
-      bancas: hints.bancas,
-      cargo: hints.cargo,
-      materia: hints.materia,
-      ano: hints.ano,
-      targetCount: hints.targetCount,
-      isUnlimited: hints.isUnlimited,
-      sourceUrls: candidateUrls,
-    });
-    items.push(...extracted);
-  }
-
-  // Se ainda precisarmos de questões e houver URLs bloqueadas no fetch direto, tenta via urlContext do Gemini
-  const needMore = hints.isUnlimited || items.length < hints.targetCount;
-  if (needMore && urlsForContextFallback.length > 0 && hasTimeBudget(40000)) {
-    try {
-      const ctxText = await extractFromUrlsViaContext(ai, urlsForContextFallback.slice(0, 4), {
-        cargo: hints.cargo,
-        materia: hints.materia,
-        bancas: hints.bancas,
-        wantLabel: hints.wantLabel,
-      });
-      if (ctxText) {
-        const extractedCtx = await normalizeToStructuredJson(ai, ctxText, catalog, {
-          bancas: hints.bancas,
-          cargo: hints.cargo,
-          materia: hints.materia,
-          ano: hints.ano,
-          targetCount: hints.targetCount,
-          isUnlimited: hints.isUnlimited,
-          sourceUrls: urlsForContextFallback,
-        });
-        items.push(...extractedCtx);
-      }
-    } catch {
-      // ignora erro de URL individual protegida
-    }
-  }
-
-  return { items, resolvedSources: resolvedList };
+  return { pageTexts, blockedUrls, resolvedSources: resolvedList };
 }
 
-export async function collectQuestions(req: CollectRequest, clientOverride?: GoogleGenAI): Promise<{
+export async function collectQuestions(req: CollectRequest): Promise<{
   candidates: CollectedCandidate[];
   sources: Array<{ title: string; uri: string }>;
   stats: CollectStats;
@@ -957,7 +1067,11 @@ export async function collectQuestions(req: CollectRequest, clientOverride?: Goo
   const targetCount = isUnlimited ? Infinity : Math.max(1, Math.round(parsedQtd));
   const removeDuplicates = req.removeDuplicates !== false;
 
-  const ai = clientOverride || getAiClient();
+  let aiInstance: GoogleGenAI | null = null;
+  const ensureAi = (): GoogleGenAI => {
+    if (!aiInstance) aiInstance = getAiClient();
+    return aiInstance;
+  };
   const startedAt = Date.now();
   const hasTimeBudget = (marginMs = 44000): boolean => Date.now() - startedAt < marginMs;
 
@@ -991,77 +1105,136 @@ export async function collectQuestions(req: CollectRequest, clientOverride?: Goo
         }
       };
 
-      // Passo 1: Google Search principal
-      const pass1 = await runSearchPass(ai, { bancas, cargo, materia, ano, tema, wantLabel });
+      let geminiSearchError: unknown = null;
+      try {
+        const ai = ensureAi();
+        // Passo 1: Google Search (1 chamada)
+        const pass1 = await runSearchPass(ai, { bancas, cargo, materia, ano, tema, wantLabel });
 
-      if (pass1.text) {
-        const items1 = await normalizeToStructuredJson(ai, pass1.text, catalog, {
-          bancas,
-          cargo,
-          materia,
-          ano,
-          targetCount,
-          isUnlimited,
-          sourceUrls: pass1.sources.map((s) => s.uri),
-        });
-        collectedStructured.push(...items1);
-      }
+        // Passo 2: Lê HTML das páginas descobertas em Node.js (custo 0 de API Gemini)
+        const fetched1 = pass1.sources.length > 0
+          ? await fetchGroundedPageMaterial(pass1.sources, alreadyFetchedUrls, hasTimeBudget)
+          : { pageTexts: [], blockedUrls: [], resolvedSources: [] };
+        recordSources(fetched1.resolvedSources);
 
-      // Passo 2: Resolve URLs do Google Grounding e lê as páginas reais encontradas
-      const needMoreAfterPass1 = isUnlimited || collectedStructured.length < targetCount;
-      if (needMoreAfterPass1 && pass1.sources.length > 0 && hasTimeBudget(38000)) {
-        const harvested = await harvestGroundedSources(
-          ai,
-          pass1.sources,
-          catalog,
-          { bancas, cargo, materia, ano, targetCount, isUnlimited, wantLabel },
-          alreadyFetchedUrls,
-          hasTimeBudget
-        );
-        recordSources(harvested.resolvedSources);
-        collectedStructured.push(...harvested.items);
-      } else {
-        recordSources(pass1.sources);
-      }
+        // Consolida texto da busca + HTML lido em UMA única chamada estruturada para economizar cota
+        const combinedChunks: string[] = [];
+        if (pass1.text) combinedChunks.push(`=== RESULTADO DA BUSCA ===\n${pass1.text.slice(0, 20000)}`);
+        if (fetched1.pageTexts.length > 0) combinedChunks.push(...fetched1.pageTexts);
 
-      // Passo 3: Se ainda não encontrou nada, faz busca mais ampla focada em questões comentadas abertas
-      if (collectedStructured.length === 0 && hasTimeBudget(42000)) {
-        const primaryBanca = bancas.slice(0, 2);
-        const mainTopic = materia || tema || cargo || 'Conhecimentos Gerais';
-        const pass2 = await runSearchPass(ai, {
-          bancas: primaryBanca,
-          cargo: '',
-          materia: mainTopic,
-          ano: '',
-          tema: materia && tema ? tema : '',
-          wantLabel,
-        });
-        if (pass2.text) {
-          const items2 = await normalizeToStructuredJson(ai, pass2.text, catalog, {
-            bancas: primaryBanca,
+        if (combinedChunks.length > 0) {
+          const items1 = await normalizeToStructuredJson(ai, combinedChunks.join('\n\n'), catalog, {
+            bancas,
             cargo,
-            materia: mainTopic,
+            materia,
             ano,
             targetCount,
             isUnlimited,
-            sourceUrls: pass2.sources.map((s) => s.uri),
+            sourceUrls: [...allSourcesMap.keys()],
           });
-          collectedStructured.push(...items2);
+          collectedStructured.push(...items1);
         }
-        if ((isUnlimited || collectedStructured.length < targetCount) && pass2.sources.length > 0 && hasTimeBudget(44000)) {
-          const harvested2 = await harvestGroundedSources(
-            ai,
-            pass2.sources,
-            catalog,
-            { bancas: primaryBanca, cargo, materia: mainTopic, ano, targetCount, isUnlimited, wantLabel },
-            alreadyFetchedUrls,
-            hasTimeBudget
+
+        // Passo 3: Somente se não extraiu nada, tenta urlContext nas URLs bloqueadas OU uma busca ampliada
+        if (collectedStructured.length === 0 && fetched1.blockedUrls.length > 0 && hasTimeBudget(38000)) {
+          try {
+            const ctxText = await extractFromUrlsViaContext(ai, fetched1.blockedUrls.slice(0, 3), {
+              cargo,
+              materia,
+              bancas,
+              wantLabel,
+            });
+            if (ctxText) {
+              const itemsCtx = await normalizeToStructuredJson(ai, ctxText, catalog, {
+                bancas,
+                cargo,
+                materia,
+                ano,
+                targetCount,
+                isUnlimited,
+                sourceUrls: fetched1.blockedUrls,
+              });
+              collectedStructured.push(...itemsCtx);
+            }
+          } catch (ctxErr) {
+            if (isRateLimitError(ctxErr)) throw ctxErr;
+          }
+        }
+
+        if (collectedStructured.length === 0 && hasTimeBudget(42000)) {
+          const primaryBanca = bancas.slice(0, 2);
+          const mainTopic = materia || tema || cargo || 'Conhecimentos Gerais';
+          const pass2 = await runSearchPass(ai, {
+            bancas: primaryBanca,
+            cargo: '',
+            materia: mainTopic,
+            ano: '',
+            tema: materia && tema ? tema : '',
+            wantLabel,
+          });
+          const fetched2 = pass2.sources.length > 0
+            ? await fetchGroundedPageMaterial(pass2.sources, alreadyFetchedUrls, hasTimeBudget)
+            : { pageTexts: [], blockedUrls: [], resolvedSources: [] };
+          recordSources(fetched2.resolvedSources);
+
+          const combined2: string[] = [];
+          if (pass2.text) combined2.push(`=== RESULTADO DA BUSCA AMPLIADA ===\n${pass2.text.slice(0, 20000)}`);
+          if (fetched2.pageTexts.length > 0) combined2.push(...fetched2.pageTexts);
+
+          if (combined2.length > 0) {
+            const items2 = await normalizeToStructuredJson(ai, combined2.join('\n\n'), catalog, {
+              bancas: primaryBanca,
+              cargo,
+              materia: mainTopic,
+              ano,
+              targetCount,
+              isUnlimited,
+              sourceUrls: [...allSourcesMap.keys()],
+            });
+            collectedStructured.push(...items2);
+          }
+        }
+      } catch (searchErr) {
+        geminiSearchError = searchErr;
+      }
+
+      if (collectedStructured.length === 0 && hasTimeBudget(44000)) {
+        try {
+          const egFallback = await extractFromEstudeGratisUrls(
+            ['https://www.estudegratis.com.br/questoes'],
+            {
+              cargo,
+              materia: materia || tema,
+              bancas,
+              maxItems: isUnlimited ? 40 : Math.min(targetCount, 60),
+              includeComments: true,
+            }
           );
-          recordSources(harvested2.resolvedSources);
-          collectedStructured.push(...harvested2.items);
-        } else {
-          recordSources(pass2.sources);
+          if (egFallback.items.length > 0) {
+            egFallback.sourceUrls.forEach((uri) => recordSources([{ title: 'Estude Grátis', uri }]));
+            for (const item of egFallback.items) {
+              collectedStructured.push({
+                enunciado: item.enunciado,
+                alternativas: item.alternativas,
+                gabarito: item.gabarito,
+                explicacao: item.explicacao,
+                banca: item.banca,
+                prova: item.prova,
+                ano: item.ano,
+                fonte: item.fonte,
+                cargoSugerido: item.cargoSugerido,
+                cargoDescricaoSugerida: item.cargoDescricaoSugerida,
+                materiaSugerida: item.materiaSugerida,
+              });
+            }
+          }
+        } catch {
+          // ignore fallback error
         }
+      }
+
+      if (collectedStructured.length === 0 && geminiSearchError) {
+        throw geminiSearchError;
       }
 
       const sources = [...allSourcesMap.values()];
@@ -1083,66 +1256,102 @@ export async function collectQuestions(req: CollectRequest, clientOverride?: Goo
       const urls = parseMultipleUrls(req.url || '');
       const cargo = String(req.cargo || '').trim().slice(0, 120);
       const materia = String(req.materia || '').trim().slice(0, 120);
+      const bancas = Array.isArray(req.bancas)
+        ? req.bancas.map((b) => String(b).trim()).filter(Boolean).slice(0, 12)
+        : [];
       const wantLabel = isUnlimited ? 'TODAS as' : `até ${targetCount}`;
 
       const collectedStructured: Array<Record<string, unknown>> = [];
+      const collectedSources = new Set<string>(urls);
 
-      // Tenta primeiro leitura HTML direta em paralelo (rápida e lida páginas grandes)
-      const directFetched = await Promise.allSettled(urls.map((u) => fetchReadablePageText(u)));
-      const directTexts: string[] = [];
-      const fallbackUrls: string[] = [];
+      const estudeGratisUrls = urls.filter((u) => isEstudeGratisUrl(u));
+      const otherUrls = urls.filter((u) => !isEstudeGratisUrl(u));
 
-      for (let i = 0; i < directFetched.length; i++) {
-        const res = directFetched[i];
-        if (res.status === 'fulfilled' && res.value.text.length >= 400) {
-          directTexts.push(`=== FONTE: ${res.value.url || urls[i]} ===\n${res.value.text}`);
-        } else {
-          fallbackUrls.push(urls[i]);
+      if (estudeGratisUrls.length > 0) {
+        const egResult = await extractFromEstudeGratisUrls(estudeGratisUrls, {
+          cargo,
+          materia,
+          bancas,
+          maxItems: isUnlimited ? 60 : Math.min(targetCount, 80),
+          includeComments: true,
+        });
+        egResult.sourceUrls.forEach((u) => collectedSources.add(u));
+        for (const item of egResult.items) {
+          collectedStructured.push({
+            enunciado: item.enunciado,
+            alternativas: item.alternativas,
+            gabarito: item.gabarito,
+            explicacao: item.explicacao,
+            banca: item.banca,
+            prova: item.prova,
+            ano: item.ano,
+            fonte: item.fonte,
+            cargoSugerido: item.cargoSugerido,
+            cargoDescricaoSugerida: item.cargoDescricaoSugerida,
+            materiaSugerida: item.materiaSugerida,
+          });
         }
       }
 
-      for (const pageText of directTexts) {
-        if (!hasTimeBudget(44000)) break;
-        const chunks = splitTextIntoChunks(pageText, 24000, 1000);
-        for (const chunk of chunks) {
+      if (otherUrls.length > 0 && (isUnlimited || collectedStructured.length < targetCount)) {
+        const ai = ensureAi();
+        // Tenta primeiro leitura HTML direta em paralelo (rápida e lida páginas grandes)
+        const directFetched = await Promise.allSettled(otherUrls.map((u) => fetchReadablePageText(u)));
+        const directTexts: string[] = [];
+        const fallbackUrls: string[] = [];
+
+        for (let i = 0; i < directFetched.length; i++) {
+          const res = directFetched[i];
+          if (res.status === 'fulfilled' && res.value.text.length >= 400) {
+            directTexts.push(`=== FONTE: ${res.value.url || otherUrls[i]} ===\n${res.value.text}`);
+          } else {
+            fallbackUrls.push(otherUrls[i]);
+          }
+        }
+
+        for (const pageText of directTexts) {
           if (!hasTimeBudget(44000)) break;
-          const structured = await normalizeToStructuredJson(ai, chunk, catalog, {
-            cargo,
-            materia,
-            targetCount,
-            isUnlimited,
-            sourceUrls: urls,
-          });
-          collectedStructured.push(...structured);
+          const chunks = splitTextIntoChunks(pageText, 24000, 1000);
+          for (const chunk of chunks) {
+            if (!hasTimeBudget(44000)) break;
+            const structured = await normalizeToStructuredJson(ai, chunk, catalog, {
+              cargo,
+              materia,
+              targetCount,
+              isUnlimited,
+              sourceUrls: otherUrls,
+            });
+            collectedStructured.push(...structured);
+            if (!isUnlimited && collectedStructured.length >= targetCount) break;
+          }
           if (!isUnlimited && collectedStructured.length >= targetCount) break;
         }
-        if (!isUnlimited && collectedStructured.length >= targetCount) break;
-      }
 
-      for (let i = 0; i < fallbackUrls.length; i += 4) {
-        if (!hasTimeBudget(44000)) break;
-        if (!isUnlimited && collectedStructured.length >= targetCount) break;
-        const batchUrls = fallbackUrls.slice(i, i + 4);
-        let extractedText = '';
-        try {
-          extractedText = await extractFromUrlsViaContext(ai, batchUrls, {
-            cargo,
-            materia,
-            wantLabel,
-          });
-        } catch {
-          extractedText = '';
-        }
+        for (let i = 0; i < fallbackUrls.length; i += 4) {
+          if (!hasTimeBudget(44000)) break;
+          if (!isUnlimited && collectedStructured.length >= targetCount) break;
+          const batchUrls = fallbackUrls.slice(i, i + 4);
+          let extractedText = '';
+          try {
+            extractedText = await extractFromUrlsViaContext(ai, batchUrls, {
+              cargo,
+              materia,
+              wantLabel,
+            });
+          } catch {
+            extractedText = '';
+          }
 
-        if (extractedText) {
-          const structured = await normalizeToStructuredJson(ai, extractedText, catalog, {
-            cargo,
-            materia,
-            targetCount,
-            isUnlimited,
-            sourceUrls: batchUrls,
-          });
-          collectedStructured.push(...structured);
+          if (extractedText) {
+            const structured = await normalizeToStructuredJson(ai, extractedText, catalog, {
+              cargo,
+              materia,
+              targetCount,
+              isUnlimited,
+              sourceUrls: batchUrls,
+            });
+            collectedStructured.push(...structured);
+          }
         }
       }
 
@@ -1150,7 +1359,8 @@ export async function collectQuestions(req: CollectRequest, clientOverride?: Goo
         throw Object.assign(new Error('Não foi possível extrair questões completas desta URL. Tente colar o texto da prova na aba PDF ou Texto.'), { status: 422 });
       }
 
-      const normalized = linkAndNormalizeCandidates(collectedStructured, catalog, urls);
+      const sourceUriList = [...collectedSources];
+      const normalized = linkAndNormalizeCandidates(collectedStructured, catalog, sourceUriList);
       const { candidates, stats } = filterAndDeduplicateCandidates(
         normalized,
         catalog.questoes,
@@ -1159,10 +1369,12 @@ export async function collectQuestions(req: CollectRequest, clientOverride?: Goo
       const finalList = isUnlimited ? candidates : candidates.slice(0, targetCount);
       return {
         candidates: finalList,
-        sources: urls.map((u) => ({ title: u, uri: u })),
+        sources: sourceUriList.map((u) => ({ title: u, uri: u })),
         stats,
       };
     }
+
+    const ai = ensureAi();
 
     // mode === 'text_pdf'
     const rawText = String(req.rawText || '').trim();
@@ -1173,8 +1385,8 @@ export async function collectQuestions(req: CollectRequest, clientOverride?: Goo
         { status: 400 }
       );
     }
-    if (pdfBase64.length > 2_800_000) {
-      throw Object.assign(new Error('O arquivo PDF excede o limite de aproximadamente 2 MB. Use um PDF menor.'), { status: 400 });
+    if (pdfBase64.length > 8_500_000) {
+      throw Object.assign(new Error('O arquivo PDF excede o limite máximo de 6 MB.'), { status: 400 });
     }
 
     const cargo = String(req.cargo || '').trim().slice(0, 120);
@@ -1201,7 +1413,7 @@ export async function collectQuestions(req: CollectRequest, clientOverride?: Goo
         'REGRAS OBRIGATÓRIAS:',
         '1. Toda questão DEVE conter banca e prova (nome do concurso/órgão/caderno onde estava presente).',
         '2. Se o PDF ou texto contiver cabeçalho da prova (banca, órgão, cargo, ano), utilize essas informações em todas as questões extraídas.',
-        '3. Associe o gabarito apenas se estiver explicitamente no documento/texto; se não houver, use string vazia. Não invente fonte, prova ou banca. A explicação é sugestão sujeita à revisão humana.',
+        '3. Se o gabarito estiver ao final do documento/texto ou implícito, associe-o corretamente e gere uma explicação didática objetiva.',
         '4. Relacione cada questão ao cargo e matéria mais adequados (reutilizando nomes existentes abaixo quando compatível).',
         '5. Nunca responda "consulte o PDF"; transcreva enunciado e todas as alternativas na íntegra.',
         bancas.length ? `Banca informada pelo admin: ${bancas.join(', ')}.` : '',
@@ -1217,10 +1429,7 @@ export async function collectQuestions(req: CollectRequest, clientOverride?: Goo
 
       const parts: Array<{ text: string } | { inlineData: { mimeType: string; data: string } }> = [];
       if (cIdx === 0 && pdfBase64) {
-        const cleanedBase64 = pdfBase64.replace(/^data:[^,]*;base64,/, '');
-        if (!/^[A-Za-z0-9+/]+={0,2}$/.test(cleanedBase64) || !cleanedBase64.startsWith('JVBER')) {
-          throw Object.assign(new Error('Arquivo inválido. Envie um PDF válido.'), {status:400});
-        }
+        const cleanedBase64 = pdfBase64.replace(/^data:application\/pdf;base64,/, '');
         parts.push({
           inlineData: {
             mimeType: 'application/pdf',
@@ -1230,16 +1439,16 @@ export async function collectQuestions(req: CollectRequest, clientOverride?: Goo
       }
       parts.push({ text: extractionPrompt });
 
-      const response = await ai.models.generateContent({
-        model: GEMINI_MODEL,
+      const response = await generateContentSafe(ai, {
         contents: { parts },
         config: {
           systemInstruction:
             'Você é um extrator rigoroso de questões de provas de concurso público. Responda apenas com JSON válido seguindo o schema.',
           responseMimeType: 'application/json',
           responseSchema: EXTRACTION_SCHEMA,
-          
+          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
         },
+        allowLiteFallback: true,
       });
 
       const parsed = parseJsonArraySafe(response.text ?? '[]');

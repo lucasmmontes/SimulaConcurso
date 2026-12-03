@@ -3,80 +3,139 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SimulaConcurso — Simulados Gratuitos por Cargo e Matéria</title>
-<meta name="description" content="Site gratuito de simulados de questões para concurso, separados por cargo e matéria, com gabarito comentado e painel administrativo.">
+<title>SimulaConcurso — Simulados Gratuitos e Notícias de Concursos</title>
+<meta name="description" content="Plataforma gratuita de simulados de questões para concurso por cargo e matéria, com gabarito comentado e notícias atualizadas sobre novos editais no Brasil.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,700;1,9..40,400&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{
-  --primary:#0f4c81; --primary2:#1a6bb5; --accent:#00b894; --accent2:#00d2a8;
-  --bg:#f4f7fb; --card:#ffffff; --text:#1a2332; --muted:#6b7a90; --border:#e2e8f0;
-  --danger:#e17055; --warning:#fdcb6e; --success:#00b894;
-  --shadow:0 4px 24px rgba(15,76,129,.08); --radius:16px;
+  --primary:#0f4c81; --primary2:#1a6bb5; --accent:#059669; --accent2:#10b981;
+  --bg:#f8fafc; --surface:#f1f5f9; --card:#ffffff; --text:#0f172a; --muted:#526075; --border:#e2e8f0;
+  --danger:#c0392b; --warning:#d97706; --success:#059669;
+  --shadow:0 2px 14px rgba(15,23,42,.05); --radius:14px;
 }
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:'Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.6}
+body{font-family:'DM Sans','Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.6;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4,.logo,.kpi-val{font-family:'Plus Jakarta Sans','DM Sans',system-ui,sans-serif}
+h1,h2{text-wrap:balance}
 a{color:var(--primary2);text-decoration:none}
-button{font-family:inherit;cursor:pointer}
+button{font-family:inherit;cursor:pointer;transition:background-color .16s cubic-bezier(0.16,1,0.3,1),border-color .16s cubic-bezier(0.16,1,0.3,1),color .16s cubic-bezier(0.16,1,0.3,1),transform .16s cubic-bezier(0.16,1,0.3,1)}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--primary2);outline-offset:2px}
 input,select,textarea{font-family:inherit;font-size:15px}
-.container{max-width:1200px;margin:0 auto;padding:0 20px}
-/* Header */
-header{position:sticky;top:0;z-index:100;background:rgba(255,255,255,.95);backdrop-filter:blur(10px);border-bottom:1px solid var(--border)}
-.header-inner{display:flex;align-items:center;justify-content:space-between;height:68px;gap:16px}
-.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:22px;color:var(--primary)}
-.logo-badge{width:40px;height:40px;background:linear-gradient(135deg,var(--primary),var(--accent));border-radius:12px;display:grid;place-items:center;color:#fff;font-size:20px}
-.logo span em{color:var(--accent);font-style:normal}
-nav.main-nav{display:flex;gap:6px;align-items:center}
-nav.main-nav a{padding:8px 14px;border-radius:999px;font-weight:600;font-size:14px;color:var(--muted)}
-nav.main-nav a.active,nav.main-nav a:hover{background:#eaf2fb;color:var(--primary)}
-.btn{display:inline-flex;align-items:center;gap:8px;border:none;border-radius:999px;padding:10px 20px;font-weight:700;font-size:14px;transition:.2s}
-.btn-primary{background:linear-gradient(135deg,var(--primary),var(--primary2));color:#fff;box-shadow:0 4px 14px rgba(15,76,129,.25)}
-.btn-primary:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(15,76,129,.3)}
-.btn-accent{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff}
-.btn-outline{background:#fff;border:2px solid var(--border);color:var(--primary)}
-.btn-outline:hover{border-color:var(--primary2)}
-.btn-danger{background:#ffe8e3;color:#c0392b}
-.btn-sm{padding:6px 14px;font-size:13px}
-.btn-ghost{background:transparent;color:var(--muted)}
-@media(max-width:1100px){.header-inner{height:auto;min-height:68px;flex-wrap:wrap;padding-top:10px;padding-bottom:10px}.main-nav{order:3;width:100%;overflow-x:auto;padding-bottom:4px;white-space:nowrap}}
-@media(max-width:520px){.header-inner>.logo{font-size:18px}.header-inner>div:last-child .btn{padding:8px 10px;font-size:12px}.bar-row{gap:6px}.bar-row span:first-child{width:110px;overflow-wrap:anywhere}.bar-row b{font-size:12px}}
-/* Hero */
-.hero{background:linear-gradient(135deg,#0f4c81 0%,#1a6bb5 55%,#00b894 130%);color:#fff;padding:56px 0 48px;position:relative;overflow:hidden}
-.hero::after{content:'';position:absolute;right:-80px;top:-80px;width:320px;height:320px;background:rgba(255,255,255,.08);border-radius:50%}
-.hero h1{font-size:clamp(28px,4vw,44px);line-height:1.15;max-width:700px}
-.hero p{opacity:.92;margin:14px 0 24px;max-width:640px;font-size:17px}
-.hero-stats{display:flex;gap:28px;flex-wrap:wrap;margin-top:28px}
-.hero-stats div b{font-size:26px;display:block}
-.hero-stats div span{opacity:.85;font-size:13px}
-.search-box{background:#fff;border-radius:999px;padding:6px;display:flex;gap:6px;max-width:640px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
-.search-box input{flex:1;border:none;outline:none;padding:10px 16px;border-radius:999px;color:var(--text)}
-.search-box select{border:none;outline:none;background:#f1f5f9;border-radius:999px;padding:0 12px;color:var(--text);max-width:180px}
+.tabular{font-variant-numeric:tabular-nums}
+.container{max-width:1200px;margin:0 auto;padding:0 24px}
+/* Header — 3-zone contract */
+header{position:sticky;top:0;z-index:100;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);border-bottom:1px solid var(--border)}
+.header-inner{display:flex;align-items:center;justify-content:space-between;height:68px;gap:32px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;letter-spacing:-0.025em;color:var(--text);white-space:nowrap;flex-shrink:0}
+.logo-mark{width:34px;height:34px;background:var(--primary);border-radius:10px;display:grid;place-items:center;color:#fff;flex-shrink:0}
+.logo span em{color:var(--primary2);font-style:normal}
+nav.main-nav{display:flex;gap:22px;align-items:center;min-width:0}
+nav.main-nav a{padding:8px 2px;font-weight:600;font-size:14px;color:var(--muted);white-space:nowrap;flex-shrink:0;border-bottom:2px solid transparent}
+nav.main-nav a:hover{color:var(--text)}
+nav.main-nav a.active{color:var(--primary);border-bottom-color:var(--primary)}
+.header-actions{display:flex;gap:8px;align-items:center;flex-shrink:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid transparent;border-radius:10px;padding:10px 18px;font-weight:700;font-size:14px;white-space:nowrap;flex-shrink:0}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-primary:hover{background:#0c3e6b}
+.btn-accent{background:var(--accent);color:#fff}
+.btn-accent:hover{background:#047857}
+.btn-outline{background:#fff;border:1px solid var(--border);color:var(--text)}
+.btn-outline:hover{border-color:#cbd5e1;background:var(--surface)}
+.btn-danger{background:#fef2f2;border:1px solid #fecaca;color:var(--danger)}
+.btn-danger:hover{background:#fee2e2}
+.btn-sm{padding:8px 14px;font-size:13px}
+.btn-ghost{background:transparent;color:var(--muted);padding:8px 12px}
+.btn-ghost:hover{color:var(--text);background:var(--surface)}
+@media(max-width:1100px){.header-inner{height:auto;min-height:62px;flex-wrap:wrap;padding-top:10px;padding-bottom:10px;gap:12px}.main-nav{order:3;width:100%;overflow-x:auto;gap:18px;padding-bottom:4px}}
+@media(max-width:600px){.container{padding:0 16px}.header-inner>.logo{font-size:18px}.header-actions .btn{padding:8px 10px;font-size:12px}.bar-row{gap:6px}.bar-row span:first-child{width:110px;overflow-wrap:anywhere}.bar-row b{font-size:12px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important}}
+/* Hero — Welcoming Editorial Split */
+.hero{background:#ffffff;border-bottom:1px solid var(--border);padding:44px 0 36px}
+.hero-grid{display:grid;grid-template-columns:1.15fr 0.85fr;gap:32px;align-items:stretch}
+@media(max-width:960px){.hero-grid{grid-template-columns:1fr;gap:24px}}
+.hero-copy{display:flex;flex-direction:column;justify-content:center}
+.kicker-line{font-size:13px;font-weight:600;color:var(--primary);letter-spacing:-0.01em;margin-bottom:12px}
+.hero h1{font-size:clamp(30px,3.6vw,48px);line-height:1.12;letter-spacing:-0.03em;color:var(--text);max-width:640px}
+.hero p.hero-lead{color:var(--muted);margin:16px 0 24px;max-width:580px;font-size:16px;line-height:1.65}
+.search-box{background:#fff;border:1.5px solid var(--border);border-radius:12px;padding:6px;display:flex;gap:6px;max-width:620px;box-shadow:var(--shadow)}
+.search-box:focus-within{border-color:var(--primary2)}
+.search-box input{flex:1;border:none;outline:none;padding:10px 14px;border-radius:8px;color:var(--text);min-width:0}
+.search-box select{border:none;outline:none;background:var(--surface);border-radius:8px;padding:0 12px;color:var(--text);max-width:190px;font-size:14px}
+@media(max-width:640px){.search-box{flex-direction:column}.search-box select{max-width:none;padding:10px 12px}}
+.hero-ctas{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px;align-items:center}
+/* Hero Briefing Card */
+.hero-briefing{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:22px;display:flex;flex-direction:column;justify-content:space-between}
+.briefing-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-bottom:14px;border-bottom:1px solid var(--border)}
+.briefing-head h2{font-size:16px;font-weight:800;color:var(--text);letter-spacing:-0.015em}
+.briefing-list{display:flex;flex-direction:column;divide-y:1px solid var(--border);margin:6px 0}
+.briefing-item{padding:12px 0;border-bottom:1px solid var(--border)}
+.briefing-item:last-child{border-bottom:none}
+.briefing-meta{font-size:12px;color:var(--muted);margin-bottom:4px;display:flex;gap:6px;flex-wrap:wrap}
+.briefing-item a{font-size:14px;font-weight:700;color:var(--text);line-height:1.4;display:block}
+.briefing-item a:hover{color:var(--primary2);text-decoration:underline}
+/* KPI Strip */
+.kpi-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:28px;padding-top:24px;border-top:1px solid var(--border)}
+@media(max-width:760px){.kpi-strip{grid-template-columns:repeat(2,1fr)}}
+.kpi-cell{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:14px 16px}
+.kpi-val{font-size:26px;font-weight:800;color:var(--text);letter-spacing:-0.02em;display:block}
+.kpi-lbl{font-size:13px;color:var(--muted)}
+/* News Feed */
+.news-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.seg-tabs{display:inline-flex;gap:4px;padding:4px;background:var(--surface);border-radius:10px;border:1px solid var(--border);flex-wrap:wrap}
+.seg-tabs button{border:none;background:transparent;color:var(--muted);padding:7px 12px;border-radius:7px;font-size:13px;font-weight:600}
+.seg-tabs button.active{background:#fff;color:var(--text);box-shadow:0 1px 4px rgba(15,23,42,.08)}
+.news-search{padding:9px 14px;border:1px solid var(--border);border-radius:10px;background:#fff;min-width:240px;font-size:14px}
+.news-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+@media(max-width:980px){.news-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:640px){.news-grid{grid-template-columns:1fr}}
+.news-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:20px;display:flex;flex-direction:column;justify-content:space-between;gap:12px;transition:border-color .16s ease,transform .16s ease}
+.news-card:hover{border-color:#cbd5e1;transform:translateY(-2px)}
+.news-card.featured{grid-column:span 2;background:linear-gradient(180deg,#ffffff 0%,#f8fbff 100%)}
+@media(max-width:640px){.news-card.featured{grid-column:span 1}}
+.news-meta{font-size:12px;color:var(--muted);display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.news-cat-text{font-weight:700;color:var(--primary)}
+.news-cat-text.open{color:var(--accent)}
+.news-cat-text.warn{color:var(--warning)}
+.news-card h3{font-size:17px;line-height:1.35;color:var(--text);letter-spacing:-0.015em;margin:0}
+.news-card.featured h3{font-size:21px}
+.news-card p{font-size:14px;color:var(--muted);line-height:1.55;margin:0}
+.news-actions{display:flex;justify-content:space-between;align-items:center;gap:10px;padding-top:10px;border-top:1px solid var(--border);flex-wrap:wrap}
+.news-link{font-size:13px;font-weight:700;color:var(--primary2)}
+.news-link:hover{text-decoration:underline}
+.skeleton-box{background:var(--surface);border-radius:12px;min-height:160px;border:1px solid var(--border)}
+/* Guest Welcome CTA */
+.guest-cta{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:26px;display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;margin-top:24px}
 /* Ads */
-.ad-banner{background:#fff;border:2px dashed #cbd5e1;border-radius:12px;padding:14px;text-align:center;color:#94a3b8;font-size:12px;letter-spacing:.08em;text-transform:uppercase;margin:18px 0;min-height:90px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.ad-banner{background:#fff;border:1px dashed #cbd5e1;border-radius:12px;padding:14px;text-align:center;color:#94a3b8;font-size:12px;letter-spacing:.06em;text-transform:uppercase;margin:22px 0;min-height:84px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
 .ad-banner b{color:#64748b;font-size:13px;letter-spacing:0;text-transform:none}
-.ad-inline{background:#fffbeb;border:1px dashed #f59e0b;border-radius:12px;padding:12px;text-align:center;color:#92400e;font-size:13px;margin:16px 0}
-.ad-sidebar{background:#fff;border:2px dashed #cbd5e1;border-radius:12px;padding:20px;text-align:center;color:#94a3b8;font-size:12px;min-height:250px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+.ad-inline{background:#fff;border:1px solid var(--border);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:14px;margin:16px 0}
+.ad-sidebar{background:#fff;border:1px dashed #cbd5e1;border-radius:12px;padding:20px;text-align:center;color:#94a3b8;font-size:12px;min-height:240px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
 /* Layout */
 .section{padding:36px 0}
 .section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:20px;flex-wrap:wrap}
-.section-head h2{font-size:26px;color:var(--primary)}
-.section-head p{color:var(--muted)}
+.section-head h2{font-size:26px;color:var(--text);letter-spacing:-0.02em}
+.section-head p{color:var(--muted);font-size:15px}
 .grid{display:grid;gap:18px}
 .grid-2{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
 .grid-3{grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
 .grid-4{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
-.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:22px;box-shadow:var(--shadow);transition:.2s}
-.card:hover{transform:translateY(-3px);box-shadow:0 10px 30px rgba(15,76,129,.12)}
-.card h3{font-size:18px;margin-bottom:6px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:22px;box-shadow:var(--shadow);transition:border-color .16s ease,transform .16s ease}
+.card:hover{border-color:#cbd5e1;transform:translateY(-2px)}
+.card h3{font-size:18px;margin-bottom:6px;letter-spacing:-0.015em}
 .card p{color:var(--muted);font-size:14px}
-.badge{display:inline-block;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700}
+.card-kicker{font-size:12px;font-weight:700;color:var(--primary);display:block;margin-bottom:6px}
+.badge{display:inline-block;padding:3px 9px;border-radius:6px;font-size:12px;font-weight:700}
 .badge-blue{background:#eaf2fb;color:var(--primary)}
-.badge-green{background:#e6f9f3;color:#00897b}
-.badge-orange{background:#fff3e0;color:#e65100}
-.badge-gray{background:#f1f5f9;color:#64748b}
-.meta{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px;font-size:13px;color:var(--muted)}
+.badge-green{background:#ecfdf5;color:#047857}
+.badge-orange{background:#fff7ed;color:#c2410c}
+.badge-gray{background:var(--surface);color:var(--muted)}
+.meta{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;font-size:13px;color:var(--muted)}
 /* Filters */
 .filters{background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;box-shadow:var(--shadow)}
-.filters label{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;display:block;margin-bottom:6px}
-.filters select,.filters input{width:100%;padding:11px 14px;border:1.5px solid var(--border);border-radius:10px;background:#fff}
+.filters label{font-size:12px;font-weight:700;color:var(--muted);display:block;margin-bottom:6px}
+.filters select,.filters input{width:100%;padding:11px 14px;border:1px solid var(--border);border-radius:10px;background:#fff}
 .filters select:focus,.filters input:focus{outline:none;border-color:var(--primary2)}
 /* Questões */
 .q-layout{display:grid;grid-template-columns:1fr 300px;gap:20px;align-items:start}
@@ -85,12 +144,12 @@ nav.main-nav a.active,nav.main-nav a:hover{background:#eaf2fb;color:var(--primar
 .q-progress{height:8px;background:#e2e8f0;border-radius:999px;overflow:hidden;margin:14px 0 20px}
 .q-progress div{height:100%;background:linear-gradient(90deg,var(--primary),var(--accent));transition:.3s}
 .alternativas{display:flex;flex-direction:column;gap:10px;margin-top:16px}
-.alt{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border:2px solid var(--border);border-radius:12px;background:#fff;text-align:left;width:100%;transition:.15s}
+.alt{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border:1.5px solid var(--border);border-radius:12px;background:#fff;text-align:left;width:100%}
 .alt:hover{border-color:var(--primary2);background:#f8fbff}
 .alt.selected{border-color:var(--primary);background:#eaf2fb}
-.alt.correct{border-color:var(--success);background:#e6f9f3}
-.alt.wrong{border-color:var(--danger);background:#ffe8e3}
-.alt-letter{width:32px;height:32px;border-radius:50%;background:#f1f5f9;display:grid;place-items:center;font-weight:800;flex-shrink:0}
+.alt.correct{border-color:var(--success);background:#ecfdf5}
+.alt.wrong{border-color:var(--danger);background:#fef2f2}
+.alt-letter{width:32px;height:32px;border-radius:8px;background:var(--surface);display:grid;place-items:center;font-weight:800;flex-shrink:0}
 .alt.selected .alt-letter{background:var(--primary);color:#fff}
 .alt.correct .alt-letter{background:var(--success);color:#fff}
 .alt.wrong .alt-letter{background:var(--danger);color:#fff}
@@ -98,7 +157,7 @@ nav.main-nav a.active,nav.main-nav a:hover{background:#eaf2fb;color:var(--primar
 .explicacao h4{color:#166534;margin-bottom:6px}
 .timer{font-variant-numeric:tabular-nums;font-weight:800;font-size:20px;color:var(--primary)}
 /* Resultado */
-.result-hero{background:linear-gradient(135deg,var(--primary),var(--accent));color:#fff;border-radius:var(--radius);padding:28px;text-align:center}
+.result-hero{background:linear-gradient(135deg,var(--primary),#164e63);color:#fff;border-radius:var(--radius);padding:28px;text-align:center}
 .bar-row{display:flex;align-items:center;gap:12px;margin:10px 0}
 .bar-row span:first-child{width:160px;font-size:13px;font-weight:600}
 .bar{flex:1;height:12px;background:#e2e8f0;border-radius:999px;overflow:hidden}
@@ -113,18 +172,18 @@ nav.main-nav a.active,nav.main-nav a:hover{background:#eaf2fb;color:var(--primar
 .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 @media(max-width:700px){.form-grid{grid-template-columns:1fr}}
 .form-grid label{font-size:13px;font-weight:700;color:var(--muted);display:block;margin-bottom:6px}
-.form-grid input,.form-grid select,.form-grid textarea{width:100%;padding:11px 14px;border:1.5px solid var(--border);border-radius:10px}
+.form-grid input,.form-grid select,.form-grid textarea{width:100%;padding:11px 14px;border:1px solid var(--border);border-radius:10px}
 .form-grid textarea{min-height:90px;resize:vertical}
 .table{width:100%;border-collapse:collapse;font-size:14px}
 .table th{text-align:left;padding:10px;background:#f8fafc;color:var(--muted);font-size:12px;text-transform:uppercase}
 .table td{padding:12px 10px;border-top:1px solid var(--border);vertical-align:top}
 .table-wrap{overflow-x:auto;background:#fff;border:1px solid var(--border);border-radius:var(--radius)}
 /* Modal */
-.modal-back{position:fixed;inset:0;background:rgba(15,23,42,.6);display:none;place-items:center;z-index:200;padding:16px}
+.modal-back{position:fixed;inset:0;background:rgba(15,23,42,.55);display:none;place-items:center;z-index:200;padding:16px}
 .modal-back.open{display:grid}
-.modal{background:#fff;border-radius:20px;max-width:560px;width:100%;padding:28px;max-height:90vh;overflow:auto}
+.modal{background:#fff;border-radius:16px;max-width:560px;width:100%;padding:28px;max-height:90vh;overflow:auto;border:1px solid var(--border);box-shadow:0 20px 50px rgba(15,23,42,.2)}
 .modal h3{margin-bottom:6px}
-.modal input,.modal select,.modal textarea{width:100%;padding:12px 14px;border:1.5px solid var(--border);border-radius:10px;margin-top:6px;margin-bottom:12px}
+.modal input,.modal select,.modal textarea{width:100%;padding:12px 14px;border:1px solid var(--border);border-radius:10px;margin-top:6px;margin-bottom:12px}
 /* Footer */
 footer{background:#0f172a;color:#94a3b8;padding:36px 0;margin-top:40px}
 footer a{color:#cbd5e1}
@@ -135,52 +194,53 @@ footer a{color:#cbd5e1}
 .empty b{color:var(--text)}
 /* Coletor */
 .collector-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 18px}
-.collector-tabs button{border:2px solid var(--border);background:#fff;color:var(--muted);border-radius:12px;padding:10px 16px;font-weight:700;font-size:14px}
+.collector-tabs button{border:1.5px solid var(--border);background:#fff;color:var(--muted);border-radius:10px;padding:10px 16px;font-weight:700;font-size:14px}
 .collector-tabs button.active{border-color:var(--primary);background:#eaf2fb;color:var(--primary)}
 .banca-checks{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
-.banca-check{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1.5px solid var(--border);border-radius:10px;background:#f8fafc;font-size:13px;font-weight:600;cursor:pointer;user-select:none}
+.banca-check{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid var(--border);border-radius:8px;background:#f8fafc;font-size:13px;font-weight:600;cursor:pointer;user-select:none}
 .banca-check input{width:auto!important;margin:0}
-.collector-item{border:1.5px solid var(--border);border-radius:14px;padding:18px;background:#fff;margin-bottom:14px;box-shadow:var(--shadow)}
+.collector-item{border:1px solid var(--border);border-radius:14px;padding:18px;background:#fff;margin-bottom:14px;box-shadow:var(--shadow)}
 .collector-item.dup{border-color:#f59e0b;background:#fffbeb}
 .collector-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border)}
 .collector-badge-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .collector-alert{padding:12px 14px;border-radius:12px;font-size:14px;margin-top:12px}
-.collector-alert.error{background:#ffe8e3;color:#9a3412;border:1px solid #fdba74}
+.collector-alert.error{background:#fef2f2;color:#9a3412;border:1px solid #fdba74}
 .collector-alert.info{background:#eaf2fb;color:var(--primary);border:1px solid #bfdbfe}
 /* Auth */
-.auth-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:#f1f5f9;padding:4px;border-radius:12px;margin:14px 0 16px}
-.auth-tabs button{border:none;background:transparent;color:var(--muted);padding:9px 8px;border-radius:9px;font-weight:700;font-size:13px;transition:.15s}
-.auth-tabs button.active{background:#fff;color:var(--primary);box-shadow:0 2px 8px rgba(15,76,129,.08)}
+.auth-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:var(--surface);padding:4px;border-radius:10px;margin:14px 0 16px}
+.auth-tabs button{border:none;background:transparent;color:var(--muted);padding:9px 8px;border-radius:7px;font-weight:700;font-size:13px}
+.auth-tabs button.active{background:#fff;color:var(--primary);box-shadow:0 1px 4px rgba(15,23,42,.08)}
 .auth-label{display:block;font-size:13px;font-weight:700;color:var(--muted)}
 .auth-divider{display:flex;align-items:center;gap:12px;margin:18px 0;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
 .auth-divider::before,.auth-divider::after{content:'';flex:1;height:1px;background:var(--border)}
 .auth-msg{font-size:13px;padding:10px 12px;border-radius:10px;margin-bottom:12px}
-.auth-msg.error{background:#ffe8e3;color:#9a3412;border:1px solid #fdba74}
-.auth-msg.success{background:#e6f9f3;color:#0f5132;border:1px solid #a7f3d0}
+.auth-msg.error{background:#fef2f2;color:#9a3412;border:1px solid #fdba74}
+.auth-msg.success{background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0}
 </style>
 </head>
 <body>
-<div id="serverNotice" class="hidden" role="alert" style="padding:12px;text-align:center;background:#fff1e8;color:#9a3412"></div>
-<div id="loadingScreen" style="padding:50px;text-align:center;color:#0f4c81">Verificando sua sessão…</div>
-<div id="appShell" class="hidden">
+<div id="serverNotice" class="hidden" role="alert" style="padding:10px 16px;text-align:center;background:#fff7ed;color:#9a3412;font-size:13px;border-bottom:1px solid #fed7aa"></div>
+<div id="appShell">
 <header>
   <div class="container header-inner">
     <a href="#" class="logo" onclick="showSection('inicio');return false">
-      <div class="logo-badge">🎯</div>
+      <div class="logo-mark" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+      </div>
       <span>Simula<em>Concurso</em></span>
     </a>
-    <nav class="main-nav" id="mainNav">
+    <nav class="main-nav" id="mainNav" aria-label="Navegação principal">
       <a href="#" data-sec="inicio" class="active" onclick="showSection('inicio');return false">Início</a>
+      <a href="#" data-sec="noticias" onclick="showSection('noticias');return false">Notícias</a>
       <a href="#" data-sec="cargos" onclick="showSection('cargos');return false">Cargos</a>
       <a href="#" data-sec="materias" onclick="showSection('materias');return false">Matérias</a>
       <a href="#" data-sec="simulados" onclick="showSection('simulados');return false">Simulados</a>
-      <a href="#" data-sec="questoes" onclick="showSection('questoes');return false">Questões</a>
       <a href="#" data-sec="desempenho" onclick="showSection('desempenho');return false">Desempenho</a>
     </nav>
-    <div style="display:flex;gap:8px;align-items:center">
-      <button class="btn btn-outline btn-sm" id="accountButton" onclick="openAccount()">👤 Entrar / cadastrar</button>
-      <button class="btn btn-outline btn-sm" onclick="openAdminLogin()">🔐 Admin</button>
-      <button class="btn btn-primary btn-sm" onclick="showSection('simulados')">Começar agora →</button>
+    <div class="header-actions">
+      <button type="button" class="btn btn-ghost btn-sm" id="accountButton" onclick="openAccount()">Entrar / cadastrar</button>
+      <button type="button" class="btn btn-outline btn-sm hidden" id="adminHeaderBtn" onclick="openAdminLogin()">Painel Admin</button>
+      <button type="button" class="btn btn-primary btn-sm" onclick="showSection('simulados')">Começar simulado</button>
     </div>
   </div>
 </header>
@@ -189,52 +249,134 @@ footer a{color:#cbd5e1}
 <section id="sec-inicio">
   <div class="hero">
     <div class="container">
-      <span class="badge" style="background:rgba(255,255,255,.2);color:#fff">100% GRATUITO • COM GABARITO COMENTADO</span>
-      <h1>Simulados de questões para concurso, separados por cargo e matéria</h1>
-      <p>Treine por cargo e matéria com enunciados completos, alternativas e gabarito comentado direto na plataforma. Gratuito para estudar.</p>
-      <div class="search-box">
-        <input id="heroSearch" placeholder="Busque por cargo, matéria ou palavra-chave...">
-        <select id="heroCargo"><option value="">Todos os cargos</option></select>
-        <button class="btn btn-accent" onclick="heroSearchGo()">Buscar</button>
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <p class="kicker-line">Plataforma gratuita · Questões comentadas e editais atualizados</p>
+          <h1>Prepare-se para concursos públicos com simulados reais e notícias do dia</h1>
+          <p class="hero-lead">Acompanhe novos editais abertos, autorizações e prorrogações em todo o Brasil e pratique por cargo, matéria e banca diretamente na plataforma.</p>
+          <div class="search-box">
+            <input id="heroSearch" placeholder="Busque questões por cargo, matéria ou banca..." aria-label="Buscar questões">
+            <select id="heroCargo" aria-label="Filtrar por cargo"><option value="">Todos os cargos</option></select>
+            <button type="button" class="btn btn-accent" onclick="heroSearchGo()">Buscar</button>
+          </div>
+          <div class="hero-ctas">
+            <button type="button" class="btn btn-primary" onclick="showSection('simulados')">Acessar simulado</button>
+            <button type="button" class="btn btn-outline" onclick="showSection('noticias')">Ver notícias de concursos</button>
+            <button type="button" class="btn btn-ghost" id="heroAuthBtn" onclick="openAccount()">Entrar ou criar conta</button>
+          </div>
+        </div>
+
+        <aside class="hero-briefing" aria-label="Destaques de novos concursos">
+          <div>
+            <div class="briefing-head">
+              <h2>Radar de novos concursos</h2>
+              <button type="button" class="btn btn-outline btn-sm" onclick="loadConcursoNews(true)">Atualizar</button>
+            </div>
+            <div class="briefing-list" id="heroNewsBriefing">
+              <div class="briefing-item"><p style="font-size:13px;color:var(--muted)">Carregando editais e notícias recentes…</p></div>
+            </div>
+          </div>
+          <div style="padding-top:12px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+            <span id="newsUpdatedHero" style="font-size:12px;color:var(--muted)">Fontes nacionais atualizadas</span>
+            <a href="#homeNewsSection" onclick="showSection('noticias');return false" style="font-size:13px;font-weight:700">Ver todas as notícias →</a>
+          </div>
+        </aside>
       </div>
-      <div class="hero-stats">
-        <div><b id="statQuestoes">0</b><span>Questões cadastradas</span></div>
-        <div><b id="statCargos">0</b><span>Cargos disponíveis</span></div>
-        <div><b id="statMaterias">0</b><span>Matérias</span></div>
-        <div><b id="statSimulados">0</b><span>Simulados realizados</span></div>
+
+      <div class="kpi-strip tabular">
+        <div class="kpi-cell"><b class="kpi-val" id="statQuestoes">0</b><span class="kpi-lbl">Questões com gabarito comentado</span></div>
+        <div class="kpi-cell"><b class="kpi-val" id="statCargos">0</b><span class="kpi-lbl">Cargos organizados por área</span></div>
+        <div class="kpi-cell"><b class="kpi-val" id="statMaterias">0</b><span class="kpi-lbl">Matérias de prova</span></div>
+        <div class="kpi-cell"><b class="kpi-val" id="statNoticias">0</b><span class="kpi-lbl">Notícias de concursos disponíveis</span></div>
       </div>
     </div>
   </div>
 
   <div class="container">
-    <div class="ad-banner"><b>📢 Espaço para anúncio — Google AdSense</b><span>Banner 728×90 • Substitua este bloco pelo código do AdSense</span></div>
+    <!-- NOTÍCIAS DE CONCURSOS -->
+    <div class="section" id="homeNewsSection">
+      <div class="section-head">
+        <div>
+          <h2>Notícias sobre novos concursos</h2>
+          <p>Editais publicados, certames autorizados, prorrogações e oportunidades abertas no país.</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" class="btn btn-outline btn-sm" onclick="loadConcursoNews(true)">Atualizar notícias</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="showSection('noticias')">Abrir central de notícias →</button>
+        </div>
+      </div>
+      <div class="news-toolbar">
+        <div class="seg-tabs" id="homeNewsTabs" role="tablist" aria-label="Filtrar notícias por status">
+          <button type="button" class="active" data-ncat="all" onclick="setNewsCategory('all')">Todas</button>
+          <button type="button" data-ncat="edital_aberto" onclick="setNewsCategory('edital_aberto')">Edital aberto</button>
+          <button type="button" data-ncat="autorizado_previsto" onclick="setNewsCategory('autorizado_previsto')">Previsto / Autorizado</button>
+          <button type="button" data-ncat="prorrogado_retificado" onclick="setNewsCategory('prorrogado_retificado')">Prorrogado / Retificado</button>
+        </div>
+        <input id="homeNewsSearch" class="news-search" placeholder="Filtrar por órgão, estado ou cargo..." oninput="setNewsSearch(this.value)">
+      </div>
+      <div class="news-grid" id="homeNewsGrid"></div>
+    </div>
+
+    <div class="ad-banner"><b>Espaço para anúncio — Google AdSense</b><span>Banner 728×90 • Substitua este bloco pelo código do AdSense</span></div>
 
     <div class="section">
       <div class="section-head">
-        <div><h2>Escolha seu cargo</h2><p>Simulados organizados por cargo. Clique para ver as matérias e questões daquele cargo.</p></div>
-        <button class="btn btn-outline" onclick="showSection('cargos')">Ver todos →</button>
+        <div><h2>Escolha seu cargo</h2><p>Simulados organizados por cargo. Clique para treinar as matérias específicas da área.</p></div>
+        <button type="button" class="btn btn-outline btn-sm" onclick="showSection('cargos')">Ver todos os cargos →</button>
       </div>
       <div class="grid grid-3" id="homeCargos"></div>
     </div>
 
     <div class="section">
       <div class="section-head">
-        <div><h2>Matérias mais buscadas</h2><p>Questões separadas por matéria para você focar no que mais cai.</p></div>
-        <button class="btn btn-outline" onclick="showSection('materias')">Ver todas →</button>
+        <div><h2>Matérias mais buscadas</h2><p>Questões separadas por disciplina para você reforçar os pontos que mais caem.</p></div>
+        <button type="button" class="btn btn-outline btn-sm" onclick="showSection('materias')">Ver todas as matérias →</button>
       </div>
       <div class="grid grid-4" id="homeMaterias"></div>
     </div>
 
-    <div class="ad-inline">💡 <b>Dica:</b> use o <b>Modo Treino</b> para estudar com explicação imediata, ou o <b>Modo Simulado</b> para treinar com cronômetro como na prova real.</div>
-
     <div class="section">
-      <div class="section-head"><div><h2>Como funciona</h2><p>Simples, rápido e gratuito.</p></div></div>
+      <div class="section-head"><div><h2>Como funciona o SimulaConcurso</h2><p>Da leitura do edital ao treino cronometrado, sem custo.</p></div></div>
       <div class="grid grid-3">
-        <div class="card"><div style="font-size:32px">1️⃣</div><h3>Escolha cargo e matéria</h3><p>Filtre por cargo, matéria, banca ou ano. Monte um simulado do seu jeito.</p></div>
-        <div class="card"><div style="font-size:32px">2️⃣</div><h3>Responda e aprenda</h3><p>Veja o gabarito comentado na hora (modo treino) ou ao final (modo simulado).</p></div>
-        <div class="card"><div style="font-size:32px">3️⃣</div><h3>Acompanhe seu progresso</h3><p>Veja acertos, erros e desempenho por matéria para revisar o que precisa.</p></div>
+        <div class="card"><span class="card-kicker">01. Escolha o foco</span><h3>Selecione cargo e matéria</h3><p>Explore o catálogo aberto por cargo ou filtre questões específicas por disciplina e banca.</p></div>
+        <div class="card"><span class="card-kicker">02. Pratique na hora</span><h3>Modo treino ou simulado real</h3><p>Receba explicação imediata a cada questão no modo treino ou simule o tempo oficial da prova.</p></div>
+        <div class="card"><span class="card-kicker">03. Evolua com dados</span><h3>Salve seu histórico</h3><p>Crie sua conta gratuita para registrar seus simulados e identificar as matérias com menor aproveitamento.</p></div>
+      </div>
+      <div class="guest-cta" id="guestCtaBanner">
+        <div>
+          <h3 style="font-size:19px;margin-bottom:4px">Entre para acessar os simulados e acompanhar seu aproveitamento</h3>
+          <p style="font-size:14px;color:var(--muted)">O portal de notícias e a consulta de cargos são abertos. Crie sua conta gratuita ou faça login para liberar os simulados completos e salvar seu histórico.</p>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <button type="button" class="btn btn-primary" onclick="openAccount('register')">Criar conta gratuita</button>
+          <button type="button" class="btn btn-outline" onclick="openAccount('login')">Já tenho conta</button>
+        </div>
       </div>
     </div>
+  </div>
+</section>
+
+<!-- NOTÍCIAS -->
+<section id="sec-noticias" class="hidden">
+  <div class="container section">
+    <div class="section-head">
+      <div>
+        <h2>Central de notícias de concursos</h2>
+        <p>Acompanhe novos editais, autorizações, seleções abertas e alterações de cronograma.</p>
+      </div>
+      <button type="button" class="btn btn-outline btn-sm" onclick="loadConcursoNews(true)">Atualizar agora</button>
+    </div>
+    <div class="news-toolbar">
+      <div class="seg-tabs" id="pageNewsTabs" role="tablist" aria-label="Filtrar notícias">
+        <button type="button" class="active" data-ncat="all" onclick="setNewsCategory('all')">Todas</button>
+        <button type="button" data-ncat="edital_aberto" onclick="setNewsCategory('edital_aberto')">Edital aberto</button>
+        <button type="button" data-ncat="autorizado_previsto" onclick="setNewsCategory('autorizado_previsto')">Previsto / Autorizado</button>
+        <button type="button" data-ncat="prorrogado_retificado" onclick="setNewsCategory('prorrogado_retificado')">Prorrogado / Retificado</button>
+      </div>
+      <input id="pageNewsSearch" class="news-search" placeholder="Filtrar notícias..." oninput="setNewsSearch(this.value)">
+    </div>
+    <p id="newsMetaBar" style="font-size:13px;color:var(--muted);margin-bottom:16px"></p>
+    <div class="news-grid" id="allNewsGrid"></div>
   </div>
 </section>
 
@@ -597,25 +739,28 @@ footer a{color:#cbd5e1}
   <div class="container">
     <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:20px">
       <div>
-        <div class="logo" style="color:#fff"><div class="logo-badge">🎯</div><span>Simula<em>Concurso</em></span></div>
-        <p style="max-width:420px;margin-top:10px;font-size:14px">Site gratuito de simulados de questões para concurso, separados por cargo e matéria, com gabarito comentado. Mantido por anúncios.</p>
+        <div class="logo" style="color:#fff"><div class="logo-mark" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></div><span>Simula<em>Concurso</em></span></div>
+        <p style="max-width:420px;margin-top:10px;font-size:14px">Site gratuito de simulados de questões para concurso, separados por cargo e matéria, com gabarito comentado e notícias sobre novos editais.</p>
       </div>
       <div style="display:flex;gap:40px;flex-wrap:wrap">
-        <div><b style="color:#fff">Navegação</b><br><a href="#" onclick="showSection('cargos');return false">Cargos</a><br><a href="#" onclick="showSection('materias');return false">Matérias</a><br><a href="#" onclick="showSection('simulados');return false">Simulados</a></div>
-        <div><b style="color:#fff">Admin</b><br><a href="#" onclick="openAdminLogin();return false">Painel administrativo</a><br><a href="#" onclick="openAdminLogin();return false">Adicionar questões</a></div>
+        <div><b style="color:#fff">Navegação</b><br><a href="#" onclick="showSection('noticias');return false">Notícias de concursos</a><br><a href="#" onclick="showSection('cargos');return false">Cargos</a><br><a href="#" onclick="showSection('materias');return false">Matérias</a><br><a href="#" onclick="showSection('simulados');return false">Simulados</a></div>
+        <div><b style="color:#fff">Conta e gestão</b><br><a href="#" onclick="openAccount();return false">Entrar / cadastrar</a><br><a href="#" onclick="openAdminLogin();return false">Painel administrativo</a></div>
       </div>
     </div>
-    <p style="margin-top:24px;font-size:12px;border-top:1px solid #1e293b;padding-top:16px">© 2026 SimulaConcurso • Conteúdo educacional gratuito • As questões são exemplos para estudo. Verifique sempre o edital oficial do seu concurso.</p>
+    <p style="margin-top:24px;font-size:12px;border-top:1px solid #1e293b;padding-top:16px">© 2026 SimulaConcurso • Conteúdo educacional gratuito • As questões são para fins de estudo. Verifique sempre o edital oficial do seu concurso.</p>
   </div>
 </footer>
 </div><!-- appShell -->
 
-<!-- CONTA -->
-<section id="authScreen" class="hidden" style="min-height:90vh;padding:40px 20px;display:flex;align-items:center;justify-content:center">
- <div class="modal" style="max-width:480px;box-shadow:var(--shadow)">
-  <div class="logo" style="margin-bottom:14px"><div class="logo-badge">🎯</div><span>Simula<em>Concurso</em></span></div>
-  <h2 id="authTitle">Entre para estudar</h2>
-  <p id="authSubtitle" style="color:var(--muted);font-size:14px;margin:6px 0 12px">Acesse com seu e-mail e senha ou conta Google para fazer simulados e salvar seu desempenho no Firebase.</p>
+<!-- MODAL CONTA -->
+<div class="modal-back" id="authScreen" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+ <div class="modal" style="max-width:480px;position:relative">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+    <div class="logo"><div class="logo-mark" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></div><span>Simula<em>Concurso</em></span></div>
+    <button type="button" class="btn btn-ghost btn-sm" onclick="closeAuthModal()" aria-label="Fechar janela de login">Continuar sem entrar ✕</button>
+  </div>
+  <h2 id="authTitle">Entre para salvar seu progresso</h2>
+  <p id="authSubtitle" style="color:var(--muted);font-size:14px;margin:6px 0 12px">Acesse com seu e-mail e senha ou conta Google para salvar seu histórico de simulados e evolução por matéria.</p>
 
   <p id="accountError" class="auth-msg error hidden" role="alert"></p>
   <p id="accountSuccess" class="auth-msg success hidden" role="status"></p>
@@ -658,31 +803,31 @@ footer a{color:#cbd5e1}
     <label class="auth-label" for="resetEmail">E-mail cadastrado *</label>
     <input id="resetEmail" type="email" autocomplete="email" placeholder="seuemail@exemplo.com" required>
     <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:4px">
-     <button type="submit" id="resetPassBtn" class="btn btn-primary" style="flex:1;justify-content:center">📧 Enviar link de recuperação</button>
+     <button type="submit" id="resetPassBtn" class="btn btn-primary" style="flex:1;justify-content:center">Enviar link de recuperação</button>
      <button type="button" class="btn btn-outline btn-sm" onclick="setAuthMode('login')">Voltar</button>
     </div>
    </form>
 
    <div class="auth-divider">ou</div>
-   <button type="button" id="googleSignInBtn" class="btn btn-outline" style="width:100%;justify-content:center" onclick="signInGoogleAccount()">🔐 Entrar com Google</button>
+   <button type="button" id="googleSignInBtn" class="btn btn-outline" style="width:100%;justify-content:center" onclick="signInGoogleAccount()">Entrar com Google</button>
   </div>
 
   <!-- Confirmação de E-mail -->
   <div id="verifyEmailBox" class="hidden" style="margin-top:8px">
    <div style="background:#f8fafc;border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:14px">
-    <h3 style="font-size:16px;margin-bottom:6px">📩 Confirme seu e-mail para continuar</h3>
+    <h3 style="font-size:16px;margin-bottom:6px">Confirme seu e-mail para continuar</h3>
     <p style="font-size:14px;color:var(--muted)">Enviamos um link de verificação para <b id="verifyEmailAddr" style="color:var(--text)"></b>. Abra sua caixa de entrada (ou pasta de spam), clique no link e depois toque em continuar.</p>
    </div>
    <div style="display:flex;flex-direction:column;gap:8px">
-    <button type="button" id="refreshVerifyBtn" class="btn btn-primary" style="justify-content:center" onclick="refreshEmailVerification()">✅ Já confirmei meu e-mail, entrar</button>
-    <button type="button" id="resendVerifyBtn" class="btn btn-outline" style="justify-content:center" onclick="resendEmailVerification()">📩 Reenviar e-mail de confirmação</button>
-    <button type="button" class="btn btn-ghost btn-sm" style="justify-content:center" onclick="logoutAccount()">← Usar outra conta</button>
+    <button type="button" id="refreshVerifyBtn" class="btn btn-primary" style="justify-content:center" onclick="refreshEmailVerification()">Já confirmei meu e-mail, entrar</button>
+    <button type="button" id="resendVerifyBtn" class="btn btn-outline" style="justify-content:center" onclick="resendEmailVerification()">Reenviar e-mail de confirmação</button>
+    <button type="button" class="btn btn-ghost btn-sm" style="justify-content:center" onclick="logoutAccount()">Usar outra conta</button>
    </div>
   </div>
 
-  <p style="margin-top:18px;font-size:12px;color:var(--muted)">Autenticação gratuita via Google Firebase. Seus simulados e evolução ficam salvos na sua conta.</p>
+  <p style="margin-top:18px;font-size:12px;color:var(--muted)">Autenticação segura via Google Firebase. As notícias e o catálogo de cargos são abertos, e os simulados são liberados após o login.</p>
  </div>
-</section>
+</div>
 
 <!-- MODAL QUESTÃO -->
 <div class="modal-back" id="questaoModal">
@@ -852,87 +997,181 @@ function setAuthMode(mode){
  }
  setAuthMessages('','');
 }
+let pendingAuthSection = '';
+let pendingAction = null;
+let publicSummary = { questoesCount: 0, countsByCargo: {}, countsByMateria: {} };
+function isAuthenticatedUser(){
+  return Boolean(currentUser && currentUser.emailVerified);
+}
+function requireAuthForSimulado(message='Os simulados são exclusivos para usuários autenticados. Entre ou crie sua conta gratuita para continuar.', targetSection='simulados', action=null){
+  if(isAuthenticatedUser()) return true;
+  pendingAuthSection = targetSection || 'simulados';
+  pendingAction = action;
+  if(currentUser && !currentUser.emailVerified){
+    showVerifyEmailScreen(currentUser, 'Confirme seu e-mail para liberar o acesso aos simulados.');
+  } else {
+    openAuthModal('login', message);
+  }
+  return false;
+}
+function openAuthModal(mode='login', message='', successMsg=''){
+  setAuthMode(mode);
+  document.getElementById('authTitle').textContent='Entre para acessar os simulados';
+  document.getElementById('authSubtitle').textContent='Acesse com seu e-mail e senha ou conta Google para responder aos simulados e salvar seu histórico.';
+  document.getElementById('authMainBox').classList.remove('hidden');
+  document.getElementById('verifyEmailBox').classList.add('hidden');
+  document.getElementById('authScreen').classList.add('open');
+  setAuthMessages(message, successMsg);
+}
+function closeAuthModal(){
+  pendingAuthSection='';
+  pendingAction=null;
+  document.getElementById('authScreen').classList.remove('open');
+}
 function showVerifyEmailScreen(user, notice=''){
- const samePendingUser=currentUser && user && currentUser.id===user.id && !document.getElementById('verifyEmailBox').classList.contains('hidden');
- const prevSuccess=samePendingUser ? (document.getElementById('accountSuccess')?.textContent || '') : '';
- currentUser=user; isAdmin=false; siteReady=false;
- document.getElementById('appShell').classList.add('hidden');
- document.getElementById('loadingScreen').classList.add('hidden');
- document.getElementById('authScreen').classList.remove('hidden');
- document.getElementById('authMainBox').classList.add('hidden');
- document.getElementById('verifyEmailBox').classList.remove('hidden');
- document.getElementById('verifyEmailAddr').textContent=user?.email || '';
- document.getElementById('authTitle').textContent='Verifique seu e-mail';
- document.getElementById('authSubtitle').textContent='Falta só confirmar seu endereço de e-mail para liberar o acesso ao SimulaConcurso.';
- setAuthMessages('', notice || prevSuccess || 'Confira sua caixa de entrada e clique no link enviado para ativar sua conta.');
+  const samePendingUser=currentUser && user && currentUser.id===user.id && !document.getElementById('verifyEmailBox').classList.contains('hidden');
+  const prevSuccess=samePendingUser ? (document.getElementById('accountSuccess')?.textContent || '') : '';
+  currentUser=user; isAdmin=false;
+  document.getElementById('authMainBox').classList.add('hidden');
+  document.getElementById('verifyEmailBox').classList.remove('hidden');
+  document.getElementById('verifyEmailAddr').textContent=user?.email || '';
+  document.getElementById('authTitle').textContent='Verifique seu e-mail';
+  document.getElementById('authSubtitle').textContent='Falta só confirmar seu endereço de e-mail para liberar o acesso aos simulados.';
+  document.getElementById('authScreen').classList.add('open');
+  setAuthMessages('', notice || prevSuccess || 'Confira sua caixa de entrada e clique no link enviado para ativar sua conta.');
+}
+async function loadPublicPreviewCatalog(){
+  if(isAuthenticatedUser()) return;
+  try{
+    const resp = await fetch('/api/public-summary');
+    if(!resp.ok) return;
+    const summary = await resp.json();
+    if(isAuthenticatedUser()) return;
+    DB = {
+      cargos: Array.isArray(summary.cargos) ? summary.cargos : [],
+      materias: Array.isArray(summary.materias) ? summary.materias : [],
+      questoes: [],
+    };
+    publicSummary = {
+      questoesCount: Number(summary.questoesCount) || 0,
+      countsByCargo: (summary.countsByCargo && typeof summary.countsByCargo === 'object') ? summary.countsByCargo : {},
+      countsByMateria: (summary.countsByMateria && typeof summary.countsByMateria === 'object') ? summary.countsByMateria : {},
+    };
+    catalogVersion = 0;
+    siteReady = false;
+    refreshSelects();
+    renderHome();
+    renderCargosPage();
+    renderMateriasPage();
+    renderHistorico();
+  }catch(_){}
 }
 function showGuest(message='', successMsg=''){
- resolveConfirm(false);
- if(currentSim?.timerInt)clearInterval(currentSim.timerInt);currentSim=null;lastResult=null;currentUser=null;isAdmin=false;siteReady=false;historyCache=[];DB={cargos:[],materias:[],questoes:[]};catalogVersion=0;
- document.querySelectorAll('.modal-back.open').forEach(el=>el.classList.remove('open'));
- for(const id of ['homeCargos','homeMaterias','allCargos','allMaterias','historicoBox','perfConteudo','resRevisao','resPorMateria','qAlternativas','qExplicacaoBox','qFonte','admQuestoesBody','admCargosGrid','admMateriasGrid']){const el=document.getElementById(id);if(el)el.innerHTML='';}
- document.getElementById('qEnunciado').textContent='';
- document.getElementById('authTitle').textContent='Entre para estudar';
- document.getElementById('authSubtitle').textContent='Acesse com seu e-mail e senha ou conta Google para fazer simulados e salvar seu desempenho no Firebase.';
- document.getElementById('authMainBox').classList.remove('hidden');
- document.getElementById('verifyEmailBox').classList.add('hidden');
- document.getElementById('appShell').classList.add('hidden');document.getElementById('loadingScreen').classList.add('hidden');document.getElementById('authScreen').classList.remove('hidden');
- setAuthMessages(message, successMsg);
+  resolveConfirm(false);
+  if(currentSim?.timerInt)clearInterval(currentSim.timerInt);
+  currentSim=null;lastResult=null;currentUser=null;isAdmin=false;siteReady=false;historyCache=[];DB={cargos:DB.cargos||[],materias:DB.materias||[],questoes:[]};catalogVersion=0;
+  document.getElementById('questoesActive').classList.add('hidden');
+  document.getElementById('resultadoBox').classList.add('hidden');
+  document.getElementById('questoesEmpty').classList.remove('hidden');
+  document.querySelectorAll('.modal-back.open').forEach(el=>{if(el.id!=='authScreen')el.classList.remove('open');});
+  document.getElementById('serverNotice').classList.add('hidden');
+  updateAccountButton();
+  const guestBanner=document.getElementById('guestCtaBanner');
+  if(guestBanner) guestBanner.classList.remove('hidden');
+  const heroAuthBtn=document.getElementById('heroAuthBtn');
+  if(heroAuthBtn) heroAuthBtn.classList.remove('hidden');
+  const admHdr=document.getElementById('adminHeaderBtn');
+  if(admHdr) admHdr.classList.add('hidden');
+  loadPublicPreviewCatalog();
+  if(message || successMsg){
+    openAuthModal('login', message, successMsg);
+  }else{
+    closeAuthModal();
+    showSection('inicio');
+  }
 }
 let activatingPromise = null;
 async function activateUser(user){
- if(!user) return;
- if(!user.emailVerified){
-   showVerifyEmailScreen(user);
-   return;
- }
- if(currentUser && currentUser.id === user.id && currentUser.role === user.role && siteReady) return;
- if(activatingPromise) return activatingPromise;
- activatingPromise = (async()=>{
-   currentUser=user;isAdmin=user.role==='admin';
-   const fb = window.FirebaseBridge;
-   const [catalog,history] = fb
-     ? await Promise.all([fb.loadCatalog(isAdmin), fb.loadResults(user.id)])
-     : await Promise.all([api('catalog'), api('results')]);
-   DB=catalog.catalog;catalogVersion=catalog.version;historyCache=history.results;siteReady=true;
-   if(catalog.seededLocally){
-     document.getElementById('serverNotice').textContent='Catálogo inicial carregado localmente. Um administrador precisa entrar uma vez para gravar o catálogo no Firestore.';
-     document.getElementById('serverNotice').classList.remove('hidden');
-   } else {
-     document.getElementById('serverNotice').classList.add('hidden');
-   }
-   refreshSelects();renderHome();renderCargosPage();renderMateriasPage();renderHistorico();updateAccountButton();
-   document.getElementById('verifyEmailBox').classList.add('hidden');
-   document.getElementById('authMainBox').classList.remove('hidden');
-   document.getElementById('loadingScreen').classList.add('hidden');document.getElementById('authScreen').classList.add('hidden');document.getElementById('appShell').classList.remove('hidden');
-   showSection('inicio');
- })();
- try { await activatingPromise; }
- finally { activatingPromise = null; }
+  if(!user) return;
+  if(!user.emailVerified){
+    showVerifyEmailScreen(user);
+    return;
+  }
+  if(currentUser && currentUser.id === user.id && currentUser.role === user.role && siteReady && catalogVersion > 0) return;
+  if(activatingPromise) return activatingPromise;
+  activatingPromise = (async()=>{
+    currentUser=user;isAdmin=user.role==='admin';
+    const fb = window.FirebaseBridge;
+    const [catalog,history] = fb
+      ? await Promise.all([fb.loadCatalog(isAdmin), fb.loadResults(user.id)])
+      : await Promise.all([api('catalog'), api('results')]);
+    DB=catalog.catalog;catalogVersion=catalog.version;historyCache=history.results;siteReady=true;
+    publicSummary = { questoesCount: DB.questoes.length, countsByCargo: {}, countsByMateria: {} };
+    if(catalog.seededLocally){
+      document.getElementById('serverNotice').textContent='Catálogo inicial carregado localmente. Um administrador precisa entrar uma vez para gravar o catálogo no Firestore.';
+      document.getElementById('serverNotice').classList.remove('hidden');
+    } else {
+      document.getElementById('serverNotice').classList.add('hidden');
+    }
+    refreshSelects();renderHome();renderCargosPage();renderMateriasPage();renderHistorico();updateAccountButton();
+    const guestBanner=document.getElementById('guestCtaBanner');
+    if(guestBanner) guestBanner.classList.add('hidden');
+    const heroAuthBtn=document.getElementById('heroAuthBtn');
+    if(heroAuthBtn) heroAuthBtn.classList.add('hidden');
+    const admHdr=document.getElementById('adminHeaderBtn');
+    if(admHdr) admHdr.classList.toggle('hidden', !isAdmin);
+    document.getElementById('verifyEmailBox').classList.add('hidden');
+    document.getElementById('authMainBox').classList.remove('hidden');
+    document.getElementById('authScreen').classList.remove('open');
+    const action = pendingAction;
+    const target = pendingAuthSection;
+    pendingAction = null;
+    pendingAuthSection = '';
+    if(action){
+      if(action.type==='heroSearch'){
+        const hs = document.getElementById('heroSearch');
+        const hc = document.getElementById('heroCargo');
+        if(hs && typeof action.q==='string') hs.value = action.q;
+        if(hc && typeof action.cargoId==='string') hc.value = action.cargoId;
+        heroSearchGo();
+        return;
+      }
+      if(action.type==='simuladoSetup'){
+        if(action.materiaId) goMateria(action.cargoId, action.materiaId);
+        else goCargo(action.cargoId);
+        return;
+      }
+    }
+    if(target && (target!=='admin' || isAdmin)) showSection(target);
+  })();
+  try { await activatingPromise; }
+  finally { activatingPromise = null; }
 }
 async function boot(){
- const fb = window.FirebaseBridge;
- if(!fb){
-   showGuest('Não foi possível inicializar o SDK do Firebase.');
-   return;
- }
- let initialResolved = false;
- fb.subscribeAuth(async (user)=>{
-   if(!user){
-     if(currentUser || !initialResolved){
-       initialResolved = true;
-       showGuest();
-     }
-     return;
-   }
-   initialResolved = true;
-   if(currentUser && currentUser.id === user.id && currentUser.role === user.role && siteReady) return;
-   try { await activateUser(user); }
-   catch(e){ showGuest('Não foi possível carregar seus dados no Firebase: ' + formatFirebaseError(e)); }
- });
+  loadPublicPreviewCatalog();
+  loadConcursoNews(false);
+  const fb = window.FirebaseBridge;
+  if(!fb){
+    updateAccountButton();
+    return;
+  }
+  let initialResolved = false;
+  fb.subscribeAuth(async (user)=>{
+    if(!user){
+      if(currentUser || !initialResolved){
+        initialResolved = true;
+        showGuest();
+      }
+      return;
+    }
+    initialResolved = true;
+    if(currentUser && currentUser.id === user.id && currentUser.role === user.role && siteReady && catalogVersion > 0) return;
+    try { await activateUser(user); }
+    catch(e){ openAuthModal('login', 'Não foi possível carregar seus dados no Firebase: ' + formatFirebaseError(e)); }
+  });
 }
 async function checkSession(){
- // Gerenciado em tempo real via Firebase onAuthStateChanged
+  // Gerenciado em tempo real via Firebase onAuthStateChanged
 }
 let currentSim = null; // {questoes, respostas:{idx:letra}, idx, modo, tempoLimite, startTime, timerInt, cargoNome}
 let lastResult = null;
@@ -940,6 +1179,11 @@ let lastResult = null;
 function cargoNome(id){ const c = DB.cargos.find(x=>x.id===id); return c?c.nome:'—'; }
 function materiaNome(id){ const m = DB.materias.find(x=>x.id===id); return m?m.nome:'—'; }
 function countQ(cargoId, materiaId){
+  if(!isAuthenticatedUser()){
+    if(materiaId) return Number(publicSummary.countsByMateria[materiaId]) || 0;
+    if(cargoId) return Number(publicSummary.countsByCargo[cargoId]) || 0;
+    return Number(publicSummary.questoesCount) || 0;
+  }
   return DB.questoes.filter(q=>(!cargoId||q.cargoId===cargoId)&&(!materiaId||q.materiaId===materiaId)).length;
 }
 function fillSelect(el, items, valueKey='id', labelKey='nome', includeAll){
@@ -987,16 +1231,166 @@ document.getElementById('simMateria').addEventListener('change', updateSimInfo);
 document.getElementById('admFilterCargo').addEventListener('change', updateAdmMateria);
 document.getElementById('qCargo').addEventListener('change', updateQFormMateria);
 
+/* Notícias de Concursos */
+const newsState = {
+  items: [],
+  sources: [],
+  updatedAt: '',
+  loading: true,
+  error: '',
+  category: 'all',
+  search: '',
+};
+function formatNewsUpdated(iso){
+  if(!iso) return '';
+  try{
+    return 'Atualizado em ' + new Date(iso).toLocaleString('pt-BR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' });
+  }catch(_){ return ''; }
+}
+function filterNewsItems(){
+  const q = normKey(newsState.search);
+  return newsState.items.filter(it=>{
+    if(newsState.category!=='all' && it.category!==newsState.category) return false;
+    if(!q) return true;
+    return normKey([it.title, it.summary, it.source, it.categoryLabel].join(' ')).includes(q);
+  });
+}
+function setNewsCategory(cat){
+  newsState.category = cat || 'all';
+  document.querySelectorAll('#homeNewsTabs button, #pageNewsTabs button').forEach(b=>b.classList.toggle('active', b.dataset.ncat===newsState.category));
+  renderNewsSections();
+}
+function setNewsSearch(val){
+  newsState.search = String(val || '');
+  const h = document.getElementById('homeNewsSearch');
+  const p = document.getElementById('pageNewsSearch');
+  if(h && h.value!==newsState.search) h.value=newsState.search;
+  if(p && p.value!==newsState.search) p.value=newsState.search;
+  renderNewsSections();
+}
+function newsCategoryClass(cat){
+  if(cat==='edital_aberto') return 'open';
+  if(cat==='prorrogado_retificado') return 'warn';
+  return '';
+}
+function renderNewsCardHtml(item, featured){
+  const u = safeUrl(item.url);
+  return `<article class="news-card ${featured?'featured':''}">
+    <div>
+      <div class="news-meta">
+        <span class="news-cat-text ${newsCategoryClass(item.category)}">${esc(item.categoryLabel||'Concursos')}</span>
+        <span aria-hidden="true">·</span>
+        <span>${esc(item.source||'Portal')}</span>
+        <span aria-hidden="true">·</span>
+        <span class="tabular">${esc(item.dateLabel||'Recente')}</span>
+      </div>
+      <h3 style="margin-top:8px">${u?`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer" style="color:inherit">${esc(item.title)}</a>`:esc(item.title)}</h3>
+      <p style="margin-top:8px">${esc(item.summary||'')}</p>
+    </div>
+    <div class="news-actions">
+      ${u?`<a class="news-link" href="${esc(u)}" target="_blank" rel="noopener noreferrer">Ler notícia completa ↗</a>`:'<span></span>'}
+      <button type="button" class="btn btn-outline btn-sm" onclick="showSection('simulados')">Treinar questões →</button>
+    </div>
+  </article>`;
+}
+function renderNewsBriefing(){
+  const box = document.getElementById('heroNewsBriefing');
+  const upd = document.getElementById('newsUpdatedHero');
+  const statN = document.getElementById('statNoticias');
+  if(statN) statN.textContent = newsState.items.length;
+  if(upd) upd.textContent = newsState.updatedAt ? formatNewsUpdated(newsState.updatedAt) : 'Notícias de editais no Brasil';
+  if(!box) return;
+  if(newsState.loading){
+    box.innerHTML = '<div class="briefing-item"><p style="font-size:13px;color:var(--muted)">Buscando os editais e concursos mais recentes…</p></div>';
+    return;
+  }
+  if(!newsState.items.length){
+    box.innerHTML = `<div class="briefing-item"><p style="font-size:13px;color:var(--muted)">${esc(newsState.error||'Nenhuma notícia disponível no momento.')}</p></div>`;
+    return;
+  }
+  box.innerHTML = newsState.items.slice(0,3).map(it=>{
+    const u = safeUrl(it.url);
+    return `<div class="briefing-item">
+      <div class="briefing-meta">
+        <span class="news-cat-text ${newsCategoryClass(it.category)}">${esc(it.categoryLabel||'Concursos')}</span>
+        <span aria-hidden="true">·</span>
+        <span>${esc(it.source)}</span>
+        <span aria-hidden="true">·</span>
+        <span class="tabular">${esc(it.dateLabel)}</span>
+      </div>
+      ${u?`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(it.title)}</a>`:`<span style="font-size:14px;font-weight:700">${esc(it.title)}</span>`}
+    </div>`;
+  }).join('');
+}
+function renderNewsGridInto(gridEl, list, limitCount){
+  if(!gridEl) return;
+  if(newsState.loading){
+    gridEl.innerHTML = '<div class="skeleton-box"></div><div class="skeleton-box"></div><div class="skeleton-box"></div>';
+    return;
+  }
+  if(newsState.error && !newsState.items.length){
+    gridEl.innerHTML = `<div class="card empty" style="grid-column:1/-1"><b>Não foi possível carregar as notícias agora</b><p style="margin:8px 0 14px">${esc(newsState.error)}</p><button type="button" class="btn btn-outline btn-sm" onclick="loadConcursoNews(true)">Tentar novamente</button></div>`;
+    return;
+  }
+  const sliced = limitCount ? list.slice(0, limitCount) : list;
+  if(!sliced.length){
+    gridEl.innerHTML = '<div class="card empty" style="grid-column:1/-1"><b>Nenhuma notícia para esse filtro</b><p style="margin-top:6px">Limpe a busca ou selecione outra categoria para ver os editais recentes.</p></div>';
+    return;
+  }
+  gridEl.innerHTML = sliced.map((it, idx)=>renderNewsCardHtml(it, idx===0)).join('');
+}
+function renderNewsSections(){
+  renderNewsBriefing();
+  const filtered = filterNewsItems();
+  renderNewsGridInto(document.getElementById('homeNewsGrid'), filtered, 5);
+  renderNewsGridInto(document.getElementById('allNewsGrid'), filtered, 0);
+  const metaBar = document.getElementById('newsMetaBar');
+  if(metaBar){
+    const parts = [`${filtered.length} notícia(s) exibida(s)`];
+    if(newsState.updatedAt) parts.push(formatNewsUpdated(newsState.updatedAt));
+    if(newsState.sources.length) parts.push('Fontes: ' + newsState.sources.slice(0,4).join(', '));
+    metaBar.textContent = parts.join(' · ');
+  }
+}
+async function loadConcursoNews(forceRefresh=false){
+  newsState.loading = true;
+  newsState.error = '';
+  renderNewsSections();
+  try{
+    const resp = await fetch('/api/news' + (forceRefresh?'?refresh=1':''));
+    const data = await resp.json().catch(()=>({}));
+    if(!resp.ok) throw new Error(data.error || 'Falha ao carregar notícias.');
+    newsState.items = Array.isArray(data.items) ? data.items : [];
+    newsState.sources = Array.isArray(data.sources) ? data.sources : [];
+    newsState.updatedAt = data.updatedAt || new Date().toISOString();
+    newsState.error = data.error || '';
+  }catch(e){
+    newsState.error = e?.message || 'Erro ao buscar notícias de concursos.';
+  }finally{
+    newsState.loading = false;
+    renderNewsSections();
+  }
+}
+
 /* Navegação */
 function showSection(name){
-  if(!currentUser||!siteReady){showGuest('Entre para acessar esta área.');return;}
+  if(['simulados','questoes','desempenho'].includes(name) && !isAuthenticatedUser()){
+    const target = (name==='questoes' && !currentSim) ? 'simulados' : name;
+    const msg = name==='desempenho'
+      ? 'Entre na sua conta para visualizar seu histórico e desempenho por matéria.'
+      : 'O simulado é exclusivo para usuários autenticados. Entre ou crie sua conta gratuita para começar.';
+    requireAuthForSimulado(msg, target);
+    return;
+  }
   if(name==='admin' && !isAdmin){openAdminLogin();return;}
-  ['inicio','cargos','materias','simulados','questoes','desempenho','admin'].forEach(s=>{
-    document.getElementById('sec-'+s).classList.toggle('hidden', s!==name);
+  ['inicio','noticias','cargos','materias','simulados','questoes','desempenho','admin'].forEach(s=>{
+    const el=document.getElementById('sec-'+s);
+    if(el) el.classList.toggle('hidden', s!==name);
   });
   document.querySelectorAll('#mainNav a').forEach(a=>a.classList.toggle('active', a.dataset.sec===name));
   window.scrollTo({top:0, behavior:'smooth'});
-  if(name==='inicio') renderHome();
+  if(name==='inicio'){ renderHome(); renderNewsSections(); }
+  if(name==='noticias') renderNewsSections();
   if(name==='cargos') renderCargosPage();
   if(name==='materias') renderMateriasPage();
   if(name==='simulados') renderHistorico();
@@ -1004,9 +1398,10 @@ function showSection(name){
   if(name==='admin') renderAdminAll();
 }
 function heroSearchGo(){
-  const q = normKey(document.getElementById('heroSearch').value);
+  const rawQuery = document.getElementById('heroSearch').value;
   const cargoId = document.getElementById('heroCargo').value;
-  showSection('questoes');
+  if(!requireAuthForSimulado('Entre ou crie sua conta gratuita para buscar questões e iniciar seu simulado.', 'simulados', { type:'heroSearch', q: rawQuery, cargoId })) return;
+  const q = normKey(rawQuery);
   // Busca normalizada (sem acentos): filtra questões e inicia treino com as encontradas
   let list = DB.questoes.filter(x=>{
     if(cargoId && x.cargoId!==cargoId) return false;
@@ -1020,27 +1415,30 @@ function heroSearchGo(){
 
 /* Render Home */
 function renderHome(){
-  document.getElementById('statQuestoes').textContent = DB.questoes.length;
+  document.getElementById('statQuestoes').textContent = isAuthenticatedUser() ? DB.questoes.length : (publicSummary.questoesCount || 0);
   document.getElementById('statCargos').textContent = DB.cargos.length;
   document.getElementById('statMaterias').textContent = DB.materias.length;
-  document.getElementById('statSimulados').textContent = loadHist().length;
+  const statN = document.getElementById('statNoticias');
+  if(statN) statN.textContent = newsState.items.length;
   const hc = document.getElementById('homeCargos');
   hc.innerHTML = DB.cargos.slice(0,6).map(c=>{
     const nq = countQ(c.id), nm = DB.materias.filter(m=>m.cargoId===c.id).length;
-    return `<div class="card"><span class="badge badge-blue">💼 Cargo</span><h3 style="margin-top:8px">${esc(c.nome)}</h3><p>${esc(c.descricao||'')}</p><div class="meta"><span>📚 ${nq} questões</span><span>📖 ${nm} matérias</span></div><button class="btn btn-primary btn-sm" style="margin-top:14px" onclick="goCargo('${c.id}')">Ver simulados →</button></div>`;
-  }).join('') || '<div class="card empty">Nenhum cargo cadastrado. Adicione pelo painel admin.</div>';
+    return `<div class="card"><span class="card-kicker">Cargo</span><h3>${esc(c.nome)}</h3><p>${esc(c.descricao||'')}</p><div class="meta tabular"><span>${nq} questões</span><span aria-hidden="true">·</span><span>${nm} matérias</span></div><button type="button" class="btn btn-primary btn-sm" style="margin-top:14px" onclick="goCargo('${c.id}')">Ver simulados →</button></div>`;
+  }).join('') || '<div class="card empty">Nenhum cargo cadastrado.</div>';
   const hm = document.getElementById('homeMaterias');
   hm.innerHTML = DB.materias.slice(0,8).map(m=>{
     const nq = countQ(m.cargoId, m.id);
-    return `<div class="card"><span class="badge badge-green">📖 Matéria</span><h3 style="margin-top:8px">${esc(m.nome)}</h3><p>${esc(cargoNome(m.cargoId))}</p><div class="meta"><span>${nq} questões</span></div><button class="btn btn-outline btn-sm" style="margin-top:12px" onclick="goMateria('${m.cargoId}','${m.id}')">Treinar →</button></div>`;
+    return `<div class="card"><span class="card-kicker">Matéria</span><h3>${esc(m.nome)}</h3><p>${esc(cargoNome(m.cargoId))}</p><div class="meta tabular"><span>${nq} questões</span></div><button type="button" class="btn btn-outline btn-sm" style="margin-top:12px" onclick="goMateria('${m.cargoId}','${m.id}')">Treinar →</button></div>`;
   }).join('') || '<div class="card empty">Nenhuma matéria cadastrada.</div>';
 }
 function goCargo(cargoId){
+  if(!requireAuthForSimulado('Entre ou crie sua conta gratuita para acessar os simulados deste cargo.', 'simulados', { type:'simuladoSetup', cargoId, materiaId:'' })) return;
   showSection('simulados');
   document.getElementById('simCargo').value = cargoId;
   updateSimMateria();
 }
 function goMateria(cargoId, materiaId){
+  if(!requireAuthForSimulado('Entre ou crie sua conta gratuita para treinar questões desta matéria.', 'simulados', { type:'simuladoSetup', cargoId, materiaId })) return;
   showSection('simulados');
   document.getElementById('simCargo').value = cargoId;
   updateSimMateria();
@@ -1050,7 +1448,7 @@ function goMateria(cargoId, materiaId){
 function renderCargosPage(){
   document.getElementById('allCargos').innerHTML = DB.cargos.map(c=>{
     const nq = countQ(c.id), nm = DB.materias.filter(m=>m.cargoId===c.id).length;
-    return `<div class="card"><span class="badge badge-blue">💼 Cargo</span><h3 style="margin-top:8px">${esc(c.nome)}</h3><p>${esc(c.descricao||'')}</p><div class="meta"><span>📚 ${nq} questões</span><span>📖 ${nm} matérias</span></div><div style="display:flex;gap:8px;margin-top:14px"><button class="btn btn-primary btn-sm" onclick="goCargo('${c.id}')">Simulados</button><button class="btn btn-outline btn-sm" onclick="goCargo('${c.id}')">Ver matérias</button></div></div>`;
+    return `<div class="card"><span class="card-kicker">Cargo</span><h3>${esc(c.nome)}</h3><p>${esc(c.descricao||'')}</p><div class="meta tabular"><span>${nq} questões</span><span aria-hidden="true">·</span><span>${nm} matérias</span></div><div style="display:flex;gap:8px;margin-top:14px"><button type="button" class="btn btn-primary btn-sm" onclick="goCargo('${c.id}')">Simulados</button><button type="button" class="btn btn-outline btn-sm" onclick="goCargo('${c.id}')">Ver matérias</button></div></div>`;
   }).join('') || '<div class="card empty">Nenhum cargo.</div>';
 }
 function renderMateriasPage(){
@@ -1059,13 +1457,14 @@ function renderMateriasPage(){
   const list = DB.materias.filter(m=>(!cargoId||m.cargoId===cargoId) && (!q || normKey(m.nome).includes(q)));
   document.getElementById('allMaterias').innerHTML = list.map(m=>{
     const nq = countQ(m.cargoId, m.id);
-    return `<div class="card"><span class="badge badge-green">📖</span><h3 style="margin-top:8px">${esc(m.nome)}</h3><p>${esc(cargoNome(m.cargoId))}</p><div class="meta"><span>${nq} questões</span></div><button class="btn btn-primary btn-sm" style="margin-top:12px" onclick="goMateria('${m.cargoId}','${m.id}')">Treinar esta matéria →</button></div>`;
+    return `<div class="card"><span class="card-kicker">Matéria</span><h3>${esc(m.nome)}</h3><p>${esc(cargoNome(m.cargoId))}</p><div class="meta tabular"><span>${nq} questões</span></div><button type="button" class="btn btn-primary btn-sm" style="margin-top:12px" onclick="goMateria('${m.cargoId}','${m.id}')">Treinar esta matéria →</button></div>`;
   }).join('') || '<div class="card empty">Nenhuma matéria encontrada.</div>';
 }
 
 /* Simulado */
 function shuffle(a){ const arr=[...a]; for(let i=arr.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [arr[i],arr[j]]=[arr[j],arr[i]]; } return arr; }
 function startSimulado(quick){
+  if(!requireAuthForSimulado('Entre ou crie sua conta gratuita para iniciar o simulado.', 'simulados')) return;
   const cargoId = document.getElementById('simCargo').value;
   const materiaId = document.getElementById('simMateria').value;
   const qtd = quick?5:parseInt(document.getElementById('simQtd').value,10);
@@ -1080,8 +1479,8 @@ function startSimulado(quick){
   startWithList(list, modo, tempo);
 }
 function startWithList(list, modo, tempoPorQ){
-  if(!siteReady){toast('Conectando ao servidor. Tente novamente.');return;}
-  if(!currentUser){toast('Entre ou crie uma conta para começar.');openAccount();return;}
+  if(!requireAuthForSimulado('Entre ou crie sua conta gratuita para iniciar o simulado.', 'simulados')) return;
+  if(!siteReady || !DB.questoes.length){toast('Carregando questões da sua conta. Tente novamente em instantes.');return;}
   if(currentSim && currentSim.timerInt) clearInterval(currentSim.timerInt);
   currentSim = {
     questoes: list, respostas:{}, idx:0, modo,
@@ -1230,7 +1629,12 @@ async function finishSimulado(){
   const pct = total?Math.round(acertos/total*100):0;
   const tempoTotal = Math.floor((Date.now()-currentSim.startTime)/1000);
   lastResult = {revisao, acertos, erros, pct, tempoTotal, cargo:currentSim.cargoNome, modo:currentSim.modo, data:new Date().toISOString()};
-  // salva histórico
+  // salva histórico apenas para usuários autenticados
+  if(!isAuthenticatedUser()){
+    currentSim.saving=false;
+    requireAuthForSimulado('Entre na sua conta para finalizar e salvar o simulado.', 'simulados');
+    return;
+  }
   try {
     const fb = window.FirebaseBridge;
     const payload = {modo:currentSim.modo,tempoTotal,answers:currentSim.questoes.map((q,i)=>({id:q.id,resposta:currentSim.respostas[i]||null}))};
@@ -1302,17 +1706,21 @@ function renderDesempenho(){
 }
 
 /* ADMIN */
-async function openAccount(){
- if(currentUser){
+async function openAccount(mode='login'){
+ if(currentUser && currentUser.emailVerified){
    const ok=await askConfirm({title:'Sair da conta',message:'Deseja sair da conta '+currentUser.email+'?',confirmText:'Sair',cancelText:'Cancelar',danger:true});
    if(ok) logoutAccount();
    return;
  }
- showGuest();
+ openAuthModal(mode);
 }
-function openAdminLogin(){if(isAdmin){showSection('admin');return;} if(currentUser){toast('Esta conta não é administradora. Saia e entre com a conta de admin.');return;} openAccount();}
+function openAdminLogin(){if(isAdmin){showSection('admin');return;} if(currentUser){toast('Esta conta não é administradora. Saia e entre com a conta de admin.');return;} pendingAuthSection='admin'; openAuthModal('login', 'Entre com sua conta de administrador para acessar o painel.');}
 function closeModal(id){ document.getElementById(id).classList.remove('open'); }
-function updateAccountButton(){document.getElementById('accountButton').textContent=currentUser?'👤 Minha conta / sair':'👤 Entrar / cadastrar';}
+function updateAccountButton(){
+  const btn=document.getElementById('accountButton');
+  if(!btn) return;
+  btn.textContent = (currentUser && currentUser.emailVerified) ? 'Minha conta / sair' : 'Entrar / cadastrar';
+}
 let accountBusy=false;
 async function signInGoogleAccount(){
  if(accountBusy)return;
@@ -1325,7 +1733,7 @@ async function signInGoogleAccount(){
    await activateUser(user);
    if(user?.emailVerified) toast('Login realizado com Google!');
  }catch(e){
-   showGuest(formatFirebaseError(e));
+   setAuthMessages(formatFirebaseError(e));
  }finally{
    accountBusy=false;
    if(btn)btn.disabled=false;
@@ -1444,7 +1852,8 @@ async function logoutAccount(){
  try{
    if(window.FirebaseBridge) await window.FirebaseBridge.signOutUser();
    else await api('logout','POST',{});
-   showGuest('', 'Você saiu da conta.');
+   showGuest();
+   toast('Você saiu da conta.');
  }catch(e){toast('Não foi possível sair: '+formatFirebaseError(e));}
 }
 function adminLogout(){logoutAccount();}
@@ -1977,7 +2386,7 @@ function importData(e){
 async function resetData(){if(!await askConfirm({title:'Restaurar dados de exemplo?',message:'Suas questões, cargos e matérias atuais serão substituídos pelo catálogo inicial.',confirmText:'Restaurar',cancelText:'Cancelar'}))return;try{const fb=window.FirebaseBridge;const r=fb?await fb.resetCatalog(catalogVersion):await api('catalog/reset','POST',{version:catalogVersion});DB=r.catalog;catalogVersion=r.version;refreshSelects();renderAdminAll();renderHome();toast('Dados de exemplo restaurados.');}catch(e){toast('Não foi possível restaurar: '+formatFirebaseError(e));}}
 
 /* Fecha modal clicando fora */
-document.querySelectorAll('.modal-back').forEach(m=>m.addEventListener('click',e=>{ if(e.target===m){ if(m.id==='confirmModal') resolveConfirm(false); else m.classList.remove('open'); } }));
+document.querySelectorAll('.modal-back').forEach(m=>m.addEventListener('click',e=>{ if(e.target===m){ if(m.id==='confirmModal') resolveConfirm(false); else if(m.id==='authScreen') closeAuthModal(); else m.classList.remove('open'); } }));
 
 /* Init */
 boot();

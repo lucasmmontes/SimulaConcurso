@@ -115,7 +115,16 @@ export interface CatalogData {
 }
 
 async function fetchSeedCatalog(): Promise<CatalogData> {
-  const resp = await fetch('/api/seed');
+  const user = auth.currentUser;
+  if (!user) {
+    throw new Error('Entre na sua conta para acessar as questões do simulado.');
+  }
+  const token = await user.getIdToken();
+  const resp = await fetch('/api/seed', {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
   if (!resp.ok) {
     throw new Error('Não foi possível carregar o catálogo inicial.');
   }
@@ -349,7 +358,37 @@ export async function loadCatalog(isAdmin: boolean): Promise<{ catalog: CatalogD
           String(c.descricao || '').includes('caderno oficial')
       );
 
-    if (hasStubs) {
+    let needsSeedSync = hasStubs;
+    if (!needsSeedSync) {
+      try {
+        const sumResp = await fetch('/api/public-summary');
+        if (sumResp.ok) {
+          const sum = (await sumResp.json()) as {
+            cargos?: Array<{ id?: string }>;
+            materias?: Array<{ id?: string }>;
+            estudeGratisCount?: number;
+          };
+          const curCargoIds = new Set(loadedCatalog.cargos.map((c) => String(c.id || '')));
+          const curMatIds = new Set(loadedCatalog.materias.map((m) => String(m.id || '')));
+          const curEgCount = loadedCatalog.questoes.filter((q) =>
+            String(q.id || '').startsWith('eg_')
+          ).length;
+          const missingCargo =
+            Array.isArray(sum.cargos) && sum.cargos.some((c) => c.id && !curCargoIds.has(c.id));
+          const missingMat =
+            Array.isArray(sum.materias) && sum.materias.some((m) => m.id && !curMatIds.has(m.id));
+          const missingEg =
+            typeof sum.estudeGratisCount === 'number' && curEgCount < sum.estudeGratisCount;
+          if (missingCargo || missingMat || missingEg) {
+            needsSeedSync = true;
+          }
+        }
+      } catch {
+        // Ignora erro de rede ao consultar resumo público
+      }
+    }
+
+    if (needsSeedSync) {
       try {
         const seed = sanitizeCatalog(await fetchSeedCatalog());
         const seedQMap = new Map(seed.questoes.map((q) => [String(q.id || ''), q]));
@@ -367,6 +406,27 @@ export async function loadCatalog(isAdmin: boolean): Promise<{ catalog: CatalogD
           }
           return c;
         });
+        const existingCargoIds = new Set(upgradedCargos.map((c) => String(c.id || '')));
+        for (const sc of seed.cargos) {
+          const scId = String(sc.id || '');
+          if (scId && !existingCargoIds.has(scId) && upgradedCargos.length < 200) {
+            existingCargoIds.add(scId);
+            upgradedCargos.push(sc);
+            changed = true;
+          }
+        }
+
+        const mergedMaterias = [...loadedCatalog.materias];
+        const existingMatIds = new Set(mergedMaterias.map((m) => String(m.id || '')));
+        for (const sm of seed.materias) {
+          const smId = String(sm.id || '');
+          if (smId && !existingMatIds.has(smId) && mergedMaterias.length < 1000) {
+            existingMatIds.add(smId);
+            mergedMaterias.push(sm);
+            changed = true;
+          }
+        }
+
         const upgradedQuestoes = loadedCatalog.questoes.map((q) => {
           const qId = String(q.id || '');
           if (isPdfStub(q) && seedQMap.has(qId)) {
@@ -375,9 +435,23 @@ export async function loadCatalog(isAdmin: boolean): Promise<{ catalog: CatalogD
           }
           return q;
         });
+        const existingQuestaoIds = new Set(upgradedQuestoes.map((q) => String(q.id || '')));
+        for (const sq of seed.questoes) {
+          const sqId = String(sq.id || '');
+          if (
+            sqId.startsWith('eg_') &&
+            !existingQuestaoIds.has(sqId) &&
+            upgradedQuestoes.length < 2000
+          ) {
+            existingQuestaoIds.add(sqId);
+            upgradedQuestoes.push(sq);
+            changed = true;
+          }
+        }
 
         if (changed) {
           loadedCatalog.cargos = upgradedCargos;
+          loadedCatalog.materias = mergedMaterias;
           loadedCatalog.questoes = upgradedQuestoes;
           if (isAdmin && auth.currentUser) {
             try {

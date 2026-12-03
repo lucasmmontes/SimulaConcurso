@@ -23,14 +23,61 @@ function createApp(options={}) {
     try{projectId=require('./firebase-applet-config.json').projectId||'';}catch(_){}
     res.json({ok:true,runtime:process.env.VERCEL?'vercel':'node',firebaseConfigured:Boolean(projectId||process.env.FIREBASE_PROJECT_ID),collectorConfigured:Boolean(process.env.GEMINI_API_KEY&&process.env.GEMINI_API_KEY.trim())});
   });
-  app.get('/api/seed',(req,res)=>res.json(require('./seed.json')));
+  app.get('/api/public-summary',(req,res)=>{
+    const seed=require('./seed.json');
+    const cargos=Array.isArray(seed.cargos)?seed.cargos:[];
+    const materias=Array.isArray(seed.materias)?seed.materias:[];
+    const questoes=Array.isArray(seed.questoes)?seed.questoes:[];
+    const countsByCargo={},countsByMateria={};
+    let estudeGratisCount=0;
+    for(const q of questoes){
+      if(q&&q.cargoId) countsByCargo[q.cargoId]=(countsByCargo[q.cargoId]||0)+1;
+      if(q&&q.materiaId) countsByMateria[q.materiaId]=(countsByMateria[q.materiaId]||0)+1;
+      if(q&&String(q.id||'').startsWith('eg_')) estudeGratisCount++;
+    }
+    res.json({cargos,materias,questoesCount:questoes.length,estudeGratisCount,countsByCargo,countsByMateria});
+  });
+  const wrap=fn=>(req,res,next)=>Promise.resolve(fn(req,res)).catch(next);
+  app.get('/api/news',wrap(async(req,res)=>{
+    const getNews=options.newsFetcher||require('./server/news.cjs').fetchConcursoNews;
+    const forceRefresh=req.query.refresh==='1'||req.query.refresh==='true';
+    const data=await getNews({forceRefresh});
+    res.json(data);
+  }));
   const getCookieOptions=req=>{
     const isHttps=req.secure||req.get('x-forwarded-proto')==='https'||process.env.COOKIE_SECURE==='1'||Boolean(process.env.VERCEL);
     return {httpOnly:true,sameSite:isHttps?'none':'lax',secure:isHttps,maxAge:DEFAULT_COOKIE_AGE,path:'/'};
   };
   function getCookie(req){const item=(req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith('simula_firebase='));if(!item)return '';try{return decodeURIComponent(item.slice('simula_firebase='.length));}catch(_){return '';}}
-  const wrap=fn=>(req,res,next)=>Promise.resolve(fn(req,res)).catch(next);
   const getUser=async req=>{const cookie=getCookie(req);return cookie?provider().user(cookie):null;};
+  const verifyAuthenticatedUser=async req=>{
+    const authHeader=req.get('authorization')||'';
+    if(authHeader.startsWith('Bearer ')){
+      const token=authHeader.slice(7).trim();
+      if(!token)return null;
+      let projectId=process.env.FIREBASE_PROJECT_ID||'';
+      if(!projectId){
+        try{projectId=require('./firebase-applet-config.json').projectId||'';}catch(_){}
+      }
+      if(!projectId)return null;
+      const {initializeApp,getApps}=require('firebase-admin/app');
+      const {getAuth}=require('firebase-admin/auth');
+      const verifier=getApps().find(a=>a.name==='tokenVerifier')||initializeApp({projectId},'tokenVerifier');
+      try{
+        const decoded=await getAuth(verifier).verifyIdToken(token);
+        if(decoded.email_verified!==true)return null;
+        const email=typeof decoded.email==='string'?decoded.email.toLowerCase():'';
+        const allowedAdmins=(process.env.ADMIN_EMAILS||'lucascgr8@gmail.com').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean);
+        return {id:decoded.uid,email,role:allowedAdmins.includes(email)?'admin':'student'};
+      }catch(_){return null;}
+    }
+    return getUser(req);
+  };
+  app.get('/api/seed',wrap(async(req,res)=>{
+    const user=await verifyAuthenticatedUser(req);
+    if(!user)return res.status(401).json({error:'Entre na sua conta para acessar as questões do simulado.'});
+    res.json(require('./seed.json'));
+  }));
   const authHandler=register=>wrap(async(req,res)=>{
     const email=typeof req.body.email==='string'?req.body.email.trim().toLowerCase():'';
     const password=req.body.password;
@@ -78,36 +125,8 @@ function createApp(options={}) {
     await provider().saveResult(user.id,result);res.status(201).json({result});
   }));
   const verifyCollectorAdmin=async req=>{
-    const authHeader=req.get('authorization')||'';
-    if(authHeader.startsWith('Bearer ')){
-      const token=authHeader.slice(7).trim();
-      if(!token)return null;
-      let projectId=process.env.FIREBASE_PROJECT_ID||'';
-      if(!projectId){
-        try{projectId=require('./firebase-applet-config.json').projectId||'';}catch(_){}
-      }
-      if(!projectId)return null;
-      const {initializeApp,getApps}=require('firebase-admin/app');
-      const {getAuth}=require('firebase-admin/auth');
-      const verifier=getApps().find(a=>a.name==='tokenVerifier')||initializeApp({projectId},'tokenVerifier');
-      try{
-        const decoded=await getAuth(verifier).verifyIdToken(token);
-        const email=typeof decoded.email==='string'?decoded.email.toLowerCase():'';
-        const allowedAdmins=(process.env.ADMIN_EMAILS||'lucascgr8@gmail.com').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean);
-        if(decoded.email_verified!==true)return {id:decoded.uid,email,role:'student'};
-        if(allowedAdmins.includes(email))return {id:decoded.uid,email,role:'admin'};
-        // Firestore rules allow a signed-in user to read their own admin record.
-        // Check the same database the browser uses without privileged credentials.
-        let databaseId='(default)';
-        try{databaseId=require('./firebase-applet-config.json').firestoreDatabaseId||databaseId;}catch(_){}
-        const url='https://firestore.googleapis.com/v1/projects/'+encodeURIComponent(projectId)+'/databases/'+encodeURIComponent(databaseId)+'/documents/admins/'+encodeURIComponent(decoded.uid);
-        const response=await fetch(url,{headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(5000)});
-        if(response.ok)return {id:decoded.uid,email,role:'admin'};
-        if(response.status===404 || response.status===403)return {id:decoded.uid,email,role:'student'};
-        throw new Error('Não foi possível verificar a permissão de administrador.');
-      }catch(_){return null;}
-    }
-    return getUser(req);
+    const user=await verifyAuthenticatedUser(req);
+    return user;
   };
   app.post('/api/collector/collect',wrap(async(req,res)=>{
     const user=await verifyCollectorAdmin(req);

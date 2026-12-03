@@ -185,4 +185,105 @@ test('coletor aceita quantidade ilimitada e remove questões duplicadas automati
  assert.equal(stats.totalRemoved,2);
  assert.equal(candidates[0].fonte,'https://concurso.exemplo.br/trt');
 });
+test('notícias públicas de concursos retornam itens higienizados e deduplicados',async()=>{
+ const demo=createDemo();
+ const mockNews=[
+   {
+     id:'n1',
+     title:'Polícia Federal autoriza novo concurso com 1.000 vagas',
+     summary:'Certame previsto para o próximo semestre.',
+     url:'https://www.pciconcursos.com.br/noticias/pf-novo-concurso',
+     source:'PCI Concursos',
+     publishedAt:'2026-12-01T12:00:00.000Z',
+     dateLabel:'01/12/2026',
+     category:'autorizado_previsto',
+     categoryLabel:'Previsto / Autorizado'
+   }
+ ];
+ const app=createApp({services:()=>demo,newsFetcher:async()=>({items:mockNews,updatedAt:'2026-12-01T12:00:00.000Z',sources:['PCI Concursos'],cached:false})});
+ const res=await request(app).get('/api/news');
+ assert.equal(res.status,200);
+ assert.equal(res.body.items.length,1);
+ assert.equal(res.body.items[0].source,'PCI Concursos');
+
+ const {parsePciNoticiasHtml,parseBingRssXml,mergeAndDeduplicateNews,sanitizeExternalUrl}=require('../server/news.cjs');
+ assert.equal(sanitizeExternalUrl('javascript:alert(1)'),'');
+ assert.equal(sanitizeExternalUrl('https://www.bing.com/apiclick.aspx?url=https%3A%2F%2Fexemplo.gov.br%2Fedital'),'https://exemplo.gov.br/edital');
+
+ const pciSample=`<h2 class="principal">01/12/2026</h2><ul class="noticias link-d"><li><a href="https://www.pciconcursos.com.br/noticias/trt-abre-edital">TRT abre concurso p&#250;blico com 120 vagas</a></li><li><a href="javascript:alert(1)">Link malicioso ignorado</a></li></ul>`;
+ const pciItems=parsePciNoticiasHtml(pciSample);
+ assert.equal(pciItems.length,1);
+ assert.equal(pciItems[0].title,'TRT abre concurso público com 120 vagas');
+ assert.equal(pciItems[0].category,'edital_aberto');
+
+ const bingSample=`<rss><channel><item><title>TRT abre concurso público com 120 vagas</title><link>https://acheconcursos.com.br/trt</link><pubDate>Tue, 01 Dec 2026 10:00:00 GMT</pubDate><News:Source>Ache Concursos</News:Source><description>Edital publicado hoje com vagas imediatas e cadastro reserva.</description></item></channel></rss>`;
+ const bingItems=parseBingRssXml(bingSample);
+ assert.equal(bingItems.length,1);
+
+ const merged=mergeAndDeduplicateNews([pciItems,bingItems]);
+ assert.equal(merged.length,1);
+ assert.equal(merged[0].source,'Ache Concursos');
+});
+test('resumo público não expõe questões e /api/seed exige usuário autenticado',async()=>{
+ const {app}=setup();
+ const summaryRes=await request(app).get('/api/public-summary');
+ assert.equal(summaryRes.status,200);
+ assert.ok(Array.isArray(summaryRes.body.cargos)&&summaryRes.body.cargos.length>0);
+ assert.ok(Array.isArray(summaryRes.body.materias)&&summaryRes.body.materias.length>0);
+ assert.ok(Number(summaryRes.body.questoesCount)>0);
+ assert.equal(summaryRes.body.questoes,undefined);
+
+ const guestSeed=await request(app).get('/api/seed');
+ assert.equal(guestSeed.status,401);
+
+ const studentClient=request.agent(app);
+ await studentClient.post('/api/register').send({email:'simulado@exemplo.com',password:'senha-forte-123'});
+ const authSeed=await studentClient.get('/api/seed');
+ assert.equal(authSeed.status,200);
+ assert.ok(Array.isArray(authSeed.body.questoes)&&authSeed.body.questoes.length>0);
+});
+test('extrator do Estude Grátis valida domínio e estrutura questões, matérias e novos cargos',async()=>{
+ const {
+   isEstudeGratisUrl,
+   parseEstudeGratisListingHtml,
+   parseEstudeGratisQuestionHtml,
+ }=require('../server/collector.cjs');
+
+ assert.equal(isEstudeGratisUrl('https://www.estudegratis.com.br/questoes'),true);
+ assert.equal(isEstudeGratisUrl('https://estudegratis.com.br/questao-de-concurso/827584'),true);
+ assert.equal(isEstudeGratisUrl('http://127.0.0.1/questoes'),false);
+ assert.equal(isEstudeGratisUrl('https://outrosite.com/questoes'),false);
+
+ const listingSample='<select name="materia"><option value="direito-penal">Direito Penal</option></select><a href="https://www.estudegratis.com.br/questao-de-concurso/999001">Q1</a>';
+ const listing=parseEstudeGratisListingHtml(listingSample);
+ assert.deepEqual(listing.questionUrls,['https://www.estudegratis.com.br/questao-de-concurso/999001']);
+ assert.equal(listing.materias[0].slug,'direito-penal');
+
+ const ceHtml=`<main>
+   <span class="meta-item" title="Ano da prova"><i></i> 2023 </span>
+   <span class="meta-item highlight" title="Banca organizadora"><i></i> CESPE / CEBRASPE </span>
+   <span class="meta-item" title="Órgão"><i></i> Polícia Civil </span>
+   <a class="tag tag-materia"><i></i> Direito Penal</a>
+   <a class="tag tag-assunto">Tipicidade</a>
+   <div class="questao-prova"><strong>Concurso Polícia Civil - Agente de Polícia</strong></div>
+   <div class="questao-enunciado" itemprop="text"><h1 class="visually-hidden">Julgue...</h1>Julgue o item seguinte acerca da tipicidade penal.</div>
+   <div class="questao-certo-errado" data-questao-id="999001"><button data-valor="C">Certo</button><button data-valor="E">Errado</button></div>
+   <script>const gabarito = 'E';</script>
+ </main>`;
+ const parsed=parseEstudeGratisQuestionHtml(ceHtml,'https://www.estudegratis.com.br/questao-de-concurso/999001');
+ assert.ok(parsed);
+ assert.deepEqual(parsed.alternativas,['Certo','Errado']);
+ assert.equal(parsed.gabarito,'B');
+ assert.equal(parsed.banca,'Cebraspe');
+ assert.equal(parsed.ano,'2023');
+ assert.equal(parsed.cargoSugerido,'Agente de Polícia / Investigador');
+ assert.equal(parsed.materiaSugerida,'Direito Penal');
+
+ const seed=require('../seed.json');
+ assert.ok(seed.cargos.length>=10);
+ assert.ok(seed.materias.length>=40);
+ assert.ok(seed.questoes.length>=350);
+ assert.ok(seed.questoes.some(q=>String(q.id).startsWith('eg_')));
+});
+
 
