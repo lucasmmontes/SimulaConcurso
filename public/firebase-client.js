@@ -34723,6 +34723,390 @@ This typically indicates that your device does not have a healthy Internet conne
       throw mapFirebaseAuthError(error);
     }
   }
+  function normalizeConcursoPhase(phase) {
+    if (phase === "previsto_autorizado" || phase === "edital_publicado" || phase === "inscricoes_abertas" || phase === "retificado_prorrogado" || phase === "provas_etapas" || phase === "gabarito_resultado") {
+      return phase;
+    }
+    return "inscricoes_abertas";
+  }
+  function timestampToIso(val) {
+    const maybeTs = val;
+    if (maybeTs && typeof maybeTs.toDate === "function") {
+      return maybeTs.toDate().toISOString();
+    }
+    if (typeof val === "string" && val.trim()) {
+      return val.trim().slice(0, 40);
+    }
+    return (/* @__PURE__ */ new Date()).toISOString();
+  }
+  function mapDocToFavoriteConcurso(docId, userId, data) {
+    const rawStep = Math.round(Number(data.phaseStep));
+    const phaseStep = Number.isFinite(rawStep) && rawStep >= 1 && rawStep <= 5 ? rawStep : 3;
+    return {
+      id: docId,
+      userId,
+      orgao: String(data.orgao || "Concurso P\xFAblico").slice(0, 200),
+      title: String(data.title || "Concurso P\xFAblico").slice(0, 300),
+      uf: String(data.uf || "NACIONAL").slice(0, 40),
+      regionLabel: String(data.regionLabel || "").slice(0, 80),
+      vagas: String(data.vagas || "").slice(0, 120),
+      salario: String(data.salario || "").slice(0, 120),
+      cargosResumo: String(data.cargosResumo || "").slice(0, 240),
+      escolaridade: String(data.escolaridade || "").slice(0, 120),
+      banca: String(data.banca || "").slice(0, 120),
+      inscricoesAte: String(data.inscricoesAte || "").slice(0, 120),
+      phase: normalizeConcursoPhase(data.phase),
+      phaseLabel: String(data.phaseLabel || "Inscri\xE7\xF5es Abertas").slice(0, 80),
+      phaseStep,
+      phaseDetail: String(data.phaseDetail || "").slice(0, 500),
+      editalUrl: sanitizeNewsUrl(data.editalUrl),
+      editalLabel: String(data.editalLabel || "Acessar Edital").slice(0, 120),
+      notes: String(data.notes || "").slice(0, 500),
+      savedAt: timestampToIso(data.savedAt),
+      updatedAt: timestampToIso(data.updatedAt)
+    };
+  }
+  async function loadFavoriteConcursos(userId) {
+    const user = auth.currentUser;
+    if (!user || user.uid !== userId) {
+      return [];
+    }
+    const path = `usuarios/${userId}/favoritos`;
+    try {
+      const q = query(
+        collection(db, "usuarios", userId, "favoritos"),
+        where("userId", "==", userId),
+        limit(150)
+      );
+      const snap = await getDocs(q);
+      const list = snap.docs.map(
+        (d) => mapDocToFavoriteConcurso(d.id, userId, d.data())
+      );
+      list.sort((a, b2) => (Date.parse(b2.savedAt) || 0) - (Date.parse(a.savedAt) || 0));
+      return list;
+    } catch (error) {
+      handleFirestoreError(error, "list" /* LIST */, path);
+    }
+  }
+  async function saveFavoriteConcurso(userId, input) {
+    const user = auth.currentUser;
+    if (!user || !user.emailVerified || user.uid !== userId) {
+      throw new Error("Entre com uma conta verificada para salvar concursos favoritos.");
+    }
+    const concursoId = String(input.id || "").trim();
+    if (!VALID_ID_REGEX.test(concursoId)) {
+      throw new Error("Identificador de concurso inv\xE1lido.");
+    }
+    const orgao = (String(input.orgao || "").trim() || "Concurso P\xFAblico").slice(0, 200);
+    const title = (String(input.title || "").trim() || orgao).slice(0, 300);
+    const uf = (String(input.uf || "").trim() || "NACIONAL").slice(0, 40);
+    const regionLabel = String(input.regionLabel || "").trim().slice(0, 80);
+    const vagas = String(input.vagas || "").trim().slice(0, 120);
+    const salario = String(input.salario || "").trim().slice(0, 120);
+    const cargosResumo = String(input.cargosResumo || "").trim().slice(0, 240);
+    const escolaridade = String(input.escolaridade || "").trim().slice(0, 120);
+    const banca = String(input.banca || "").trim().slice(0, 120);
+    const inscricoesAte = String(input.inscricoesAte || "").trim().slice(0, 120);
+    const phase = normalizeConcursoPhase(input.phase);
+    const phaseLabel = (String(input.phaseLabel || "").trim() || "Em andamento").slice(0, 80);
+    const rawStep = Math.round(Number(input.phaseStep));
+    const phaseStep = Number.isFinite(rawStep) && rawStep >= 1 && rawStep <= 5 ? rawStep : 3;
+    const phaseDetail = String(input.phaseDetail || "").trim().slice(0, 500);
+    const editalUrl = sanitizeNewsUrl(input.editalUrl);
+    const editalLabel = String(input.editalLabel || "Acessar Edital").trim().slice(0, 120);
+    const notes = String(input.notes || "").trim().slice(0, 500);
+    const path = `usuarios/${userId}/favoritos/${concursoId}`;
+    const ref = doc(db, "usuarios", userId, "favoritos", concursoId);
+    try {
+      const existingSnap = await getDoc(ref);
+      if (existingSnap.exists()) {
+        await updateDoc(ref, {
+          orgao,
+          title,
+          uf,
+          regionLabel,
+          vagas,
+          salario,
+          cargosResumo,
+          escolaridade,
+          banca,
+          inscricoesAte,
+          phase,
+          phaseLabel,
+          phaseStep,
+          phaseDetail,
+          editalUrl,
+          editalLabel,
+          notes,
+          updatedAt: serverTimestamp()
+        });
+        const existingData = existingSnap.data();
+        return mapDocToFavoriteConcurso(concursoId, userId, {
+          ...existingData,
+          orgao,
+          title,
+          uf,
+          regionLabel,
+          vagas,
+          salario,
+          cargosResumo,
+          escolaridade,
+          banca,
+          inscricoesAte,
+          phase,
+          phaseLabel,
+          phaseStep,
+          phaseDetail,
+          editalUrl,
+          editalLabel,
+          notes,
+          updatedAt: (/* @__PURE__ */ new Date()).toISOString()
+        });
+      } else {
+        await ensureUserProfile(user);
+        await setDoc(ref, {
+          id: concursoId,
+          userId,
+          orgao,
+          title,
+          uf,
+          regionLabel,
+          vagas,
+          salario,
+          cargosResumo,
+          escolaridade,
+          banca,
+          inscricoesAte,
+          phase,
+          phaseLabel,
+          phaseStep,
+          phaseDetail,
+          editalUrl,
+          editalLabel,
+          notes,
+          savedAt: serverTimestamp(),
+          updatedAt: serverTimestamp()
+        });
+        const nowIso = (/* @__PURE__ */ new Date()).toISOString();
+        return {
+          id: concursoId,
+          userId,
+          orgao,
+          title,
+          uf,
+          regionLabel,
+          vagas,
+          salario,
+          cargosResumo,
+          escolaridade,
+          banca,
+          inscricoesAte,
+          phase,
+          phaseLabel,
+          phaseStep,
+          phaseDetail,
+          editalUrl,
+          editalLabel,
+          notes,
+          savedAt: nowIso,
+          updatedAt: nowIso
+        };
+      }
+    } catch (error) {
+      handleFirestoreError(error, "write" /* WRITE */, path);
+    }
+  }
+  async function removeFavoriteConcurso(userId, concursoId) {
+    const user = auth.currentUser;
+    if (!user || !user.emailVerified || user.uid !== userId) {
+      throw new Error("Entre na sua conta para gerenciar concursos favoritos.");
+    }
+    const cleanId = String(concursoId || "").trim();
+    if (!VALID_ID_REGEX.test(cleanId)) {
+      throw new Error("Identificador de concurso inv\xE1lido.");
+    }
+    const path = `usuarios/${userId}/favoritos/${cleanId}`;
+    try {
+      await deleteDoc(doc(db, "usuarios", userId, "favoritos", cleanId));
+    } catch (error) {
+      handleFirestoreError(error, "delete" /* DELETE */, path);
+    }
+  }
+  function normalizeSourceParser(val) {
+    if (val === "html_links" || val === "rss" || val === "auto") return val;
+    return "auto";
+  }
+  function normalizeSourceCategoryPref(val) {
+    if (val === "auto" || val === "edital_aberto" || val === "autorizado_previsto" || val === "prorrogado_retificado" || val === "concursos_gerais") {
+      return val;
+    }
+    return "auto";
+  }
+  function normalizeSourceStatus(val) {
+    if (val === "ok" || val === "erro" || val === "pendente") return val;
+    return "pendente";
+  }
+  function mapDocToNewsSource(id, data) {
+    const rawPriority = Math.round(Number(data.priority));
+    const priority = Number.isFinite(rawPriority) && rawPriority >= 1 && rawPriority <= 1e3 ? rawPriority : 50;
+    const rawMax = Math.round(Number(data.maxItems));
+    const maxItems = Number.isFinite(rawMax) && rawMax >= 1 && rawMax <= 40 ? rawMax : 12;
+    const rawCount = Math.round(Number(data.lastExtractedCount));
+    const lastExtractedCount = Number.isFinite(rawCount) && rawCount >= 0 && rawCount <= 100 ? rawCount : 0;
+    return {
+      id,
+      name: String(data.name || "Fonte externa").slice(0, 120),
+      url: sanitizeNewsUrl(data.url),
+      parserType: normalizeSourceParser(data.parserType),
+      defaultCategory: normalizeSourceCategoryPref(data.defaultCategory),
+      active: data.active !== false,
+      priority,
+      maxItems,
+      notes: String(data.notes || "").slice(0, 500),
+      lastStatus: normalizeSourceStatus(data.lastStatus),
+      lastError: String(data.lastError || "").slice(0, 400),
+      lastExtractedCount,
+      lastCheckedAt: String(data.lastCheckedAt || "").slice(0, 40)
+    };
+  }
+  async function loadPublicNewsSources() {
+    const path = "fontes_noticias";
+    try {
+      const q = query(
+        collection(db, "fontes_noticias"),
+        where("active", "==", true),
+        limit(40)
+      );
+      const snap = await getDocs(q);
+      const list = snap.docs.map((d) => mapDocToNewsSource(d.id, d.data())).filter((s) => Boolean(s.url));
+      list.sort((a, b2) => a.priority - b2.priority || a.name.localeCompare(b2.name, "pt-BR"));
+      return list;
+    } catch (error) {
+      handleFirestoreError(error, "list" /* LIST */, path);
+    }
+  }
+  async function loadAdminNewsSources() {
+    if (!auth.currentUser) {
+      throw new Error("Entre como administrador para gerenciar as fontes de not\xEDcias.");
+    }
+    const path = "fontes_noticias";
+    try {
+      const q = query(collection(db, "fontes_noticias"), limit(100));
+      const snap = await getDocs(q);
+      const list = snap.docs.map(
+        (d) => mapDocToNewsSource(d.id, d.data())
+      );
+      list.sort((a, b2) => a.priority - b2.priority || a.name.localeCompare(b2.name, "pt-BR"));
+      return list;
+    } catch (error) {
+      handleFirestoreError(error, "list" /* LIST */, path);
+    }
+  }
+  async function saveAdminNewsSource(input) {
+    const user = auth.currentUser;
+    if (!user) {
+      throw new Error("Entre como administrador para salvar links de fontes de not\xEDcias.");
+    }
+    const name4 = String(input.name || "").trim().slice(0, 120);
+    if (name4.length < 2) {
+      throw new Error("O nome da fonte deve ter pelo menos 2 caracteres.");
+    }
+    const url = sanitizeNewsUrl(input.url);
+    if (!url || url.length < 10) {
+      throw new Error("Informe uma URL v\xE1lida come\xE7ando com http:// ou https://.");
+    }
+    const parserType = normalizeSourceParser(input.parserType);
+    const defaultCategory = normalizeSourceCategoryPref(input.defaultCategory);
+    const active = input.active !== false;
+    const rawPriority = Math.round(Number(input.priority));
+    const priority = Number.isFinite(rawPriority) && rawPriority >= 1 && rawPriority <= 1e3 ? rawPriority : 50;
+    const rawMax = Math.round(Number(input.maxItems));
+    const maxItems = Number.isFinite(rawMax) && rawMax >= 1 && rawMax <= 40 ? rawMax : 12;
+    const notes = String(input.notes || "").trim().slice(0, 500);
+    const lastStatus = normalizeSourceStatus(input.lastStatus);
+    const lastError = String(input.lastError || "").trim().slice(0, 400);
+    const rawCount = Math.round(Number(input.lastExtractedCount));
+    const lastExtractedCount = Number.isFinite(rawCount) && rawCount >= 0 && rawCount <= 100 ? rawCount : 0;
+    const lastCheckedAt = String(input.lastCheckedAt || "").trim().slice(0, 40);
+    const requestedId = typeof input.id === "string" ? input.id.trim() : "";
+    if (requestedId && !VALID_ID_REGEX.test(requestedId)) {
+      throw new Error("Identificador da fonte inv\xE1lido.");
+    }
+    const sourceId = requestedId || `src_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+    const path = `fontes_noticias/${sourceId}`;
+    const ref = doc(db, "fontes_noticias", sourceId);
+    try {
+      const existingSnap = await getDoc(ref);
+      if (existingSnap.exists()) {
+        await updateDoc(ref, {
+          name: name4,
+          url,
+          parserType,
+          defaultCategory,
+          active,
+          priority,
+          maxItems,
+          notes,
+          lastStatus,
+          lastError,
+          lastExtractedCount,
+          lastCheckedAt,
+          updatedAt: serverTimestamp()
+        });
+      } else {
+        await setDoc(ref, {
+          id: sourceId,
+          name: name4,
+          url,
+          parserType,
+          defaultCategory,
+          active,
+          priority,
+          maxItems,
+          notes,
+          lastStatus,
+          lastError,
+          lastExtractedCount,
+          lastCheckedAt,
+          createdBy: user.uid,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp()
+        });
+      }
+      return {
+        id: sourceId,
+        name: name4,
+        url,
+        parserType,
+        defaultCategory,
+        active,
+        priority,
+        maxItems,
+        notes,
+        lastStatus,
+        lastError,
+        lastExtractedCount,
+        lastCheckedAt
+      };
+    } catch (error) {
+      handleFirestoreError(error, existingSnapOperation(requestedId), path);
+    }
+  }
+  async function deleteAdminNewsSource(id) {
+    if (!auth.currentUser) {
+      throw new Error("Entre como administrador para remover fontes de not\xEDcias.");
+    }
+    const cleanId = String(id || "").trim();
+    if (!VALID_ID_REGEX.test(cleanId)) {
+      throw new Error("Identificador de fonte inv\xE1lido.");
+    }
+    const path = `fontes_noticias/${cleanId}`;
+    try {
+      await deleteDoc(doc(db, "fontes_noticias", cleanId));
+    } catch (error) {
+      handleFirestoreError(error, "delete" /* DELETE */, path);
+    }
+  }
   function subscribeAuth(callback) {
     return onAuthStateChanged(auth, async (fbUser) => {
       if (!fbUser) {
@@ -34760,7 +35144,14 @@ This typically indicates that your device does not have a healthy Internet conne
     saveAdminNews,
     deleteAdminNews,
     updateUserProfile,
-    changePassword
+    changePassword,
+    loadFavoriteConcursos,
+    saveFavoriteConcurso,
+    removeFavoriteConcurso,
+    loadPublicNewsSources,
+    loadAdminNewsSources,
+    saveAdminNewsSource,
+    deleteAdminNewsSource
   };
 })();
 /*! Bundled license information:

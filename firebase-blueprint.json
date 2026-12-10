@@ -259,6 +259,217 @@
         }
       },
       "required": ["id", "title", "summary", "url", "source", "category", "categoryLabel", "publishedAt", "dateLabel", "published", "authorUid", "createdAt", "updatedAt"]
+    },
+    "ConcursoFavorito": {
+      "title": "ConcursoFavorito",
+      "description": "Concurso público salvo pelo usuário autenticado para acompanhar mudanças de fase e editais.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Identificador único do concurso favoritado."
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID do usuário dono do favorito."
+        },
+        "orgao": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Nome do órgão ou instituição do concurso."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300,
+          "description": "Título completo do concurso."
+        },
+        "uf": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Abrangência ou sigla da UF."
+        },
+        "regionLabel": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Nome da região ou estado."
+        },
+        "vagas": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Quantidade de vagas informada."
+        },
+        "salario": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Faixa salarial informada."
+        },
+        "cargosResumo": {
+          "type": "string",
+          "maxLength": 240,
+          "description": "Resumo dos cargos previstos."
+        },
+        "escolaridade": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Escolaridade exigida."
+        },
+        "banca": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Banca organizadora."
+        },
+        "inscricoesAte": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Prazo de inscrição registrado."
+        },
+        "phase": {
+          "type": "string",
+          "enum": ["previsto_autorizado", "edital_publicado", "inscricoes_abertas", "retificado_prorrogado", "provas_etapas", "gabarito_resultado"],
+          "description": "Última fase acompanhada do concurso."
+        },
+        "phaseLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Rótulo legível da fase atual."
+        },
+        "phaseStep": {
+          "type": "integer",
+          "description": "Etapa numérica da linha do tempo (1 a 5)."
+        },
+        "phaseDetail": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Descrição detalhada da fase."
+        },
+        "editalUrl": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Link externo para o edital ou página do concurso."
+        },
+        "editalLabel": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Rótulo do botão de acesso ao edital."
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Anotação pessoal opcional do usuário para acompanhar o concurso."
+        },
+        "savedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp do servidor de quando o concurso foi salvo."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp do servidor da última sincronização ou edição."
+        }
+      },
+      "required": ["id", "userId", "orgao", "title", "uf", "phase", "phaseLabel", "phaseStep", "savedAt", "updatedAt"]
+    },
+    "FonteNoticias": {
+      "title": "FonteNoticias",
+      "description": "Link de página ou feed configurado pelo administrador para extração automática de notícias de concursos.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Identificador único da fonte de notícias."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "Nome identificador da página/portal de origem."
+        },
+        "url": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 1000,
+          "pattern": "^https?://.*",
+          "description": "URL pública da página ou feed RSS de onde extrair notícias."
+        },
+        "parserType": {
+          "type": "string",
+          "enum": ["auto", "html_links", "rss"],
+          "description": "Estratégia de extração usada para esta página."
+        },
+        "defaultCategory": {
+          "type": "string",
+          "enum": ["auto", "edital_aberto", "autorizado_previsto", "prorrogado_retificado", "concursos_gerais"],
+          "description": "Categoria padrão aplicada quando o título não define automaticamente."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Indica se a fonte está ativa na extração do site."
+        },
+        "priority": {
+          "type": "integer",
+          "description": "Ordem de prioridade da fonte (1 a 1000)."
+        },
+        "maxItems": {
+          "type": "integer",
+          "description": "Limite máximo de notícias extraídas por execução (1 a 40)."
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Observações ou instruções administrativas sobre o link."
+        },
+        "lastStatus": {
+          "type": "string",
+          "enum": ["pendente", "ok", "erro"],
+          "description": "Resultado do último teste/extração."
+        },
+        "lastError": {
+          "type": "string",
+          "maxLength": 400,
+          "description": "Mensagem do último erro caso o teste tenha falhado."
+        },
+        "lastExtractedCount": {
+          "type": "integer",
+          "description": "Quantidade de notícias obtidas na última extração (0 a 100)."
+        },
+        "lastCheckedAt": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Data/hora ISO da última verificação da fonte."
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID do administrador que cadastrou o link."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp do servidor de criação."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp do servidor da última edição."
+        }
+      },
+      "required": ["id", "name", "url", "parserType", "defaultCategory", "active", "priority", "maxItems", "lastStatus", "lastExtractedCount", "createdBy", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -274,6 +485,10 @@
       "schema": { "$ref": "#/entities/Resultado" },
       "description": "Histórico de simulados concluídos pelo usuário."
     },
+    "/usuarios/{userId}/favoritos/{concursoId}": {
+      "schema": { "$ref": "#/entities/ConcursoFavorito" },
+      "description": "Concursos favoritos salvos pelo usuário para acompanhamento."
+    },
     "/admins/{userId}": {
       "schema": { "$ref": "#/entities/AdminEntry" },
       "description": "Controle de acesso administrativo por UID."
@@ -281,6 +496,10 @@
     "/noticias/{noticiaId}": {
       "schema": { "$ref": "#/entities/Noticia" },
       "description": "Notícias editoriais sobre concursos publicadas pelo administrador."
+    },
+    "/fontes_noticias/{sourceId}": {
+      "schema": { "$ref": "#/entities/FonteNoticias" },
+      "description": "Links de páginas e feeds gerenciados pelo administrador para extração de notícias."
     }
   }
 }

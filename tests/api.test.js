@@ -548,6 +548,169 @@ test('mecanismo de inserção automática exige admin, filtra duplicadas, cria c
  assert.ok(html.includes('toggleAutoInsertScheduler'));
  assert.ok(html.includes('stopAutoInsertScheduler'));
 });
+test('concursos favoritos e fontes de extração de notícias: SSRF, parsing, rotas admin e contratos UI/Firestore',async()=>{
+ const fs=require('node:fs');
+ const path=require('node:path');
+ const demo=createDemo();
+
+ const {
+   isSafePublicNewsUrl,
+   parseGenericHtmlNewsLinks,
+   parseRssOrAtomFeed,
+   extractNewsFromSource,
+   extractNewsFromSources,
+ }=require('../server/news.cjs');
+
+ assert.equal(isSafePublicNewsUrl('http://127.0.0.1/admin'),'');
+ assert.equal(isSafePublicNewsUrl('http://169.254.169.254/latest/meta-data'),'');
+ assert.equal(isSafePublicNewsUrl('http://localhost:3000/api/health'),'');
+ assert.equal(isSafePublicNewsUrl('javascript:alert(1)'),'');
+ assert.equal(isSafePublicNewsUrl('https://portal.exemplo.gov.br/noticias'),'https://portal.exemplo.gov.br/noticias');
+
+ const htmlSample=`
+   <main>
+     <article>
+       <span>03/12/2026</span>
+       <a href="/concursos/edital-policia-civil-500-vagas">Polícia Civil publica edital com 500 vagas para Investigador</a>
+     </article>
+     <article>
+       <a href="/login">Entrar</a>
+     </article>
+   </main>
+ `;
+ const htmlItems=parseGenericHtmlNewsLinks(htmlSample,{
+   id:'src_html',
+   name:'Portal Exemplo',
+   url:'https://portal.exemplo.gov.br/noticias',
+   defaultCategory:'autorizado_previsto',
+   maxItems:10,
+ });
+ assert.equal(htmlItems.length,1);
+ assert.equal(htmlItems[0].url,'https://portal.exemplo.gov.br/concursos/edital-policia-civil-500-vagas');
+ assert.equal(htmlItems[0].source,'Portal Exemplo');
+ assert.equal(htmlItems[0].category,'edital_aberto');
+
+ const rssSample=`
+   <rss version="2.0"><channel>
+     <item>
+       <title>Receita Federal autoriza novo concurso nacional</title>
+       <link>https://fazenda.exemplo.gov.br/receita-concurso</link>
+       <pubDate>Thu, 03 Dec 2026 11:00:00 GMT</pubDate>
+       <description>Seleção prevista para Auditor e Analista.</description>
+     </item>
+   </channel></rss>
+ `;
+ const rssItems=parseRssOrAtomFeed(rssSample,{
+   id:'src_rss',
+   name:'Feed Fazenda',
+   url:'https://fazenda.exemplo.gov.br/rss.xml',
+   maxItems:10,
+ });
+ assert.equal(rssItems.length,1);
+ assert.equal(rssItems[0].source,'Feed Fazenda');
+ assert.equal(rssItems[0].category,'autorizado_previsto');
+
+ const extractedSingle=await extractNewsFromSource(
+   {id:'src_1',name:'Portal Teste',url:'https://portal.exemplo.gov.br/noticias',parserType:'auto',maxItems:5},
+   {
+     skipDnsCheck:true,
+     fetchFn:async()=>new Response(htmlSample,{status:200}),
+   }
+ );
+ assert.equal(extractedSingle.parserUsed,'html_links');
+ assert.equal(extractedSingle.items.length,1);
+
+ const extractedBatch=await extractNewsFromSources(
+   [
+     {id:'src_1',name:'Portal Teste',url:'https://portal.exemplo.gov.br/noticias',active:true},
+     {id:'src_2',name:'Pausada',url:'https://fazenda.exemplo.gov.br/rss.xml',active:false},
+   ],
+   {
+     skipDnsCheck:true,
+     fetchFn:async()=>new Response(htmlSample,{status:200}),
+   }
+ );
+ assert.equal(extractedBatch.sourceResults.length,1);
+ assert.equal(extractedBatch.items.length,1);
+
+ assert.equal((await request(createApp({services:()=>demo})).post('/api/news/extract-source').send({source:{url:'https://portal.exemplo.gov.br/noticias'}})).status,403);
+ const studentClient=request.agent(createApp({services:()=>demo}));
+ await studentClient.post('/api/register').send({email:'fav-student@exemplo.com',password:'senha-forte-123'});
+ assert.equal((await studentClient.post('/api/news/extract-source').send({source:{url:'https://portal.exemplo.gov.br/noticias'}})).status,403);
+
+ const admin={...demo,user:async()=>({id:'admin',role:'admin'})};
+ const appAdmin=createApp({
+   services:()=>admin,
+   newsSourceExtractor:async(src)=>({
+     sourceId:src.id||'custom',
+     sourceName:src.name||'Portal Admin',
+     url:src.url,
+     parserUsed:'html_links',
+     items:htmlItems,
+     checkedAt:'2026-12-03T12:00:00.000Z',
+   }),
+   newsFetcher:async()=>({
+     items:[{
+       id:'base_1',
+       title:'Tribunal Regional Eleitoral abre concurso unificado nacional',
+       summary:'Edital divulgado com vagas em todo o país.',
+       url:'https://tre.exemplo.gov.br/edital',
+       source:'Portal Base',
+       publishedAt:'2026-12-02T12:00:00.000Z',
+       dateLabel:'02/12/2026',
+       category:'edital_aberto',
+       categoryLabel:'Edital aberto',
+     }],
+     updatedAt:'2026-12-02T12:00:00.000Z',
+     sources:['Portal Base'],
+     cached:false,
+   }),
+   newsSourcesExtractor:async()=>({
+     items:htmlItems,
+     sourceResults:[{sourceId:'src_html',sourceName:'Portal Exemplo',url:'https://portal.exemplo.gov.br/noticias',parserUsed:'html_links',items:htmlItems,checkedAt:'2026-12-03T12:00:00.000Z'}],
+     sources:['Portal Exemplo'],
+     updatedAt:'2026-12-03T12:00:00.000Z',
+   }),
+ });
+
+ const adminClient=request.agent(appAdmin);
+ adminClient.jar.setCookie('simula_firebase=admin; Path=/');
+ assert.equal((await adminClient.post('/api/news/extract-source').send({source:{url:'http://127.0.0.1/interno'}})).status,400);
+
+ const okExtract=await adminClient.post('/api/news/extract-source').send({source:{id:'src_1',name:'Portal Exemplo',url:'https://portal.exemplo.gov.br/noticias'}});
+ assert.equal(okExtract.status,200);
+ assert.equal(okExtract.body.items.length,1);
+
+ const mergedRes=await request(appAdmin).post('/api/news/sources').send({sources:[{id:'src_html',name:'Portal Exemplo',url:'https://portal.exemplo.gov.br/noticias',active:true}]});
+ assert.equal(mergedRes.status,200);
+ assert.equal(mergedRes.body.items.length,2);
+ assert.ok(mergedRes.body.sources.includes('Portal Exemplo'));
+ assert.ok(mergedRes.body.sources.includes('Portal Base'));
+
+ const html=fs.readFileSync(path.join(__dirname,'..','public','index.html'),'utf8');
+ assert.ok(html.includes('toggleFavoriteConcurso'));
+ assert.ok(html.includes('openFavoriteConcursosView'));
+ assert.ok(html.includes('id="concursosViewTabs"'));
+ assert.ok(html.includes('id="favNoteModal"'));
+ assert.ok(html.includes('data-tab="fontes_noticias"'));
+ assert.ok(html.includes('id="admin-fontes-noticias"'));
+ assert.ok(html.includes('id="fonteNoticiaModal"'));
+ assert.ok(html.includes('testExtractNewsSource'));
+ assert.ok(html.includes('toggleFonteNoticiaAtiva'));
+ assert.ok(html.includes('moveFonteNoticiaPriority'));
+
+ const rules=fs.readFileSync(path.join(__dirname,'..','firestore.rules'),'utf8');
+ assert.ok(rules.includes('match /favoritos/{concursoId}'));
+ assert.ok(rules.includes('isValidConcursoFavorito'));
+ assert.ok(rules.includes('match /fontes_noticias/{sourceId}'));
+ assert.ok(rules.includes('isValidFonteNoticias'));
+
+ const blueprint=JSON.parse(fs.readFileSync(path.join(__dirname,'..','firebase-blueprint.json'),'utf8'));
+ assert.ok(blueprint.entities.ConcursoFavorito);
+ assert.ok(blueprint.firestore['/usuarios/{userId}/favoritos/{concursoId}']);
+ assert.ok(blueprint.entities.FonteNoticias);
+ assert.ok(blueprint.firestore['/fontes_noticias/{sourceId}']);
+});
 
 
 

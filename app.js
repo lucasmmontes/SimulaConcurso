@@ -44,6 +44,45 @@ function createApp(options={}) {
     const data=await getNews({forceRefresh});
     res.json(data);
   }));
+  app.post('/api/news/sources',wrap(async(req,res)=>{
+    const newsMod=require('./server/news.cjs');
+    const getNews=options.newsFetcher||newsMod.fetchConcursoNews;
+    const extractSources=options.newsSourcesExtractor||newsMod.extractNewsFromSources;
+    const forceRefresh=Boolean(req.body&&req.body.forceRefresh);
+    const rawSources=Array.isArray(req.body&&req.body.sources)?req.body.sources.slice(0,10):[];
+    const [baseRes, customRes]=await Promise.all([
+      getNews({forceRefresh}),
+      extractSources(rawSources),
+    ]);
+    const mergedItems=newsMod.mergeAndDeduplicateNews([
+      Array.isArray(customRes&&customRes.items)?customRes.items:[],
+      Array.isArray(baseRes&&baseRes.items)?baseRes.items:[],
+    ]);
+    const combinedSources=[...new Set([
+      ...(Array.isArray(customRes&&customRes.sources)?customRes.sources:[]),
+      ...(Array.isArray(baseRes&&baseRes.sources)?baseRes.sources:[]),
+    ])];
+    res.json({
+      items:mergedItems,
+      sources:combinedSources,
+      sourceResults:Array.isArray(customRes&&customRes.sourceResults)?customRes.sourceResults:[],
+      updatedAt:new Date().toISOString(),
+      cached:Boolean(baseRes&&baseRes.cached)&&rawSources.length===0,
+      ...(mergedItems.length===0&&baseRes&&baseRes.error?{error:baseRes.error}:{}),
+    });
+  }));
+  app.post('/api/news/extract-source',wrap(async(req,res)=>{
+    const user=await verifyCollectorAdmin(req);
+    if(!user||user.role!=='admin')return res.status(403).json({error:'Acesso restrito ao administrador.'});
+    const newsMod=require('./server/news.cjs');
+    const extractOne=options.newsSourceExtractor||newsMod.extractNewsFromSource;
+    const src=req.body&&req.body.source;
+    if(!src||typeof src!=='object'||!newsMod.isSafePublicNewsUrl(src.url||'')){
+      return res.status(400).json({error:'Informe uma URL pública válida (http:// ou https://) para extrair notícias.'});
+    }
+    const result=await extractOne(src);
+    res.json(result);
+  }));
   app.get('/api/concursos',wrap(async(req,res)=>{
     const getConcursos=options.concursosFetcher||require('./server/concursos.cjs').fetchConcursosAbertos;
     const forceRefresh=req.query.refresh==='1'||req.query.refresh==='true';

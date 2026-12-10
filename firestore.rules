@@ -106,6 +106,53 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
+    function isValidConcursoFavorito(data, userId, concursoId) {
+      return data.keys().hasAll(['id', 'userId', 'orgao', 'title', 'uf', 'phase', 'phaseLabel', 'phaseStep', 'savedAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'userId', 'orgao', 'title', 'uf', 'regionLabel', 'vagas', 'salario', 'cargosResumo', 'escolaridade', 'banca', 'inscricoesAte', 'phase', 'phaseLabel', 'phaseStep', 'phaseDetail', 'editalUrl', 'editalLabel', 'notes', 'savedAt', 'updatedAt']) &&
+        data.id is string && isValidId(data.id) && data.id == concursoId &&
+        data.userId is string && isValidId(data.userId) && data.userId == userId &&
+        data.orgao is string && data.orgao.size() >= 1 && data.orgao.size() <= 200 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 300 &&
+        data.uf is string && data.uf.size() >= 1 && data.uf.size() <= 40 &&
+        (!('regionLabel' in data) || (data.regionLabel is string && data.regionLabel.size() <= 80)) &&
+        (!('vagas' in data) || (data.vagas is string && data.vagas.size() <= 120)) &&
+        (!('salario' in data) || (data.salario is string && data.salario.size() <= 120)) &&
+        (!('cargosResumo' in data) || (data.cargosResumo is string && data.cargosResumo.size() <= 240)) &&
+        (!('escolaridade' in data) || (data.escolaridade is string && data.escolaridade.size() <= 120)) &&
+        (!('banca' in data) || (data.banca is string && data.banca.size() <= 120)) &&
+        (!('inscricoesAte' in data) || (data.inscricoesAte is string && data.inscricoesAte.size() <= 120)) &&
+        data.phase in ['previsto_autorizado', 'edital_publicado', 'inscricoes_abertas', 'retificado_prorrogado', 'provas_etapas', 'gabarito_resultado'] &&
+        data.phaseLabel is string && data.phaseLabel.size() >= 1 && data.phaseLabel.size() <= 80 &&
+        data.phaseStep is int && data.phaseStep >= 1 && data.phaseStep <= 5 &&
+        (!('phaseDetail' in data) || (data.phaseDetail is string && data.phaseDetail.size() <= 500)) &&
+        (!('editalUrl' in data) || (data.editalUrl is string && data.editalUrl.size() <= 1000 && (data.editalUrl == '' || data.editalUrl.matches('^https?://.*')))) &&
+        (!('editalLabel' in data) || (data.editalLabel is string && data.editalLabel.size() <= 120)) &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 500)) &&
+        data.savedAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidFonteNoticias(data) {
+      return data.keys().hasAll(['id', 'name', 'url', 'parserType', 'defaultCategory', 'active', 'priority', 'maxItems', 'lastStatus', 'lastExtractedCount', 'createdBy', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'name', 'url', 'parserType', 'defaultCategory', 'active', 'priority', 'maxItems', 'notes', 'lastStatus', 'lastError', 'lastExtractedCount', 'lastCheckedAt', 'createdBy', 'createdAt', 'updatedAt']) &&
+        data.id is string && isValidId(data.id) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 120 &&
+        data.url is string && data.url.size() >= 10 && data.url.size() <= 1000 && data.url.matches('^https?://.*') &&
+        data.parserType in ['auto', 'html_links', 'rss'] &&
+        data.defaultCategory in ['auto', 'edital_aberto', 'autorizado_previsto', 'prorrogado_retificado', 'concursos_gerais'] &&
+        data.active is bool &&
+        data.priority is int && data.priority >= 1 && data.priority <= 1000 &&
+        data.maxItems is int && data.maxItems >= 1 && data.maxItems <= 40 &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 500)) &&
+        data.lastStatus in ['pendente', 'ok', 'erro'] &&
+        (!('lastError' in data) || (data.lastError is string && data.lastError.size() <= 400)) &&
+        data.lastExtractedCount is int && data.lastExtractedCount >= 0 && data.lastExtractedCount <= 100 &&
+        (!('lastCheckedAt' in data) || (data.lastCheckedAt is string && data.lastCheckedAt.size() <= 40)) &&
+        data.createdBy is string && isValidId(data.createdBy) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
     // 4. Collection Rules
     match /config/{docId} {
       allow get: if isSignedIn() && isValidId(docId) && docId == 'catalogo';
@@ -144,6 +191,22 @@ service cloud.firestore {
       allow delete: if isAdmin() && isValidId(noticiaId);
     }
 
+    match /fontes_noticias/{sourceId} {
+      allow get: if isValidId(sourceId) && (existing().active == true || isAdmin());
+      allow list: if resource.data.active == true || isAdmin();
+      allow create: if isAdmin() && isValidId(sourceId) && isValidFonteNoticias(incoming()) &&
+        incoming().id == sourceId &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(sourceId) && isValidFonteNoticias(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(sourceId);
+    }
+
     match /usuarios/{userId} {
       allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
       allow list: if false;
@@ -175,6 +238,24 @@ service cloud.firestore {
           exists(/databases/$(database)/documents/usuarios/$(userId));
         allow update: if false;
         allow delete: if isAdmin() && isValidId(userId) && isValidId(resultId);
+      }
+
+      match /favoritos/{concursoId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(concursoId) && (isOwner(userId) || isAdmin());
+        allow list: if isSignedIn() && isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isVerifiedUser() && isValidId(userId) && isValidId(concursoId) && isOwner(userId) &&
+          isValidConcursoFavorito(incoming(), userId, concursoId) &&
+          incoming().savedAt == request.time &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/usuarios/$(userId));
+        allow update: if isVerifiedUser() && isValidId(userId) && isValidId(concursoId) && isOwner(userId) &&
+          isValidConcursoFavorito(incoming(), userId, concursoId) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['orgao', 'title', 'uf', 'regionLabel', 'vagas', 'salario', 'cargosResumo', 'escolaridade', 'banca', 'inscricoesAte', 'phase', 'phaseLabel', 'phaseStep', 'phaseDetail', 'editalUrl', 'editalLabel', 'notes', 'updatedAt']) &&
+          incoming().id == existing().id &&
+          incoming().userId == existing().userId &&
+          incoming().savedAt == existing().savedAt &&
+          incoming().updatedAt == request.time;
+        allow delete: if isVerifiedUser() && isValidId(userId) && isValidId(concursoId) && (isOwner(userId) || isAdmin());
       }
     }
   }

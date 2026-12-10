@@ -406,3 +406,448 @@ export async function fetchConcursoNews(options?: {
 
   return response;
 }
+
+export type NewsSourceParserType = 'auto' | 'html_links' | 'rss';
+export type NewsSourceDefaultCategory = 'auto' | NewsCategory;
+
+export interface NewsSourceConfig {
+  id?: string;
+  name: string;
+  url: string;
+  parserType?: NewsSourceParserType;
+  defaultCategory?: NewsSourceDefaultCategory;
+  maxItems?: number;
+  active?: boolean;
+}
+
+export interface ExtractedSourceResult {
+  sourceId: string;
+  sourceName: string;
+  url: string;
+  parserUsed: 'rss' | 'html_links';
+  items: ConcursoNewsItem[];
+  error?: string;
+  checkedAt: string;
+}
+
+const NEWS_CATEGORY_LABELS: Record<NewsCategory, string> = {
+  edital_aberto: 'Edital aberto',
+  autorizado_previsto: 'Previsto / Autorizado',
+  prorrogado_retificado: 'Prorrogado / Retificado',
+  concursos_gerais: 'Concursos e Seleções',
+};
+
+function isPrivateOrLocalIp(ip: string): boolean {
+  const clean = String(ip || '').trim().toLowerCase();
+  if (!clean) return true;
+  if (clean === '::1' || clean === '::' || clean.startsWith('fe80:') || clean.startsWith('fc') || clean.startsWith('fd')) {
+    return true;
+  }
+  const v4 = clean.startsWith('::ffff:') ? clean.slice(7) : clean;
+  const parts = v4.split('.').map((n) => Number(n));
+  if (parts.length !== 4 || parts.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) {
+    return false;
+  }
+  const [a, b] = parts;
+  if (a === 0 || a === 10 || a === 127) return true;
+  if (a === 169 && b === 254) return true;
+  if (a === 172 && b >= 16 && b <= 31) return true;
+  if (a === 192 && b === 168) return true;
+  if (a === 100 && b >= 64 && b <= 127) return true;
+  return false;
+}
+
+export function isSafePublicNewsUrl(rawUrl: string): string {
+  const sanitized = sanitizeExternalUrl(rawUrl);
+  if (!sanitized) return '';
+  try {
+    const parsed = new URL(sanitized);
+    if (parsed.username || parsed.password) return '';
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return '';
+    const host = parsed.hostname.toLowerCase();
+    if (
+      !host ||
+      host === 'localhost' ||
+      host.endsWith('.localhost') ||
+      host.endsWith('.local') ||
+      host.endsWith('.internal') ||
+      host.endsWith('.arpa')
+    ) {
+      return '';
+    }
+    if (isPrivateOrLocalIp(host.replace(/^\[|\]$/g, ''))) {
+      return '';
+    }
+    return parsed.toString().slice(0, 1000);
+  } catch {
+    return '';
+  }
+}
+
+async function assertHostnamePublic(urlStr: string): Promise<void> {
+  const parsed = new URL(urlStr);
+  const host = parsed.hostname.replace(/^\[|\]$/g, '');
+  if (isPrivateOrLocalIp(host)) {
+    throw new Error('Endereço de rede privada ou local não permitido.');
+  }
+  if (/^\d+\.\d+\.\d+\.\d+$/.test(host) || host.includes(':')) {
+    return;
+  }
+  const dns = await import('node:dns/promises');
+  const resolved = await dns.lookup(host, { all: true }).catch(() => []);
+  for (const entry of resolved) {
+    if (isPrivateOrLocalIp(entry.address)) {
+      throw new Error('O domínio aponta para um endereço de rede privada não permitido.');
+    }
+  }
+}
+
+function applyDefaultCategory(
+  title: string,
+  summary: string,
+  defaultCategory?: NewsSourceDefaultCategory
+): { category: NewsCategory; categoryLabel: string } {
+  const detected = classifyNews(title, summary);
+  if (
+    detected.category === 'concursos_gerais' &&
+    defaultCategory &&
+    defaultCategory !== 'auto' &&
+    NEWS_CATEGORY_LABELS[defaultCategory]
+  ) {
+    return {
+      category: defaultCategory,
+      categoryLabel: NEWS_CATEGORY_LABELS[defaultCategory],
+    };
+  }
+  return detected;
+}
+
+export function parseRssOrAtomFeed(
+  xml: string,
+  sourceConfig: NewsSourceConfig
+): ConcursoNewsItem[] {
+  const items: ConcursoNewsItem[] = [];
+  const sourceName =
+    cleanPlainText(sourceConfig.name || '').slice(0, 120) || 'Portal de Notícias';
+  const maxItems = Math.min(Math.max(Number(sourceConfig.maxItems) || 12, 1), 40);
+  const defaultCategory = sourceConfig.defaultCategory || 'auto';
+
+  const rssBlocks = [...String(xml || '').matchAll(/<item\b[^>]*>([\s\S]*?)<\/item>/gi)];
+  const atomBlocks =
+    rssBlocks.length === 0
+      ? [...String(xml || '').matchAll(/<entry\b[^>]*>([\s\S]*?)<\/entry>/gi)]
+      : [];
+  const blocks = rssBlocks.length > 0 ? rssBlocks : atomBlocks;
+
+  for (const m of blocks) {
+    const block = m[1];
+    const title = cleanPlainText(
+      block.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i)?.[1] || ''
+    ).slice(0, 220);
+    let rawLink =
+      block.match(/<link\b[^>]*>([\s\S]*?)<\/link>/i)?.[1] ||
+      block.match(/<link\b[^>]*href=["']([^"']+)["'][^>]*\/?>/i)?.[1] ||
+      '';
+    if (!rawLink.trim()) {
+      rawLink =
+        block.match(/<guid\b[^>]*isPermaLink=["']?true["']?[^>]*>([\s\S]*?)<\/guid>/i)?.[1] ||
+        '';
+    }
+    const resolvedLink = rawLink.trim()
+      ? (() => {
+          try {
+            return new URL(decodeHtmlEntities(rawLink.trim()), sourceConfig.url).toString();
+          } catch {
+            return rawLink.trim();
+          }
+        })()
+      : '';
+    const url = sanitizeExternalUrl(resolvedLink);
+    if (!title || title.length < 14 || !url) continue;
+
+    const desc = cleanPlainText(
+      block.match(/<description\b[^>]*>([\s\S]*?)<\/description>/i)?.[1] ||
+        block.match(/<summary\b[^>]*>([\s\S]*?)<\/summary>/i)?.[1] ||
+        block.match(/<content(?::encoded)?\b[^>]*>([\s\S]*?)<\/content(?::encoded)?>/i)?.[1] ||
+        ''
+    ).slice(0, 500);
+
+    const itemSource =
+      cleanPlainText(
+        block.match(/<News:Source\b[^>]*>([\s\S]*?)<\/News:Source>/i)?.[1] || ''
+      ).slice(0, 120) || sourceName;
+
+    const rawPubDate = cleanPlainText(
+      block.match(/<pubDate\b[^>]*>([\s\S]*?)<\/pubDate>/i)?.[1] ||
+        block.match(/<published\b[^>]*>([\s\S]*?)<\/published>/i)?.[1] ||
+        block.match(/<updated\b[^>]*>([\s\S]*?)<\/updated>/i)?.[1] ||
+        ''
+    );
+    const parsedTime = rawPubDate ? Date.parse(rawPubDate) : NaN;
+    const publishedAt = Number.isFinite(parsedTime)
+      ? new Date(parsedTime).toISOString()
+      : new Date().toISOString();
+    const dateLabel = Number.isFinite(parsedTime)
+      ? formatDatePtBr(new Date(parsedTime))
+      : formatDatePtBr(new Date());
+
+    const { category, categoryLabel } = applyDefaultCategory(
+      title,
+      desc,
+      defaultCategory
+    );
+
+    items.push({
+      id: makeItemId(url, title),
+      title,
+      summary: desc || `Notícia extraída de ${itemSource} em ${dateLabel}.`,
+      url,
+      source: itemSource,
+      publishedAt,
+      dateLabel,
+      category,
+      categoryLabel,
+    });
+    if (items.length >= maxItems) break;
+  }
+
+  return items;
+}
+
+const IGNORED_NEWS_LINK_TEXT =
+  /^(leia mais|saiba mais|clique aqui|ver mais|ver todos|acessar|entrar|cadastrar|cadastre-se|politica de privacidade|termos de uso|fale conosco|quem somos|anuncie|compartilhar|anterior|proximo)$/i;
+const IGNORED_NEWS_URL_PATH =
+  /\/(login|signin|signup|register|cadastro|contato|privacidade|termos|sobre|anuncie|tag|categoria|author|autor|feed|rss|wp-content|assets)\b|\.(jpg|jpeg|png|gif|webp|svg|css|js|ico|woff2?)($|\?)/i;
+
+export function parseGenericHtmlNewsLinks(
+  html: string,
+  sourceConfig: NewsSourceConfig
+): ConcursoNewsItem[] {
+  const sourceName =
+    cleanPlainText(sourceConfig.name || '').slice(0, 120) || 'Portal de Notícias';
+  const maxItems = Math.min(Math.max(Number(sourceConfig.maxItems) || 12, 1), 40);
+  const defaultCategory = sourceConfig.defaultCategory || 'auto';
+
+  let baseHostname = '';
+  try {
+    baseHostname = new URL(sourceConfig.url).hostname.toLowerCase();
+  } catch {
+    return [];
+  }
+
+  if (baseHostname.includes('pciconcursos.com.br')) {
+    const pciItems = parsePciNoticiasHtml(html);
+    if (pciItems.length > 0) {
+      return pciItems.slice(0, maxItems).map((it) => {
+        const { category, categoryLabel } = applyDefaultCategory(
+          it.title,
+          it.summary,
+          defaultCategory
+        );
+        return {
+          ...it,
+          source: sourceName || it.source,
+          category,
+          categoryLabel,
+        };
+      });
+    }
+  }
+
+  const stripped = String(html || '')
+    .replace(/<script\b[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style\b[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<noscript\b[\s\S]*?<\/noscript>/gi, ' ')
+    .replace(/<svg\b[\s\S]*?<\/svg>/gi, ' ')
+    .replace(/<footer\b[\s\S]*?<\/footer>/gi, ' ')
+    .replace(/<nav\b[\s\S]*?<\/nav>/gi, ' ');
+
+  const items: ConcursoNewsItem[] = [];
+  const seenKeys = new Set<string>();
+  const seenUrls = new Set<string>();
+  const baseUrlClean = sourceConfig.url.replace(/#.*$/, '').replace(/\/$/, '');
+
+  const anchorRegex = /<a\b([^>]*)>([\s\S]*?)<\/a>/gi;
+  let match: RegExpExecArray | null;
+  while ((match = anchorRegex.exec(stripped)) !== null) {
+    const attrs = match[1] || '';
+    const innerHtml = match[2] || '';
+    const hrefMatch = attrs.match(/\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+    const rawHref = (hrefMatch?.[1] || hrefMatch?.[2] || hrefMatch?.[3] || '').trim();
+    if (!rawHref || rawHref.startsWith('#') || /^(javascript|mailto|tel):/i.test(rawHref)) {
+      continue;
+    }
+
+    let resolvedUrl = '';
+    try {
+      resolvedUrl = new URL(decodeHtmlEntities(rawHref), sourceConfig.url).toString();
+    } catch {
+      continue;
+    }
+    const safeUrlStr = sanitizeExternalUrl(resolvedUrl);
+    if (!safeUrlStr) continue;
+
+    const cleanTargetUrl = safeUrlStr.replace(/#.*$/, '').replace(/\/$/, '');
+    if (cleanTargetUrl === baseUrlClean) continue;
+    if (IGNORED_NEWS_URL_PATH.test(cleanTargetUrl)) continue;
+    if (seenUrls.has(cleanTargetUrl)) continue;
+
+    let title = cleanPlainText(innerHtml);
+    if (title.length < 18) {
+      const titleAttr = attrs.match(/\b(?:title|aria-label)\s*=\s*(?:"([^"]*)"|'([^']*)')/i);
+      const attrText = cleanPlainText(titleAttr?.[1] || titleAttr?.[2] || '');
+      if (attrText.length > title.length) title = attrText;
+    }
+    title = title.slice(0, 220);
+    if (title.length < 18) continue;
+
+    const titleNorm = normalizeNewsKey(title);
+    if (!titleNorm || IGNORED_NEWS_LINK_TEXT.test(titleNorm) || seenKeys.has(titleNorm)) {
+      continue;
+    }
+
+    const ctxStart = Math.max(0, match.index - 120);
+    const ctxEnd = Math.min(stripped.length, match.index + match[0].length + 240);
+    const nearbyText = cleanPlainText(stripped.slice(ctxStart, ctxEnd));
+    const brDateMatch = nearbyText.match(/\b(\d{2}\/\d{2}\/\d{4})\b/);
+    const isoDateMatch = nearbyText.match(/\b(\d{4}-\d{2}-\d{2})\b/);
+
+    let publishedAt = new Date().toISOString();
+    let dateLabel = formatDatePtBr(new Date());
+    if (brDateMatch) {
+      publishedAt = parseBrDateToIso(brDateMatch[1]);
+      dateLabel = brDateMatch[1];
+    } else if (isoDateMatch) {
+      const ms = Date.parse(`${isoDateMatch[1]}T12:00:00.000Z`);
+      if (Number.isFinite(ms)) {
+        publishedAt = new Date(ms).toISOString();
+        dateLabel = formatDatePtBr(new Date(ms));
+      }
+    }
+
+    const summary = `Notícia extraída de ${sourceName} (${dateLabel}).`;
+    const { category, categoryLabel } = applyDefaultCategory(
+      title,
+      nearbyText,
+      defaultCategory
+    );
+
+    seenKeys.add(titleNorm);
+    seenUrls.add(cleanTargetUrl);
+    items.push({
+      id: makeItemId(safeUrlStr, title),
+      title,
+      summary,
+      url: safeUrlStr,
+      source: sourceName,
+      publishedAt,
+      dateLabel,
+      category,
+      categoryLabel,
+    });
+
+    if (items.length >= maxItems) break;
+  }
+
+  return items;
+}
+
+export async function extractNewsFromSource(
+  sourceConfig: NewsSourceConfig,
+  options?: { fetchFn?: typeof fetch; skipDnsCheck?: boolean }
+): Promise<ExtractedSourceResult> {
+  const checkedAt = new Date().toISOString();
+  const safeUrl = isSafePublicNewsUrl(sourceConfig?.url || '');
+  const sourceName =
+    cleanPlainText(sourceConfig?.name || '').slice(0, 120) || 'Fonte externa';
+  const sourceId = String(sourceConfig?.id || 'custom_source').slice(0, 128);
+
+  if (!safeUrl) {
+    return {
+      sourceId,
+      sourceName,
+      url: String(sourceConfig?.url || ''),
+      parserUsed: 'html_links',
+      items: [],
+      error: 'URL inválida ou não permitida (use apenas http:// ou https:// público).',
+      checkedAt,
+    };
+  }
+
+  try {
+    if (!options?.skipDnsCheck) {
+      await assertHostnamePublic(safeUrl);
+    }
+    const fetchFn = options?.fetchFn || fetch;
+    const body = await fetchTextWithTimeout(fetchFn, safeUrl, 9000);
+    const parserPref = sourceConfig?.parserType || 'auto';
+    const looksLikeFeed = /<(rss|feed|rdf:RDF)\b/i.test(body.slice(0, 2000));
+    const useRss = parserPref === 'rss' || (parserPref === 'auto' && looksLikeFeed);
+
+    const items = useRss
+      ? parseRssOrAtomFeed(body, { ...sourceConfig, url: safeUrl, name: sourceName })
+      : parseGenericHtmlNewsLinks(body, { ...sourceConfig, url: safeUrl, name: sourceName });
+
+    return {
+      sourceId,
+      sourceName,
+      url: safeUrl,
+      parserUsed: useRss ? 'rss' : 'html_links',
+      items,
+      ...(items.length === 0
+        ? {
+            error:
+              'A página respondeu, mas nenhum link de notícia compatível foi encontrado.',
+          }
+        : {}),
+      checkedAt,
+    };
+  } catch (err) {
+    return {
+      sourceId,
+      sourceName,
+      url: safeUrl,
+      parserUsed: sourceConfig?.parserType === 'rss' ? 'rss' : 'html_links',
+      items: [],
+      error: err instanceof Error ? err.message : 'Falha ao acessar a página informada.',
+      checkedAt,
+    };
+  }
+}
+
+export async function extractNewsFromSources(
+  sources: NewsSourceConfig[],
+  options?: { fetchFn?: typeof fetch; skipDnsCheck?: boolean }
+): Promise<{
+  items: ConcursoNewsItem[];
+  sourceResults: ExtractedSourceResult[];
+  sources: string[];
+  updatedAt: string;
+}> {
+  const activeSources = (Array.isArray(sources) ? sources : [])
+    .filter((s) => s && s.active !== false && isSafePublicNewsUrl(s.url))
+    .slice(0, 12);
+
+  if (activeSources.length === 0) {
+    return {
+      items: [],
+      sourceResults: [],
+      sources: [],
+      updatedAt: new Date().toISOString(),
+    };
+  }
+
+  const settled = await Promise.all(
+    activeSources.map((src) => extractNewsFromSource(src, options))
+  );
+  const merged = mergeAndDeduplicateNews(settled.map((r) => r.items));
+  const sourceNames = [...new Set(merged.map((x) => x.source))];
+
+  return {
+    items: merged,
+    sourceResults: settled,
+    sources: sourceNames,
+    updatedAt: new Date().toISOString(),
+  };
+}
+

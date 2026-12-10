@@ -294,6 +294,12 @@ footer a{color:#cbd5e1}
 .concurso-news-link a:hover{text-decoration:underline}
 .concurso-news-link span{font-size:11px;color:var(--muted);white-space:nowrap}
 .concurso-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding-top:10px;border-top:1px solid var(--border)}
+.concurso-card.is-fav{border-color:#f59e0b;box-shadow:0 4px 18px rgba(245,158,11,.12)}
+.concursos-view-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.concursos-view-tabs button{border:1.5px solid var(--border);background:#fff;color:var(--muted);border-radius:10px;padding:9px 15px;font-weight:700;font-size:13px}
+.concursos-view-tabs button.active{border-color:var(--primary);background:#eaf2fb;color:var(--primary)}
+.fav-note-box{background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:9px 12px;font-size:13px;color:#92400e}
+.fav-alert-banner{background:#fffbeb;border:1px solid #fcd34d;border-radius:var(--radius);padding:14px 18px;margin-bottom:16px}
 </style>
 </head>
 <body>
@@ -327,6 +333,7 @@ footer a{color:#cbd5e1}
           </div>
           <button type="button" role="menuitem" onclick="openProfileModal('perfil')">👤 Meu perfil</button>
           <button type="button" role="menuitem" onclick="openProfileModal('config')">⚙️ Configurações do perfil</button>
+          <button type="button" role="menuitem" onclick="closeAccountMenu();openFavoriteConcursosView()">⭐ Concursos favoritos (<span id="accMenuFavCount">0</span>)</button>
           <button type="button" role="menuitem" onclick="closeAccountMenu();showSection('desempenho')">📈 Meu desempenho</button>
           <button type="button" role="menuitem" id="accMenuAdminBtn" class="hidden" onclick="closeAccountMenu();showSection('admin')">🔐 Painel administrativo</button>
           <hr>
@@ -504,6 +511,19 @@ footer a{color:#cbd5e1}
         <button type="button" class="btn btn-ghost btn-sm" onclick="clearConcursosChangesBanner()">Ocultar aviso</button>
       </div>
       <div id="concursosChangesList" class="changes-list"></div>
+    </div>
+
+    <div id="concursosFavAlerts" class="fav-alert-banner hidden" aria-live="polite">
+      <div class="changes-banner-head">
+        <b style="color:#92400e;font-size:15px" id="concursosFavAlertsTitle">⭐ Atualizações nos seus concursos favoritos</b>
+        <button type="button" class="btn btn-outline btn-sm" onclick="setConcursoViewMode('favorites')">Ver favoritos</button>
+      </div>
+      <div id="concursosFavAlertsList" class="changes-list"></div>
+    </div>
+
+    <div class="concursos-view-tabs" id="concursosViewTabs" role="tablist" aria-label="Visualização de concursos">
+      <button type="button" class="active" data-cview="all" onclick="setConcursoViewMode('all')">📋 Todos os concursos (<span id="concTabAllCount">0</span>)</button>
+      <button type="button" data-cview="favorites" onclick="setConcursoViewMode('favorites')">⭐ Meus favoritos (<span id="concTabFavCount">0</span>)</button>
     </div>
 
     <div class="phase-strip tabular" id="concursosPhaseStrip"></div>
@@ -707,6 +727,7 @@ footer a{color:#cbd5e1}
         <button data-tab="cargos" onclick="adminTab('cargos')">💼 Cargos</button>
         <button data-tab="materias" onclick="adminTab('materias')">📚 Matérias</button>
         <button data-tab="noticias" onclick="adminTab('noticias')">📰 Notícias</button>
+        <button data-tab="fontes_noticias" onclick="adminTab('fontes_noticias')">🔗 Fontes de Notícias</button>
         <button data-tab="backup" onclick="adminTab('backup')">💾 Backup / Importar</button>
         <hr style="border-color:#334155;margin:14px 0">
         <button onclick="showSection('inicio')">← Voltar ao site</button>
@@ -729,6 +750,7 @@ footer a{color:#cbd5e1}
               <button class="btn btn-primary" onclick="adminTab('coletor')">🤖 Coletar questões de bancas</button>
               <button class="btn btn-primary" onclick="adminTab('questoes');openQuestaoModal()">+ Nova questão</button>
               <button class="btn btn-primary" onclick="adminTab('noticias');openNoticiaModal()">+ Nova notícia</button>
+              <button class="btn btn-outline" onclick="adminTab('fontes_noticias')">🔗 Fontes de notícias</button>
               <button class="btn btn-outline" onclick="adminTab('cargos')">+ Novo cargo</button>
               <button class="btn btn-outline" onclick="adminTab('materias')">+ Nova matéria</button>
               <button class="btn btn-outline" onclick="exportData()">⬇️ Exportar backup</button>
@@ -884,6 +906,7 @@ footer a{color:#cbd5e1}
               <p style="color:var(--muted);font-size:13px;margin-top:4px">Publique notícias, comunicados de editais e retificações diretamente na página inicial e na aba Notícias.</p>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button type="button" class="btn btn-outline" onclick="adminTab('fontes_noticias')">🔗 Fontes de extração</button>
               <button type="button" class="btn btn-outline" onclick="loadAdminNoticiasList(true)">🔄 Atualizar</button>
               <button type="button" class="btn btn-primary" onclick="openNoticiaModal()">+ Nova notícia</button>
             </div>
@@ -914,6 +937,50 @@ footer a{color:#cbd5e1}
           </div>
           <div id="admNoticiasError" class="collector-alert error hidden" role="alert"></div>
           <div id="admNoticiasList" class="grid" style="gap:12px"></div>
+        </div>
+
+        <!-- FONTES DE EXTRAÇÃO DE NOTÍCIAS -->
+        <div id="admin-fontes-noticias" class="hidden">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px">
+            <div>
+              <h2 style="color:var(--primary)">🔗 Fontes de Extração de Notícias</h2>
+              <p style="color:var(--muted);font-size:13px;margin-top:4px">Cadastre links de páginas (portais de concursos, diários oficiais ou feeds RSS/Atom) de onde as notícias são extraídas automaticamente para o site, com manejo individual por link.</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button type="button" class="btn btn-outline" id="admFontesExtractAllBtn" onclick="extractAllActiveNewsSources()">🔄 Extrair ativas agora</button>
+              <button type="button" class="btn btn-primary" onclick="openFonteNoticiaModal()">+ Adicionar link de página</button>
+            </div>
+          </div>
+
+          <div class="filters" style="margin-bottom:14px">
+            <div>
+              <label>Status do link</label>
+              <select id="admFonteStatus" onchange="renderAdminNewsSources()">
+                <option value="all">Todos os links</option>
+                <option value="active">Somente ativos</option>
+                <option value="paused">Pausados</option>
+                <option value="error">Com falha no último teste</option>
+              </select>
+            </div>
+            <div>
+              <label>Tipo de leitura</label>
+              <select id="admFonteParser" onchange="renderAdminNewsSources()">
+                <option value="all">Todos os formatos</option>
+                <option value="auto">Automático</option>
+                <option value="html_links">Página HTML (Links)</option>
+                <option value="rss">Feed RSS / Atom</option>
+              </select>
+            </div>
+            <div>
+              <label>Buscar link</label>
+              <input id="admFonteSearch" placeholder="Nome, URL ou observação..." oninput="renderAdminNewsSources()">
+            </div>
+          </div>
+
+          <p id="admFontesSummary" style="font-size:13px;color:var(--muted);margin-bottom:12px"></p>
+          <div id="admFontesError" class="collector-alert error hidden" role="alert"></div>
+          <div id="admFontesPreviewBox" class="card hidden" style="margin-bottom:16px"></div>
+          <div id="admFontesList" class="grid" style="gap:12px"></div>
         </div>
 
         <!-- INSERÇÃO AUTOMÁTICA -->
@@ -1363,6 +1430,80 @@ footer a{color:#cbd5e1}
   </div>
 </div>
 
+<!-- MODAL FONTE DE EXTRAÇÃO DE NOTÍCIAS -->
+<div class="modal-back" id="fonteNoticiaModal" role="dialog" aria-modal="true" aria-labelledby="fonteNoticiaModalTitle">
+  <div class="modal" style="max-width:680px">
+    <h3 id="fonteNoticiaModalTitle">Adicionar link de página para notícias</h3>
+    <p style="color:var(--muted);font-size:13px">Informe a página pública ou feed RSS/Atom de onde o sistema deverá extrair manchetes de concursos.</p>
+    <input type="hidden" id="fonteId">
+    <div class="form-grid" style="margin-top:12px">
+      <div>
+        <label style="font-weight:700;font-size:13px">Nome da fonte / portal *</label>
+        <input id="fonteNome" maxlength="120" placeholder="Ex: PCI Concursos, Folha Dirigida, Diário Oficial">
+      </div>
+      <div>
+        <label style="font-weight:700;font-size:13px">Formato de leitura</label>
+        <select id="fonteParser">
+          <option value="auto" selected>Automático (detectar HTML ou RSS)</option>
+          <option value="html_links">Página HTML (extrair links de notícias)</option>
+          <option value="rss">Feed RSS / Atom</option>
+        </select>
+      </div>
+      <div style="grid-column:1/-1">
+        <label style="font-weight:700;font-size:13px">Link (URL) da página *</label>
+        <input id="fonteUrl" type="url" maxlength="1000" placeholder="https://www.portal.com.br/noticias-concursos">
+      </div>
+      <div>
+        <label style="font-weight:700;font-size:13px">Categoria padrão (fallback)</label>
+        <select id="fonteCategoria">
+          <option value="auto" selected>Detectar automaticamente pelo título</option>
+          <option value="edital_aberto">Edital aberto</option>
+          <option value="autorizado_previsto">Previsto / Autorizado</option>
+          <option value="prorrogado_retificado">Prorrogado / Retificado</option>
+          <option value="concursos_gerais">Concursos e Seleções</option>
+        </select>
+      </div>
+      <div>
+        <label style="font-weight:700;font-size:13px">Máx. de notícias por extração (1 a 40)</label>
+        <input id="fonteMaxItems" type="number" min="1" max="40" value="12">
+      </div>
+      <div>
+        <label style="font-weight:700;font-size:13px">Prioridade (menor = primeiro)</label>
+        <input id="fontePriority" type="number" min="1" max="1000" value="10">
+      </div>
+      <div style="display:flex;align-items:center;padding-top:18px">
+        <label style="display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;cursor:pointer;margin:0">
+          <input type="checkbox" id="fonteAtiva" checked style="width:auto;margin:0">
+          Fonte ativa na extração do site
+        </label>
+      </div>
+      <div style="grid-column:1/-1">
+        <label style="font-weight:700;font-size:13px">Observações administrativas (opcional)</label>
+        <textarea id="fonteNotas" maxlength="500" style="min-height:76px" placeholder="Ex: Página atualizada diariamente às 8h; foco em editais estaduais."></textarea>
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px">
+      <button type="button" class="btn btn-outline" onclick="closeModal('fonteNoticiaModal')">Cancelar</button>
+      <button type="button" class="btn btn-primary" id="fonteSaveBtn" onclick="saveFonteNoticia()">💾 Salvar link</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL ANOTAÇÃO DO CONCURSO FAVORITO -->
+<div class="modal-back" id="favNoteModal" role="dialog" aria-modal="true" aria-labelledby="favNoteModalTitle">
+  <div class="modal" style="max-width:520px">
+    <h3 id="favNoteModalTitle">📝 Anotação do concurso favorito</h3>
+    <p id="favNoteConcursoLabel" style="color:var(--muted);font-size:13px"></p>
+    <input type="hidden" id="favNoteConcursoId">
+    <label style="font-weight:700;font-size:13px;display:block;margin-top:12px">Lembrete pessoal ou metas de estudo</label>
+    <textarea id="favNoteText" maxlength="500" style="min-height:110px" placeholder="Ex: Prova prevista para março; revisar Direito Administrativo e Português."></textarea>
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:14px">
+      <button type="button" class="btn btn-outline" onclick="closeModal('favNoteModal')">Cancelar</button>
+      <button type="button" class="btn btn-primary" id="favNoteSaveBtn" onclick="saveFavNote()">💾 Salvar anotação</button>
+    </div>
+  </div>
+</div>
+
 <!-- MODAL CONFIRMAÇÃO -->
 <div class="modal-back" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
   <div class="modal" style="max-width:440px">
@@ -1558,7 +1699,9 @@ function showGuest(message='', successMsg=''){
   resolveConfirm(false);
   if(typeof stopAutoInsertScheduler==='function') stopAutoInsertScheduler(true);
   if(currentSim?.timerInt)clearInterval(currentSim.timerInt);
-  currentSim=null;lastResult=null;currentUser=null;isAdmin=false;siteReady=false;historyCache=[];adminNewsCache=[];adminNewsLoaded=false;DB={cargos:DB.cargos||[],materias:DB.materias||[],questoes:[]};catalogVersion=0;
+  currentSim=null;lastResult=null;currentUser=null;isAdmin=false;siteReady=false;historyCache=[];adminNewsCache=[];adminNewsLoaded=false;adminNewsSourcesCache=[];adminNewsSourcesLoaded=false;
+  if(typeof clearFavoriteConcursosState==='function') clearFavoriteConcursosState();
+  DB={cargos:DB.cargos||[],materias:DB.materias||[],questoes:[]};catalogVersion=0;
   document.getElementById('questoesActive').classList.add('hidden');
   document.getElementById('resultadoBox').classList.add('hidden');
   document.getElementById('questoesEmpty').classList.remove('hidden');
@@ -1590,10 +1733,15 @@ async function activateUser(user){
   activatingPromise = (async()=>{
     currentUser=user;isAdmin=user.role==='admin';
     const fb = window.FirebaseBridge;
-    const [catalog,history] = fb
-      ? await Promise.all([fb.loadCatalog(isAdmin), fb.loadResults(user.id)])
-      : await Promise.all([api('catalog'), api('results')]);
+    const [catalog,history,favorites] = fb
+      ? await Promise.all([
+          fb.loadCatalog(isAdmin),
+          fb.loadResults(user.id),
+          typeof fb.loadFavoriteConcursos==='function' ? fb.loadFavoriteConcursos(user.id).catch(()=>[]) : Promise.resolve([])
+        ])
+      : await Promise.all([api('catalog'), api('results'), Promise.resolve([])]);
     DB=catalog.catalog;catalogVersion=catalog.version;historyCache=history.results;siteReady=true;
+    if(typeof setFavoriteConcursosList==='function') setFavoriteConcursosList(favorites);
     publicSummary = { questoesCount: DB.questoes.length, countsByCargo: {}, countsByMateria: {} };
     if(catalog.seededLocally){
       document.getElementById('serverNotice').textContent='Catálogo inicial carregado localmente. Um administrador precisa entrar uma vez para gravar o catálogo no Firestore.';
@@ -1607,6 +1755,7 @@ async function activateUser(user){
     const heroAuthBtn=document.getElementById('heroAuthBtn');
     if(heroAuthBtn) heroAuthBtn.classList.add('hidden');
     syncConcursosAdminVisibility();
+    renderConcursosPage();
     document.getElementById('verifyEmailBox').classList.add('hidden');
     document.getElementById('authMainBox').classList.remove('hidden');
     document.getElementById('authScreen').classList.remove('open');
@@ -1626,6 +1775,11 @@ async function activateUser(user){
       if(action.type==='simuladoSetup'){
         if(action.materiaId) goMateria(action.cargoId, action.materiaId);
         else goCargo(action.cargoId);
+        return;
+      }
+      if(action.type==='favoriteConcurso' && action.concursoId){
+        if(target) showSection(target);
+        await toggleFavoriteConcurso(action.concursoId);
         return;
       }
     }
@@ -1863,10 +2017,28 @@ function mergePublicNewsItems(adminItems, feedItems){
   return merged;
 }
 let newsApiUnavailable = false;
-async function fetchLiveOrFallbackNews(forceRefresh=false){
+async function fetchLiveOrFallbackNews(forceRefresh=false, customSources=[]){
   if(!newsApiUnavailable){
     try{
-      const r = await fetch('/api/news' + (forceRefresh?'?refresh=1':''));
+      const activeList = Array.isArray(customSources) ? customSources.filter(s=>s && s.active!==false && s.url) : [];
+      const r = activeList.length
+        ? await fetch('/api/news/sources', {
+            method:'POST',
+            headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({
+              forceRefresh: Boolean(forceRefresh),
+              sources: activeList.map(s=>({
+                id: s.id,
+                name: s.name,
+                url: s.url,
+                parserType: s.parserType || 'auto',
+                defaultCategory: s.defaultCategory || 'auto',
+                maxItems: Number(s.maxItems) || 12,
+                active: true
+              }))
+            })
+          })
+        : await fetch('/api/news' + (forceRefresh?'?refresh=1':''));
       if(r.status === 404){
         newsApiUnavailable = true;
       } else if(r.ok){
@@ -1884,8 +2056,11 @@ async function loadConcursoNews(forceRefresh=false){
   renderNewsSections();
   const fb = window.FirebaseBridge;
   try{
+    const publicSources = (fb && typeof fb.loadPublicNewsSources === 'function')
+      ? await fb.loadPublicNewsSources().catch(()=>[])
+      : [];
     const [feedRes, adminRes] = await Promise.allSettled([
-      fetchLiveOrFallbackNews(forceRefresh),
+      fetchLiveOrFallbackNews(forceRefresh, publicSources),
       fb && typeof fb.loadPublicNews === 'function' ? fb.loadPublicNews() : Promise.resolve([])
     ]);
     const feedData = feedRes.status === 'fulfilled' ? feedRes.value : null;
@@ -1940,6 +2115,7 @@ const concursosState = {
   loading: true,
   checking: false,
   error: '',
+  viewMode: 'all',
   phaseFilter: 'all',
   ufFilter: 'all',
   search: '',
@@ -1948,6 +2124,8 @@ const concursosState = {
   changesBannerDismissed: false,
   lastCheckedMs: 0,
   pollTimer: null,
+  favorites: new Map(),
+  favoritesBusy: new Set(),
 };
 let concursosApiUnavailable = false;
 
@@ -2250,23 +2428,222 @@ function renderPhaseTrackHtml(item){
     }).join('')}
   </div>`;
 }
+function updateFavoriteCountUI(){
+  const count = concursosState.favorites ? concursosState.favorites.size : 0;
+  const accEl = document.getElementById('accMenuFavCount');
+  const tabFavEl = document.getElementById('concTabFavCount');
+  const tabAllEl = document.getElementById('concTabAllCount');
+  if(accEl) accEl.textContent = String(count);
+  if(tabFavEl) tabFavEl.textContent = String(count);
+  if(tabAllEl) tabAllEl.textContent = String(concursosState.items.length);
+  document.querySelectorAll('#concursosViewTabs button[data-cview]').forEach(b=>{
+    b.classList.toggle('active', b.dataset.cview === (concursosState.viewMode || 'all'));
+  });
+}
+function clearFavoriteConcursosState(){
+  concursosState.favorites = new Map();
+  concursosState.favoritesBusy = new Set();
+  concursosState.viewMode = 'all';
+  updateFavoriteCountUI();
+  renderConcursosPage();
+}
+function setFavoriteConcursosList(list){
+  const map = new Map();
+  for(const fav of (Array.isArray(list) ? list : [])){
+    if(fav && fav.id) map.set(fav.id, fav);
+  }
+  concursosState.favorites = map;
+  updateFavoriteCountUI();
+}
+function setConcursoViewMode(mode){
+  concursosState.viewMode = mode === 'favorites' ? 'favorites' : 'all';
+  updateFavoriteCountUI();
+  renderConcursosPage();
+}
+function openFavoriteConcursosView(){
+  if(!isAuthenticatedUser()){
+    requireAuthForSimulado('Entre ou crie sua conta gratuita para salvar e acompanhar seus concursos favoritos.', 'concursos');
+    return;
+  }
+  concursosState.viewMode = 'favorites';
+  showSection('concursos');
+  renderConcursosPage();
+}
+function findConcursoItemById(id){
+  return concursosState.items.find(it=>it.id===id) || concursosState.favorites.get(id) || null;
+}
+function toFavoritePayload(item, notes=''){
+  return {
+    id: item.id,
+    orgao: item.orgao || 'Concurso Público',
+    title: item.title || item.orgao || 'Concurso Público',
+    uf: item.uf || 'NACIONAL',
+    regionLabel: item.regionLabel || '',
+    vagas: item.vagas || '',
+    salario: item.salario || '',
+    cargosResumo: item.cargosResumo || '',
+    escolaridade: item.escolaridade || '',
+    banca: item.banca || '',
+    inscricoesAte: item.inscricoesAte || '',
+    phase: item.phase || 'inscricoes_abertas',
+    phaseLabel: item.phaseLabel || 'Inscrições Abertas',
+    phaseStep: Number(item.phaseStep) || 3,
+    phaseDetail: item.phaseDetail || '',
+    editalUrl: safeUrl(item.editalUrl),
+    editalLabel: item.editalLabel || 'Acessar Edital',
+    notes: String(notes || '').trim().slice(0, 500),
+  };
+}
+async function toggleFavoriteConcurso(id){
+  if(!isAuthenticatedUser()){
+    requireAuthForSimulado('Entre ou crie sua conta gratuita para salvar concursos favoritos e acompanhar atualizações de fase.', 'concursos', { type:'favoriteConcurso', concursoId: id });
+    return;
+  }
+  const fb = window.FirebaseBridge;
+  if(!fb || typeof fb.saveFavoriteConcurso !== 'function' || typeof fb.removeFavoriteConcurso !== 'function'){
+    toast('Integração Firebase indisponível para salvar favoritos.');
+    return;
+  }
+  if(concursosState.favoritesBusy.has(id)) return;
+  const currentlyFav = concursosState.favorites.has(id);
+  const item = findConcursoItemById(id);
+  if(!currentlyFav && !item) return;
+
+  concursosState.favoritesBusy.add(id);
+  renderConcursosPage();
+  try{
+    if(currentlyFav){
+      await fb.removeFavoriteConcurso(currentUser.id, id);
+      concursosState.favorites.delete(id);
+      toast('Concurso removido dos seus favoritos.');
+    } else {
+      const saved = await fb.saveFavoriteConcurso(currentUser.id, toFavoritePayload(item, ''));
+      concursosState.favorites.set(id, saved);
+      toast('⭐ Concurso salvo nos favoritos para acompanhar!');
+    }
+  }catch(e){
+    toast('Não foi possível atualizar favoritos: ' + formatFirebaseError(e));
+  }finally{
+    concursosState.favoritesBusy.delete(id);
+    updateFavoriteCountUI();
+    renderConcursosPage();
+  }
+}
+async function syncFavoriteConcursoPhase(id){
+  if(!isAuthenticatedUser()) return;
+  const fb = window.FirebaseBridge;
+  const live = concursosState.items.find(it=>it.id===id);
+  const fav = concursosState.favorites.get(id);
+  if(!fb || !live || !fav || typeof fb.saveFavoriteConcurso !== 'function') return;
+  try{
+    const updated = await fb.saveFavoriteConcurso(currentUser.id, toFavoritePayload(live, fav.notes || ''));
+    concursosState.favorites.set(id, updated);
+    renderConcursosPage();
+    toast('Fase do concurso favorito atualizada!');
+  }catch(e){
+    toast('Não foi possível sincronizar a fase: ' + formatFirebaseError(e));
+  }
+}
+function openFavNoteModal(id){
+  if(!isAuthenticatedUser()) return;
+  const fav = concursosState.favorites.get(id);
+  const item = findConcursoItemById(id);
+  if(!fav || !item) return;
+  document.getElementById('favNoteConcursoId').value = id;
+  document.getElementById('favNoteConcursoLabel').textContent = `${item.orgao} — ${item.phaseLabel || ''}`;
+  document.getElementById('favNoteText').value = fav.notes || '';
+  document.getElementById('favNoteModal').classList.add('open');
+}
+async function saveFavNote(){
+  if(!isAuthenticatedUser()) return;
+  const fb = window.FirebaseBridge;
+  const id = document.getElementById('favNoteConcursoId').value.trim();
+  const notes = document.getElementById('favNoteText').value.trim();
+  const fav = concursosState.favorites.get(id);
+  const item = concursosState.items.find(it=>it.id===id) || fav;
+  if(!fb || !fav || !item || typeof fb.saveFavoriteConcurso !== 'function') return;
+  const btn = document.getElementById('favNoteSaveBtn');
+  if(btn) btn.disabled = true;
+  try{
+    const saved = await fb.saveFavoriteConcurso(currentUser.id, toFavoritePayload(item, notes));
+    concursosState.favorites.set(id, saved);
+    closeModal('favNoteModal');
+    renderConcursosPage();
+    toast('Anotação salva no concurso favorito!');
+  }catch(e){
+    toast('Erro ao salvar anotação: ' + formatFirebaseError(e));
+  }finally{
+    if(btn) btn.disabled = false;
+  }
+}
+function renderConcursoFavAlertsBanner(){
+  const banner = document.getElementById('concursosFavAlerts');
+  const listEl = document.getElementById('concursosFavAlertsList');
+  if(!banner || !listEl) return;
+  if(!concursosState.favorites || concursosState.favorites.size === 0){
+    banner.classList.add('hidden');
+    return;
+  }
+  const updates = [];
+  for(const live of concursosState.items){
+    const fav = concursosState.favorites.get(live.id);
+    if(!fav) continue;
+    if(fav.phase !== live.phase){
+      updates.push({
+        id: live.id,
+        orgao: live.orgao,
+        msg: `Mudança de fase no favorito: ${fav.phaseLabel} → ${live.phaseLabel}`,
+        editalUrl: live.editalUrl
+      });
+    } else if(live.statusChange && live.statusChange !== 'estavel'){
+      updates.push({
+        id: live.id,
+        orgao: live.orgao,
+        msg: live.changeSummary || 'Nova atualização detectada neste concurso salvo.',
+        editalUrl: live.editalUrl
+      });
+    }
+  }
+  if(!updates.length){
+    banner.classList.add('hidden');
+    return;
+  }
+  banner.classList.remove('hidden');
+  listEl.innerHTML = updates.slice(0, 4).map(u=>{
+    const safeU = safeUrl(u.editalUrl);
+    return `<div class="change-item">
+      <div><b>⭐ ${esc(u.orgao)}</b> — <span style="color:var(--muted)">${esc(u.msg)}</span></div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button type="button" class="btn btn-outline btn-sm" onclick="syncFavoriteConcursoPhase('${esc(u.id)}')">✓ Confirmar fase</button>
+        ${safeU?`<a href="${esc(safeU)}" target="_blank" rel="noopener noreferrer" style="font-weight:700">Edital ↗</a>`:''}
+      </div>
+    </div>`;
+  }).join('');
+}
 function renderConcursoCardHtml(item){
   const meta = concursoPhaseMeta(item.phase);
   const editalUrl = safeUrl(item.editalUrl);
   const newsLinks = Array.isArray(item.newsLinks) ? item.newsLinks.filter(l=>safeUrl(l.url)) : [];
   const hasChange = item.statusChange && item.statusChange !== 'estavel';
   const changeLabel = item.statusChange==='novo' ? '🆕 Novo' : item.statusChange==='fase_alterada' ? '🔄 Fase atualizada' : item.statusChange==='edital_atualizado' ? '📄 Atualizado' : '';
-  return `<article class="concurso-card ${hasChange?'has-change':''}">
+  const favObj = concursosState.favorites ? concursosState.favorites.get(item.id) : null;
+  const isFav = Boolean(favObj);
+  const isBusy = concursosState.favoritesBusy && concursosState.favoritesBusy.has(item.id);
+  const favPhaseChanged = isFav && !item._savedOnly && favObj.phase !== item.phase;
+  return `<article class="concurso-card ${hasChange?'has-change':''} ${isFav?'is-fav':''}">
     <div class="concurso-head">
       <div style="flex:1;min-width:220px">
         <div class="concurso-badges" style="margin-bottom:8px">
           <span class="badge ${meta.badgeClass}">${esc(item.phaseLabel || meta.label)}</span>
           <span class="badge badge-gray">${esc(item.uf === 'NACIONAL' ? 'Nacional' : item.uf)}</span>
           ${changeLabel?`<span class="badge badge-orange">${esc(changeLabel)}</span>`:''}
+          ${favPhaseChanged?`<span class="badge badge-orange">🔔 Fase alterada: ${esc(favObj.phaseLabel)} → ${esc(item.phaseLabel)}</span>`:''}
+          ${item._savedOnly?'<span class="badge badge-gray">📌 Salvo no acompanhamento</span>':''}
         </div>
         <h3 style="font-size:18px;line-height:1.3;margin:0;color:var(--text)">${esc(item.orgao)}</h3>
         <p style="font-size:13px;color:var(--muted);margin-top:4px">${esc(item.title)}</p>
       </div>
+      <button type="button" class="btn ${isFav?'btn-accent':'btn-outline'} btn-sm" ${isBusy?'disabled':''} onclick="toggleFavoriteConcurso('${esc(item.id)}')" aria-pressed="${isFav?'true':'false'}">${isFav?'★ Acompanhando':'☆ Acompanhar'}</button>
     </div>
 
     ${renderPhaseTrackHtml(item)}
@@ -2274,6 +2651,8 @@ function renderConcursoCardHtml(item){
     <div class="phase-detail-box">
       <b>Situação atual:</b> ${esc(item.phaseDetail || item.phaseLabel)}
     </div>
+
+    ${isFav && favObj.notes ? `<div class="fav-note-box">📝 <b>Sua anotação:</b> ${esc(favObj.notes)}</div>` : ''}
 
     <div class="concurso-meta-grid">
       <div class="concurso-meta-item"><span>Vagas</span><b>${esc(item.vagas || 'Ver edital')}</b></div>
@@ -2300,13 +2679,32 @@ function renderConcursoCardHtml(item){
     <div class="concurso-actions">
       ${editalUrl?`<a class="btn btn-primary btn-sm" href="${esc(editalUrl)}" target="_blank" rel="noopener noreferrer">📄 ${esc(item.editalLabel || 'Acessar Edital')} ↗</a>`:''}
       ${newsLinks[0]?`<a class="btn btn-outline btn-sm" href="${esc(safeUrl(newsLinks[0].url))}" target="_blank" rel="noopener noreferrer">📰 Ler notícia ↗</a>`:''}
+      ${isFav?`<button type="button" class="btn btn-outline btn-sm" onclick="openFavNoteModal('${esc(item.id)}')">📝 ${favObj.notes?'Editar anotação':'Anotação'}</button>`:''}
+      ${favPhaseChanged?`<button type="button" class="btn btn-outline btn-sm" onclick="syncFavoriteConcursoPhase('${esc(item.id)}')">✓ Atualizar fase salva</button>`:''}
       <button type="button" class="btn btn-ghost btn-sm" onclick="showSection('simulados')">📝 Praticar questões →</button>
     </div>
   </article>`;
 }
+function getConcursosBaseListForCurrentView(){
+  if(concursosState.viewMode !== 'favorites'){
+    return concursosState.items;
+  }
+  const liveById = new Map(concursosState.items.map(it=>[it.id, it]));
+  const favItems = [];
+  for(const [id, fav] of concursosState.favorites.entries()){
+    if(liveById.has(id)){
+      favItems.push(liveById.get(id));
+    } else {
+      favItems.push({ ...fav, newsLinks: [], _savedOnly: true });
+    }
+  }
+  return favItems;
+}
 function renderConcursosPage(){
   renderConcursosDetectorBar();
   renderConcursosChangesBanner();
+  renderConcursoFavAlertsBanner();
+  updateFavoriteCountUI();
   renderConcursosPhaseStrip();
   populateConcursoUfSelect();
 
@@ -2326,8 +2724,15 @@ function renderConcursosPage(){
     return;
   }
 
+  const sourceList = getConcursosBaseListForCurrentView();
+  if(concursosState.viewMode === 'favorites' && sourceList.length === 0){
+    if(countBar) countBar.textContent = '0 concurso(s) favorito(s) salvo(s)';
+    grid.innerHTML = `<div class="card empty" style="grid-column:1/-1"><b>Você ainda não salvou concursos favoritos</b><p style="margin:8px 0 14px">Clique em <b>☆ Acompanhar</b> em qualquer concurso aberto para salvar aqui e acompanhar as mudanças de fase.</p><button type="button" class="btn btn-primary btn-sm" onclick="setConcursoViewMode('all')">Ver concursos abertos</button></div>`;
+    return;
+  }
+
   const q = normKey(concursosState.search);
-  const filtered = concursosState.items.filter(it=>{
+  const filtered = sourceList.filter(it=>{
     if(concursosState.phaseFilter !== 'all' && it.phase !== concursosState.phaseFilter) return false;
     if(concursosState.ufFilter !== 'all' && it.uf !== concursosState.ufFilter) return false;
     if(!q) return true;
@@ -2336,7 +2741,9 @@ function renderConcursosPage(){
   });
 
   if(countBar){
-    countBar.textContent = `${filtered.length} concurso(s) exibido(s) de ${concursosState.items.length} monitorado(s) atualmente`;
+    countBar.textContent = concursosState.viewMode === 'favorites'
+      ? `${filtered.length} concurso(s) favorito(s) exibido(s) de ${sourceList.length} acompanhado(s)`
+      : `${filtered.length} concurso(s) exibido(s) de ${concursosState.items.length} monitorado(s) atualmente`;
   }
 
   if(!filtered.length){
@@ -3080,8 +3487,8 @@ function adminLogout(){
   logoutAccount();
 }
 function adminTab(tab){
-  ['dash','coletor','auto_import','questoes','cargos','materias','noticias','backup'].forEach(t=>{
-    const elId = t==='auto_import' ? 'admin-auto-insert' : 'admin-'+t;
+  ['dash','coletor','auto_import','questoes','cargos','materias','noticias','fontes_noticias','backup'].forEach(t=>{
+    const elId = t==='auto_import' ? 'admin-auto-insert' : t==='fontes_noticias' ? 'admin-fontes-noticias' : 'admin-'+t;
     const el=document.getElementById(elId);
     if(el) el.classList.toggle('hidden', t!==tab);
   });
@@ -3089,6 +3496,7 @@ function adminTab(tab){
   if(tab==='coletor' || tab==='auto_import') refreshCollectorDatalists();
   if(tab==='auto_import') updateAutoInsertSummaryUI();
   if(tab==='noticias') loadAdminNoticiasList(false);
+  if(tab==='fontes_noticias') loadAdminNewsSourcesList(false);
   renderAdminAll();
 }
 function renderAdminAll(){
@@ -3097,7 +3505,7 @@ function renderAdminAll(){
   document.getElementById('admStatC').textContent = DB.cargos.length;
   document.getElementById('admStatM').textContent = DB.materias.length;
   document.getElementById('admStatS').textContent = loadHist().length;
-  renderAdminQuestoes(); renderAdminCargos(); renderAdminMaterias(); renderAdminNoticias();
+  renderAdminQuestoes(); renderAdminCargos(); renderAdminMaterias(); renderAdminNoticias(); renderAdminNewsSources();
 }
 function renderAdminQuestoes(){
   const cargoId = document.getElementById('admFilterCargo').value;
@@ -4147,6 +4555,383 @@ async function deleteNoticia(id){
     toast('Notícia excluída.');
   }catch(e){
     toast('Não foi possível excluir a notícia: ' + formatFirebaseError(e));
+  }
+}
+
+/* GERENCIAMENTO DE FONTES / LINKS DE EXTRAÇÃO DE NOTÍCIAS (ADMIN) */
+let adminNewsSourcesCache = [];
+let adminNewsSourcesLoaded = false;
+let adminNewsSourcesLoading = false;
+let adminNewsSourceSaving = false;
+let adminNewsSourcePreviewItems = [];
+let adminNewsSourcePreviewTitle = '';
+
+function setAdminFontesError(msg){
+  const box=document.getElementById('admFontesError');
+  if(!box) return;
+  box.textContent=msg||'';
+  box.classList.toggle('hidden', !msg);
+}
+async function loadAdminNewsSourcesList(force=false){
+  if(!isAdmin) return;
+  if(adminNewsSourcesLoading) return;
+  if(adminNewsSourcesLoaded && !force){ renderAdminNewsSources(); return; }
+  const fb=window.FirebaseBridge;
+  if(!fb || typeof fb.loadAdminNewsSources !== 'function'){
+    setAdminFontesError('Integração Firebase indisponível para carregar as fontes de notícias.');
+    return;
+  }
+  adminNewsSourcesLoading=true;
+  setAdminFontesError('');
+  renderAdminNewsSources();
+  try{
+    adminNewsSourcesCache = await fb.loadAdminNewsSources();
+    adminNewsSourcesLoaded = true;
+  }catch(e){
+    setAdminFontesError('Não foi possível carregar os links cadastrados: ' + formatFirebaseError(e));
+  }finally{
+    adminNewsSourcesLoading=false;
+    renderAdminNewsSources();
+  }
+}
+function parserLabel(p){
+  if(p==='rss') return 'Feed RSS/Atom';
+  if(p==='html_links') return 'HTML (Links)';
+  return 'Automático';
+}
+function sourceCategoryLabel(cat){
+  if(cat==='edital_aberto') return 'Edital aberto';
+  if(cat==='autorizado_previsto') return 'Previsto / Autorizado';
+  if(cat==='prorrogado_retificado') return 'Prorrogado / Retificado';
+  if(cat==='concursos_gerais') return 'Concursos e Seleções';
+  return 'Detecção automática';
+}
+function renderAdminNewsSources(){
+  const wrap=document.getElementById('admFontesList');
+  const sumEl=document.getElementById('admFontesSummary');
+  if(!wrap) return;
+  if(adminNewsSourcesLoading && !adminNewsSourcesLoaded){
+    wrap.innerHTML='<div class="card empty">Carregando links de extração...</div>';
+    return;
+  }
+  const activeCount=adminNewsSourcesCache.filter(s=>s.active).length;
+  const pausedCount=adminNewsSourcesCache.length - activeCount;
+  if(sumEl){
+    sumEl.textContent=`${adminNewsSourcesCache.length} link(s) cadastrado(s) · ${activeCount} ativo(s) · ${pausedCount} pausado(s)`;
+  }
+  const stFilter=document.getElementById('admFonteStatus')?.value || 'all';
+  const parserFilter=document.getElementById('admFonteParser')?.value || 'all';
+  const q=normKey(document.getElementById('admFonteSearch')?.value || '');
+  const list=adminNewsSourcesCache.filter(s=>{
+    if(stFilter==='active' && !s.active) return false;
+    if(stFilter==='paused' && s.active) return false;
+    if(stFilter==='error' && s.lastStatus!=='erro') return false;
+    if(parserFilter!=='all' && s.parserType!==parserFilter) return false;
+    if(q && !normKey([s.name, s.url, s.notes].join(' ')).includes(q)) return false;
+    return true;
+  });
+  if(!list.length){
+    wrap.innerHTML='<div class="card empty"><b>Nenhum link de página encontrado.</b><p style="margin-top:6px">Clique em "+ Adicionar link de página" para cadastrar uma fonte de onde extrair notícias.</p></div>';
+    return;
+  }
+  wrap.innerHTML=list.map((src, idx)=>{
+    const u=safeUrl(src.url);
+    const statusBadge = src.lastStatus==='ok'
+      ? `<span class="badge badge-green">✓ ${src.lastExtractedCount} extraída(s)</span>`
+      : src.lastStatus==='erro'
+        ? `<span class="badge badge-orange">⚠️ Erro no teste</span>`
+        : `<span class="badge badge-gray">⏳ Ainda não testado</span>`;
+    return `<div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
+        <div style="flex:1;min-width:250px">
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px">
+            <span class="badge ${src.active?'badge-green':'badge-gray'}">${src.active?'Ativo na extração':'Pausado'}</span>
+            ${statusBadge}
+            <span class="badge badge-blue">${esc(parserLabel(src.parserType))}</span>
+            <span class="badge badge-gray">Prioridade #${src.priority} · Máx ${src.maxItems}</span>
+            <span class="badge badge-gray">${esc(sourceCategoryLabel(src.defaultCategory))}</span>
+          </div>
+          <h3 style="font-size:17px">${esc(src.name)}</h3>
+          ${u?`<p style="font-size:13px;margin-top:4px;word-break:break-all"><a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(u)} ↗</a></p>`:''}
+          ${src.notes?`<p style="font-size:13px;color:var(--muted);margin-top:6px">${esc(src.notes)}</p>`:''}
+          ${src.lastCheckedAt?`<p style="font-size:12px;color:var(--muted);margin-top:6px">Última verificação: ${esc(new Date(src.lastCheckedAt).toLocaleString('pt-BR'))}${src.lastError?` · <span style="color:#c2410c">${esc(src.lastError)}</span>`:''}</p>`:''}
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+          <button type="button" class="btn btn-accent btn-sm" onclick="testExtractNewsSource('${esc(src.id)}')">⚡ Testar / Extrair</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="toggleFonteNoticiaAtiva('${esc(src.id)}')">${src.active?'⏸ Pausar':'▶ Ativar'}</button>
+          <button type="button" class="btn btn-outline btn-sm" ${idx===0?'disabled':''} onclick="moveFonteNoticiaPriority('${esc(src.id)}', -1)" title="Subir prioridade">⬆️</button>
+          <button type="button" class="btn btn-outline btn-sm" ${idx===list.length-1?'disabled':''} onclick="moveFonteNoticiaPriority('${esc(src.id)}', 1)" title="Descer prioridade">⬇️</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="editFonteNoticia('${esc(src.id)}')">✏️ Editar</button>
+          <button type="button" class="btn btn-danger btn-sm" onclick="deleteFonteNoticia('${esc(src.id)}')">🗑️</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+function renderAdminNewsSourcePreview(){
+  const box=document.getElementById('admFontesPreviewBox');
+  if(!box) return;
+  if(!adminNewsSourcePreviewItems.length){
+    box.classList.add('hidden');
+    box.innerHTML='';
+    return;
+  }
+  box.classList.remove('hidden');
+  box.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+    <b>📋 Prévia extraída — ${esc(adminNewsSourcePreviewTitle)} (${adminNewsSourcePreviewItems.length} item(ns))</b>
+    <button type="button" class="btn btn-ghost btn-sm" onclick="closeAdminNewsSourcePreview()">Fechar prévia ✕</button>
+  </div>
+  <div class="grid" style="gap:8px">
+    ${adminNewsSourcePreviewItems.slice(0,12).map((it, i)=>{
+      const u=safeUrl(it.url);
+      return `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--bg)">
+        <div style="flex:1;min-width:220px">
+          <div style="font-size:12px;color:var(--muted)"><b>${esc(it.categoryLabel||'Concursos')}</b> · ${esc(it.source||'')} · ${esc(it.dateLabel||'')}</div>
+          ${u?`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer" style="font-weight:700;font-size:14px">${esc(it.title)} ↗</a>`:`<b style="font-size:14px">${esc(it.title)}</b>`}
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" onclick="publishExtractedPreviewItem(${i})">📥 Fixar em Notícias</button>
+      </div>`;
+    }).join('')}
+  </div>`;
+}
+function closeAdminNewsSourcePreview(){
+  adminNewsSourcePreviewItems=[];
+  adminNewsSourcePreviewTitle='';
+  renderAdminNewsSourcePreview();
+}
+async function publishExtractedPreviewItem(idx){
+  const item=adminNewsSourcePreviewItems[idx];
+  const fb=window.FirebaseBridge;
+  if(!item || !fb || typeof fb.saveAdminNews !== 'function') return;
+  try{
+    const saved=await fb.saveAdminNews({
+      title: item.title,
+      summary: item.summary || '',
+      url: item.url || '',
+      source: item.source || 'SimulaConcurso',
+      category: item.category || 'concursos_gerais',
+      publishedAt: isoToInputDate(item.publishedAt),
+      published: true
+    });
+    adminNewsCache.unshift(saved);
+    adminNewsLoaded=true;
+    loadConcursoNews(false);
+    toast('Notícia publicada na seção Notícias do site!');
+  }catch(e){
+    toast('Erro ao fixar notícia: ' + formatFirebaseError(e));
+  }
+}
+function openFonteNoticiaModal(){
+  document.getElementById('fonteNoticiaModalTitle').textContent='Adicionar link de página para notícias';
+  document.getElementById('fonteId').value='';
+  document.getElementById('fonteNome').value='';
+  document.getElementById('fonteUrl').value='';
+  document.getElementById('fonteParser').value='auto';
+  document.getElementById('fonteCategoria').value='auto';
+  document.getElementById('fonteMaxItems').value='12';
+  const nextPrio = adminNewsSourcesCache.length ? (Math.max(...adminNewsSourcesCache.map(s=>Number(s.priority)||10)) + 10) : 10;
+  document.getElementById('fontePriority').value=String(Math.min(1000, nextPrio));
+  document.getElementById('fonteNotas').value='';
+  document.getElementById('fonteAtiva').checked=true;
+  document.getElementById('fonteNoticiaModal').classList.add('open');
+}
+function editFonteNoticia(id){
+  const src=adminNewsSourcesCache.find(s=>s.id===id);
+  if(!src) return;
+  document.getElementById('fonteNoticiaModalTitle').textContent='Editar link de extração';
+  document.getElementById('fonteId').value=src.id;
+  document.getElementById('fonteNome').value=src.name || '';
+  document.getElementById('fonteUrl').value=src.url || '';
+  document.getElementById('fonteParser').value=src.parserType || 'auto';
+  document.getElementById('fonteCategoria').value=src.defaultCategory || 'auto';
+  document.getElementById('fonteMaxItems').value=String(src.maxItems || 12);
+  document.getElementById('fontePriority').value=String(src.priority || 10);
+  document.getElementById('fonteNotas').value=src.notes || '';
+  document.getElementById('fonteAtiva').checked=Boolean(src.active);
+  document.getElementById('fonteNoticiaModal').classList.add('open');
+}
+async function saveFonteNoticia(){
+  if(adminNewsSourceSaving) return;
+  const fb=window.FirebaseBridge;
+  if(!fb || typeof fb.saveAdminNewsSource !== 'function'){
+    toast('Integração Firebase indisponível para salvar links.');
+    return;
+  }
+  const id=document.getElementById('fonteId').value.trim();
+  const existing=id ? adminNewsSourcesCache.find(s=>s.id===id) : null;
+  const name=document.getElementById('fonteNome').value.trim();
+  const urlRaw=document.getElementById('fonteUrl').value.trim();
+  const url=safeUrl(urlRaw);
+  const parserType=document.getElementById('fonteParser').value;
+  const defaultCategory=document.getElementById('fonteCategoria').value;
+  const maxItems=Math.min(40, Math.max(1, Math.round(Number(document.getElementById('fonteMaxItems').value)||12)));
+  const priority=Math.min(1000, Math.max(1, Math.round(Number(document.getElementById('fontePriority').value)||10)));
+  const notes=document.getElementById('fonteNotas').value.trim();
+  const active=Boolean(document.getElementById('fonteAtiva').checked);
+
+  if(name.length<2){ toast('Informe um nome para a fonte com pelo menos 2 caracteres.'); return; }
+  if(!url){ toast('Informe uma URL válida começando com http:// ou https://.'); return; }
+
+  const btn=document.getElementById('fonteSaveBtn');
+  adminNewsSourceSaving=true;
+  if(btn) btn.disabled=true;
+  try{
+    const saved=await fb.saveAdminNewsSource({
+      id: id || undefined,
+      name,
+      url,
+      parserType,
+      defaultCategory,
+      active,
+      priority,
+      maxItems,
+      notes,
+      lastStatus: existing ? existing.lastStatus : 'pendente',
+      lastError: existing ? existing.lastError : '',
+      lastExtractedCount: existing ? existing.lastExtractedCount : 0,
+      lastCheckedAt: existing ? existing.lastCheckedAt : ''
+    });
+    const idx=adminNewsSourcesCache.findIndex(s=>s.id===saved.id);
+    if(idx>=0) adminNewsSourcesCache[idx]=saved;
+    else adminNewsSourcesCache.push(saved);
+    adminNewsSourcesCache.sort((a,b)=>a.priority - b.priority || a.name.localeCompare(b.name,'pt-BR'));
+    adminNewsSourcesLoaded=true;
+    closeModal('fonteNoticiaModal');
+    renderAdminNewsSources();
+    loadConcursoNews(true);
+    toast('Link de extração salvo com sucesso!');
+  }catch(e){
+    toast('Não foi possível salvar o link: ' + formatFirebaseError(e));
+  }finally{
+    adminNewsSourceSaving=false;
+    if(btn) btn.disabled=false;
+  }
+}
+async function toggleFonteNoticiaAtiva(id){
+  const src=adminNewsSourcesCache.find(s=>s.id===id);
+  const fb=window.FirebaseBridge;
+  if(!src || !fb || typeof fb.saveAdminNewsSource !== 'function') return;
+  try{
+    const saved=await fb.saveAdminNewsSource({ ...src, active: !src.active });
+    const idx=adminNewsSourcesCache.findIndex(s=>s.id===saved.id);
+    if(idx>=0) adminNewsSourcesCache[idx]=saved;
+    renderAdminNewsSources();
+    loadConcursoNews(true);
+    toast(saved.active ? 'Fonte ativada na extração do site.' : 'Fonte pausada.');
+  }catch(e){
+    toast('Erro ao alterar status do link: ' + formatFirebaseError(e));
+  }
+}
+async function moveFonteNoticiaPriority(id, dir){
+  const fb=window.FirebaseBridge;
+  if(!fb || typeof fb.saveAdminNewsSource !== 'function') return;
+  const idx=adminNewsSourcesCache.findIndex(s=>s.id===id);
+  const targetIdx=idx + dir;
+  if(idx<0 || targetIdx<0 || targetIdx>=adminNewsSourcesCache.length) return;
+  const a=adminNewsSourcesCache[idx];
+  const b=adminNewsSourcesCache[targetIdx];
+  const pA=Number(a.priority)||10;
+  const pB=Number(b.priority)||20;
+  const newPA = pA === pB ? Math.max(1, Math.min(1000, pB + dir)) : pB;
+  const newPB = pA === pB ? Math.max(1, Math.min(1000, pA)) : pA;
+  try{
+    const [savedA, savedB] = await Promise.all([
+      fb.saveAdminNewsSource({ ...a, priority: newPA }),
+      fb.saveAdminNewsSource({ ...b, priority: newPB })
+    ]);
+    adminNewsSourcesCache[idx]=savedA;
+    adminNewsSourcesCache[targetIdx]=savedB;
+    adminNewsSourcesCache.sort((x,y)=>x.priority - y.priority || x.name.localeCompare(y.name,'pt-BR'));
+    renderAdminNewsSources();
+  }catch(e){
+    toast('Não foi possível reordenar os links: ' + formatFirebaseError(e));
+  }
+}
+async function testExtractNewsSource(id){
+  const src=adminNewsSourcesCache.find(s=>s.id===id);
+  const fb=window.FirebaseBridge;
+  if(!src || !fb || typeof fb.saveAdminNewsSource !== 'function') return;
+  setAdminFontesError('');
+  toast('Testando extração em ' + src.name + '...');
+  try{
+    const headers={'Content-Type':'application/json'};
+    if(typeof fb.getIdToken==='function'){
+      const token=await fb.getIdToken();
+      headers['Authorization']='Bearer '+token;
+    }
+    const resp=await fetch('/api/news/extract-source', {
+      method:'POST',
+      headers,
+      body:JSON.stringify({ source: src })
+    });
+    const result=await resp.json().catch(()=>({}));
+    if(!resp.ok) throw new Error(result.error || 'Falha ao extrair notícias do link.');
+
+    const items=Array.isArray(result.items)?result.items:[];
+    const hasErr=Boolean(result.error) && items.length===0;
+    const saved=await fb.saveAdminNewsSource({
+      ...src,
+      lastStatus: hasErr ? 'erro' : 'ok',
+      lastError: result.error ? String(result.error).slice(0,400) : '',
+      lastExtractedCount: Math.min(100, items.length),
+      lastCheckedAt: result.checkedAt || new Date().toISOString()
+    });
+    const idx=adminNewsSourcesCache.findIndex(s=>s.id===saved.id);
+    if(idx>=0) adminNewsSourcesCache[idx]=saved;
+    renderAdminNewsSources();
+
+    adminNewsSourcePreviewItems=items;
+    adminNewsSourcePreviewTitle=src.name;
+    renderAdminNewsSourcePreview();
+
+    if(items.length>0){
+      loadConcursoNews(true);
+      toast(`✓ ${items.length} notícia(s) extraída(s) de ${src.name}!`);
+    } else {
+      setAdminFontesError(result.error || 'Nenhuma notícia encontrada nessa página.');
+    }
+  }catch(e){
+    const errMsg=e?.message || 'Erro ao testar extração.';
+    setAdminFontesError(errMsg);
+    try{
+      const saved=await fb.saveAdminNewsSource({
+        ...src,
+        lastStatus: 'erro',
+        lastError: errMsg.slice(0,400),
+        lastExtractedCount: 0,
+        lastCheckedAt: new Date().toISOString()
+      });
+      const idx=adminNewsSourcesCache.findIndex(s=>s.id===saved.id);
+      if(idx>=0) adminNewsSourcesCache[idx]=saved;
+      renderAdminNewsSources();
+    }catch(_){}
+  }
+}
+async function extractAllActiveNewsSources(){
+  const active=adminNewsSourcesCache.filter(s=>s.active);
+  if(!active.length){ toast('Não há links ativos para extrair.'); return; }
+  const btn=document.getElementById('admFontesExtractAllBtn');
+  if(btn) btn.disabled=true;
+  setAdminFontesError('');
+  try{
+    await loadConcursoNews(true);
+    toast(`Extração concluída nas ${active.length} fonte(s) ativa(s)!`);
+  }finally{
+    if(btn) btn.disabled=false;
+  }
+}
+async function deleteFonteNoticia(id){
+  const fb=window.FirebaseBridge;
+  if(!fb || typeof fb.deleteAdminNewsSource !== 'function') return;
+  if(!await askConfirm({title:'Remover link de extração?',message:'Este link deixará de ser usado na extração de notícias do site.',confirmText:'Remover',cancelText:'Cancelar'})) return;
+  try{
+    await fb.deleteAdminNewsSource(id);
+    adminNewsSourcesCache=adminNewsSourcesCache.filter(s=>s.id!==id);
+    renderAdminNewsSources();
+    loadConcursoNews(true);
+    toast('Link de extração removido.');
+  }catch(e){
+    toast('Erro ao remover link: ' + formatFirebaseError(e));
   }
 }
 function exportData(){

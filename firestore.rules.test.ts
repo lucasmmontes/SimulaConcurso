@@ -119,4 +119,23 @@ export const DIRTY_DOZEN_PAYLOADS: DirtyDozenCase[] = [
     payload: { uid: 'student_1', email: 'student1@example.com' },
     expectedResult: 'PERMISSION_DENIED',
   },
+  {
+    id: 13,
+    name: 'Cross-User Favorite Concurso Write',
+    operation: 'create',
+    path: '/usuarios/student_2/favoritos/conc_1',
+    auth: { uid: 'student_1', email: 'student1@example.com', email_verified: true },
+    payload: { id: 'conc_1', userId: 'student_1', orgao: 'PF', title: 'PF 2026', uf: 'NACIONAL', phase: 'edital_publicado', phaseLabel: 'Edital Publicado', phaseStep: 2 },
+    expectedResult: 'PERMISSION_DENIED',
+  },
+  {
+    id: 14,
+    name: 'Student News Source Extraction Link Injection',
+    operation: 'create',
+    path: '/fontes_noticias/src_malicious',
+    auth: { uid: 'student_1', email: 'student1@example.com', email_verified: true },
+    payload: { id: 'src_malicious', name: 'Malicioso', url: 'https://evil.example', parserType: 'auto', defaultCategory: 'auto', active: true, priority: 1, maxItems: 10, lastStatus: 'pendente', lastExtractedCount: 0, createdBy: 'student_1' },
+    expectedResult: 'PERMISSION_DENIED',
+  },
 ];
+
