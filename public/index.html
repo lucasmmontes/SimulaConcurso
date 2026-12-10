@@ -300,6 +300,29 @@ footer a{color:#cbd5e1}
 .concursos-view-tabs button.active{border-color:var(--primary);background:#eaf2fb;color:var(--primary)}
 .fav-note-box{background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:9px 12px;font-size:13px;color:#92400e}
 .fav-alert-banner{background:#fffbeb;border:1px solid #fcd34d;border-radius:var(--radius);padding:14px 18px;margin-bottom:16px}
+/* Gabarito comentado, comentários e relato de erro */
+.gabarito-options-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.dica-box{background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:12px 14px;margin-top:12px;font-size:14px;color:#92400e}
+.gabarito-alt-list{margin-top:10px;padding-top:10px;border-top:1px solid #bbf7d0;display:grid;gap:6px}
+.gabarito-alt-item{font-size:13px;padding:7px 10px;border-radius:8px;background:rgba(255,255,255,.72);border:1px solid #dcfce7}
+.gabarito-alt-item.is-right{background:#dcfce7;border-color:#86efac}
+.gabarito-ref-box{margin-top:10px;padding:8px 10px;border-radius:8px;background:rgba(255,255,255,.78);border:1px solid #bbf7d0;font-size:13px;color:#14532d}
+.q-feedback-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-top:16px;padding-top:14px;border-top:1px solid var(--border)}
+.comments-panel{margin-top:16px;background:var(--bg);border:1px solid var(--border);border-radius:14px;padding:16px}
+.comments-panel-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.comment-form-box{background:#fff;border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:14px}
+.comment-form-box textarea{width:100%;min-height:76px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;resize:vertical;margin:8px 0}
+.comment-list{display:grid;gap:10px}
+.comment-item{background:#fff;border:1px solid var(--border);border-radius:12px;padding:12px 14px}
+.comment-item.is-pinned{border-color:#93c5fd;background:#f8fbff}
+.comment-item.is-admin{border-left:4px solid var(--primary)}
+.comment-item.is-hidden{opacity:.68;background:#fef2f2;border-color:#fecaca}
+.comment-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.comment-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.err-report-card{background:#fff;border:1px solid var(--border);border-radius:14px;padding:16px;box-shadow:var(--shadow)}
+.err-report-card.status-aberto{border-left:4px solid var(--danger)}
+.err-report-card.status-em_analise{border-left:4px solid var(--accent)}
+.err-report-card.status-resolvido{border-left:4px solid var(--success)}
 </style>
 </head>
 <body>
@@ -604,6 +627,7 @@ footer a{color:#cbd5e1}
             <div><label>Modo</label><select id="simModo"><option value="treino">📚 Modo Treino (com explicação na hora)</option><option value="simulado">⏱️ Modo Simulado (cronômetro, sem explicação)</option></select></div>
             <div><label>Tempo por questão (modo simulado)</label><select id="simTempo"><option value="60">1 min / questão</option><option value="90" selected>1,5 min / questão</option><option value="120">2 min / questão</option><option value="180">3 min / questão</option></select></div>
             <div><label>Ordem</label><select id="simOrdem"><option value="aleatoria">Aleatória</option><option value="recentes">Mais recentes primeiro</option></select></div>
+            <div><label>Gabarito comentado</label><select id="simGabaritoOpt"><option value="padrao" selected>Padrão (explicação ao responder no Treino + botão sob demanda)</option><option value="auto_completo">Gabarito comentado completo automático após responder (Treino)</option><option value="sem_gabarito">Ocultar gabarito comentado durante a prova (ver só no resultado)</option></select></div>
           </div>
           <div style="display:flex;gap:10px;margin-top:18px;flex-wrap:wrap">
             <button class="btn btn-primary" onclick="startSimulado()">▶️ Iniciar simulado</button>
@@ -667,6 +691,41 @@ footer a{color:#cbd5e1}
           <h3 id="qEnunciado" style="font-size:19px;line-height:1.5"></h3>
           <div class="alternativas" id="qAlternativas"></div>
           <div id="qExplicacaoBox" style="margin:12px 0"></div>
+          <div class="q-feedback-bar" id="qFeedbackBar">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+              <button type="button" class="btn btn-outline btn-sm" id="qToggleCommentsBtn" onclick="toggleQuestionCommentsPanel()">💬 Comentários (<span id="qCommentCountBadge">0</span>)</button>
+              <button type="button" class="btn btn-outline btn-sm" id="qReportErrBtn" onclick="openReportErrorModal()">⚠️ Relatar erro</button>
+            </div>
+            <span id="qMyErrStatusBadge" class="hidden" style="font-size:12px;color:var(--muted)"></span>
+          </div>
+          <div id="qCommentsPanel" class="comments-panel hidden">
+            <div class="comments-panel-head">
+              <div>
+                <h4 style="margin:0;font-size:15px">💬 Comentários da comunidade</h4>
+                <span style="font-size:12px;color:var(--muted)" id="qCommentsSub">Dicas, mnemônicos e comentários extras sobre esta questão</span>
+              </div>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="loadCurrentQuestionComments(true)">🔄 Atualizar</button>
+            </div>
+            <div class="comment-form-box">
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between">
+                <label for="qCommentTipo" style="font-size:12px;font-weight:700;color:var(--muted)">Tipo da contribuição</label>
+                <select id="qCommentTipo" style="padding:6px 10px;border:1px solid var(--border);border-radius:8px;font-size:13px">
+                  <option value="comentario">💬 Comentário geral</option>
+                  <option value="dica">💡 Dica / Mnemônico</option>
+                  <option value="gabarito_extra">📖 Gabarito comentado extra</option>
+                  <option value="duvida">❓ Dúvida sobre a questão</option>
+                </select>
+              </div>
+              <textarea id="qCommentInput" maxlength="1200" placeholder="Compartilhe seu raciocínio, base legal ou dica de memorização para ajudar outros candidatos..."></textarea>
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+                <span style="font-size:11px;color:var(--muted)">Mínimo 3 caracteres • Respeite os colegas</span>
+                <button type="button" class="btn btn-primary btn-sm" id="qCommentSubmitBtn" onclick="submitCurrentQuestionComment()">Publicar comentário</button>
+              </div>
+            </div>
+            <div id="qCommentsList" class="comment-list">
+              <div class="empty" style="padding:18px 10px">Clique em atualizar ou escreva o primeiro comentário desta questão.</div>
+            </div>
+          </div>
           <div style="display:flex;gap:10px;margin-top:20px;flex-wrap:wrap">
             <button class="btn btn-outline" id="btnPrev" onclick="prevQuestion()">← Anterior</button>
             <button class="btn btn-primary" id="btnNext" onclick="nextQuestion()">Próxima →</button>
@@ -724,6 +783,7 @@ footer a{color:#cbd5e1}
         <button data-tab="coletor" onclick="adminTab('coletor')">🤖 Coletor de Bancas</button>
         <button data-tab="auto_import" onclick="adminTab('auto_import')">⚡ Inserção Automática</button>
         <button data-tab="questoes" onclick="adminTab('questoes')">📝 Questões</button>
+        <button data-tab="erros_questoes" onclick="adminTab('erros_questoes')">⚠️ Erros em Questões <span id="admErrCountBadge" class="badge badge-orange hidden" style="margin-left:4px">0</span></button>
         <button data-tab="cargos" onclick="adminTab('cargos')">💼 Cargos</button>
         <button data-tab="materias" onclick="adminTab('materias')">📚 Matérias</button>
         <button data-tab="noticias" onclick="adminTab('noticias')">📰 Notícias</button>
@@ -749,6 +809,7 @@ footer a{color:#cbd5e1}
               <button class="btn btn-accent" onclick="adminTab('auto_import')">⚡ Inserção automática de questões</button>
               <button class="btn btn-primary" onclick="adminTab('coletor')">🤖 Coletar questões de bancas</button>
               <button class="btn btn-primary" onclick="adminTab('questoes');openQuestaoModal()">+ Nova questão</button>
+              <button class="btn btn-outline" onclick="adminTab('erros_questoes')">⚠️ Erros relatados</button>
               <button class="btn btn-primary" onclick="adminTab('noticias');openNoticiaModal()">+ Nova notícia</button>
               <button class="btn btn-outline" onclick="adminTab('fontes_noticias')">🔗 Fontes de notícias</button>
               <button class="btn btn-outline" onclick="adminTab('cargos')">+ Novo cargo</button>
@@ -884,6 +945,48 @@ footer a{color:#cbd5e1}
             <div><label>Buscar</label><input id="admSearch" placeholder="Buscar no enunciado, banca ou prova..." oninput="renderAdminQuestoes()"></div>
           </div>
           <div class="table-wrap"><table class="table"><thead><tr><th>#</th><th>Questão</th><th>Cargo / Matéria</th><th>Gabarito</th><th>Ações</th></tr></thead><tbody id="admQuestoesBody"></tbody></table></div>
+        </div>
+
+        <!-- ERROS RELATADOS NAS QUESTÕES -->
+        <div id="admin-erros-questoes" class="hidden">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px">
+            <div>
+              <h2 style="color:var(--primary)">⚠️ Erros Relatados nas Questões</h2>
+              <p style="color:var(--muted);font-size:13px;margin-top:4px">Revise apontamentos enviados pelos estudantes, edite a questão diretamente no catálogo e atualize o status do atendimento.</p>
+            </div>
+            <button type="button" class="btn btn-outline" onclick="loadAdminQuestionErrorsList(true)">🔄 Atualizar relatos</button>
+          </div>
+          <div class="filters" style="margin-bottom:14px">
+            <div>
+              <label>Status</label>
+              <select id="admErrStatusFilter" onchange="renderAdminQuestionErrors()">
+                <option value="all">Todos</option>
+                <option value="aberto" selected>Abertos</option>
+                <option value="em_analise">Em análise</option>
+                <option value="resolvido">Resolvidos</option>
+                <option value="descartado">Descartados</option>
+              </select>
+            </div>
+            <div>
+              <label>Motivo</label>
+              <select id="admErrReasonFilter" onchange="renderAdminQuestionErrors()">
+                <option value="all">Todos os motivos</option>
+                <option value="gabarito_errado">Gabarito errado</option>
+                <option value="enunciado_incompleto">Enunciado com erro</option>
+                <option value="alternativa_duplicada">Alternativa incorreta/duplicada</option>
+                <option value="explicacao_incorreta">Explicação incorreta</option>
+                <option value="desatualizada">Questão desatualizada</option>
+                <option value="outro">Outro</option>
+              </select>
+            </div>
+            <div>
+              <label>Buscar</label>
+              <input id="admErrSearch" placeholder="Enunciado, usuário ou descrição..." oninput="renderAdminQuestionErrors()">
+            </div>
+          </div>
+          <p id="admErrosSummary" style="font-size:13px;color:var(--muted);margin-bottom:12px"></p>
+          <div id="admErrosError" class="collector-alert error hidden" role="alert"></div>
+          <div id="admErrosList" class="grid" style="gap:12px"></div>
         </div>
 
         <!-- CARGOS -->
@@ -1232,8 +1335,28 @@ footer a{color:#cbd5e1}
     <div class="form-grid" style="margin-top:10px">
       <div><label>Gabarito *</label><select id="qGabarito"><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option><option value="E">E</option></select></div>
     </div>
-    <label style="font-weight:700;font-size:13px;display:block;margin-top:10px">Explicação / Comentário do professor *</label>
+    <label style="font-weight:700;font-size:13px;display:block;margin-top:10px">Explicação / Gabarito comentado principal *</label>
     <textarea id="qExplicacao" placeholder="Explique por que a alternativa correta está certa..."></textarea>
+    <div class="form-grid" style="margin-top:4px">
+      <div>
+        <label>Base legal / Referência (opcional)</label>
+        <input id="qBaseLegal" maxlength="240" placeholder="Ex: Art. 37 da CF/88; Súmula 473 do STF">
+      </div>
+      <div>
+        <label>Dica rápida antes da resposta (opcional)</label>
+        <input id="qDica" maxlength="240" placeholder="Ex: Observe o prazo constitucional citado no inciso II.">
+      </div>
+    </div>
+    <details id="qAltCommentsWrap" style="margin-top:10px;border:1px solid var(--border);border-radius:10px;padding:10px 12px;background:#f8fafc">
+      <summary style="font-weight:700;font-size:13px;cursor:pointer;color:var(--primary)">📖 Comentários individuais por alternativa (opcional)</summary>
+      <div style="margin-top:10px;display:grid;gap:6px">
+        <input id="qAltCommentA" maxlength="300" placeholder="Comentário da alternativa A (opcional)" style="margin:0">
+        <input id="qAltCommentB" maxlength="300" placeholder="Comentário da alternativa B (opcional)" style="margin:0">
+        <input id="qAltCommentC" maxlength="300" placeholder="Comentário da alternativa C (opcional)" style="margin:0">
+        <input id="qAltCommentD" maxlength="300" placeholder="Comentário da alternativa D (opcional)" style="margin:0">
+        <input id="qAltCommentE" maxlength="300" placeholder="Comentário da alternativa E (opcional)" style="margin:0">
+      </div>
+    </details>
     <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px">
       <button class="btn btn-outline" onclick="closeModal('questaoModal')">Cancelar</button>
       <button class="btn btn-primary" onclick="saveQuestao()">💾 Salvar questão</button>
@@ -1504,6 +1627,81 @@ footer a{color:#cbd5e1}
   </div>
 </div>
 
+<!-- MODAL RELATAR ERRO NA QUESTÃO -->
+<div class="modal-back" id="reportErrorModal" role="dialog" aria-modal="true" aria-labelledby="reportErrorModalTitle">
+  <div class="modal" style="max-width:560px">
+    <h3 id="reportErrorModalTitle">⚠️ Relatar erro na questão</h3>
+    <p id="errQuestaoPreview" style="color:var(--muted);font-size:13px;background:var(--surface);padding:10px 12px;border-radius:10px;margin-top:8px"></p>
+    <div id="errPreviousBox" class="hidden" style="margin-top:10px;padding:10px 12px;border-radius:10px;background:#fffbeb;border:1px solid #fde68a;font-size:12px;color:#92400e"></div>
+    <input type="hidden" id="errQuestaoId">
+    <label style="font-weight:700;font-size:13px;display:block;margin-top:12px" for="errReason">Motivo do erro *</label>
+    <select id="errReason">
+      <option value="gabarito_errado">Gabarito oficial incorreto / trocado</option>
+      <option value="enunciado_incompleto">Enunciado com erro, corte ou informação faltando</option>
+      <option value="alternativa_duplicada">Alternativas incorretas ou repetidas</option>
+      <option value="explicacao_incorreta">Gabarito comentado / explicação incorreta</option>
+      <option value="desatualizada">Questão desatualizada ou anulada</option>
+      <option value="outro">Outro problema</option>
+    </select>
+    <label style="font-weight:700;font-size:13px;display:block;margin-top:6px" for="errDescription">Descreva o que está incorreto * (mín. 10 caracteres)</label>
+    <textarea id="errDescription" maxlength="1000" style="min-height:110px" placeholder="Ex: A alternativa correta segundo a banca FGV foi a letra C porque a Lei nº 14.133/2021 alterou o prazo..."></textarea>
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:12px">
+      <button type="button" class="btn btn-outline" onclick="closeModal('reportErrorModal')">Cancelar</button>
+      <button type="button" class="btn btn-danger" id="errSubmitBtn" onclick="submitQuestionErrorForm()">🚩 Enviar relato</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL EDITAR COMENTÁRIO -->
+<div class="modal-back" id="editCommentModal" role="dialog" aria-modal="true" aria-labelledby="editCommentModalTitle">
+  <div class="modal" style="max-width:520px">
+    <h3 id="editCommentModalTitle">✏️ Editar comentário</h3>
+    <input type="hidden" id="editComId">
+    <input type="hidden" id="editComQuestaoId">
+    <label style="font-weight:700;font-size:13px;display:block;margin-top:10px" for="editComTipo">Tipo</label>
+    <select id="editComTipo">
+      <option value="comentario">💬 Comentário geral</option>
+      <option value="dica">💡 Dica / Mnemônico</option>
+      <option value="gabarito_extra">📖 Gabarito comentado extra</option>
+      <option value="duvida">❓ Dúvida sobre a questão</option>
+    </select>
+    <label style="font-weight:700;font-size:13px;display:block;margin-top:6px" for="editComText">Texto *</label>
+    <textarea id="editComText" maxlength="1200" style="min-height:110px"></textarea>
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:12px">
+      <button type="button" class="btn btn-outline" onclick="closeModal('editCommentModal')">Cancelar</button>
+      <button type="button" class="btn btn-primary" id="editComSaveBtn" onclick="saveEditedComment()">💾 Salvar alterações</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DISCUSSÃO DA QUESTÃO (REVISÃO) -->
+<div class="modal-back" id="questionDiscussionModal" role="dialog" aria-modal="true" aria-labelledby="qDiscModalTitle">
+  <div class="modal" style="max-width:640px">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+      <h3 id="qDiscModalTitle">💬 Comentários da questão</h3>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="closeModal('questionDiscussionModal')">Fechar ✕</button>
+    </div>
+    <p id="qDiscPreview" style="color:var(--muted);font-size:13px;background:var(--surface);padding:10px 12px;border-radius:10px;margin:8px 0 12px"></p>
+    <input type="hidden" id="qDiscQuestaoId">
+    <div class="comment-form-box">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between">
+        <label for="qDiscTipo" style="font-size:12px;font-weight:700;color:var(--muted)">Tipo da contribuição</label>
+        <select id="qDiscTipo" style="padding:6px 10px;border:1px solid var(--border);border-radius:8px;font-size:13px;width:auto;margin:0">
+          <option value="comentario">💬 Comentário geral</option>
+          <option value="dica">💡 Dica / Mnemônico</option>
+          <option value="gabarito_extra">📖 Gabarito comentado extra</option>
+          <option value="duvida">❓ Dúvida sobre a questão</option>
+        </select>
+      </div>
+      <textarea id="qDiscInput" maxlength="1200" placeholder="Escreva seu comentário ou dúvida sobre esta questão..."></textarea>
+      <div style="display:flex;justify-content:flex-end">
+        <button type="button" class="btn btn-primary btn-sm" id="qDiscSubmitBtn" onclick="submitModalQuestionComment()">Publicar comentário</button>
+      </div>
+    </div>
+    <div id="qDiscList" class="comment-list"></div>
+  </div>
+</div>
+
 <!-- MODAL CONFIRMAÇÃO -->
 <div class="modal-back" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
   <div class="modal" style="max-width:440px">
@@ -1700,11 +1898,15 @@ function showGuest(message='', successMsg=''){
   if(typeof stopAutoInsertScheduler==='function') stopAutoInsertScheduler(true);
   if(currentSim?.timerInt)clearInterval(currentSim.timerInt);
   currentSim=null;lastResult=null;currentUser=null;isAdmin=false;siteReady=false;historyCache=[];adminNewsCache=[];adminNewsLoaded=false;adminNewsSourcesCache=[];adminNewsSourcesLoaded=false;
+  questionCommentsCache={};questionCommentsOpen=false;myErrorReportsCache=[];adminQuestionErrorsCache=[];adminQuestionErrorsLoaded=false;
+  if(typeof updateAdmErrBadge==='function') updateAdmErrBadge();
   if(typeof clearFavoriteConcursosState==='function') clearFavoriteConcursosState();
   DB={cargos:DB.cargos||[],materias:DB.materias||[],questoes:[]};catalogVersion=0;
   document.getElementById('questoesActive').classList.add('hidden');
   document.getElementById('resultadoBox').classList.add('hidden');
   document.getElementById('questoesEmpty').classList.remove('hidden');
+  const qComPanel=document.getElementById('qCommentsPanel');
+  if(qComPanel) qComPanel.classList.add('hidden');
   document.querySelectorAll('.modal-back.open').forEach(el=>{if(el.id!=='authScreen')el.classList.remove('open');});
   document.getElementById('serverNotice').classList.add('hidden');
   updateAccountButton();
@@ -1733,14 +1935,25 @@ async function activateUser(user){
   activatingPromise = (async()=>{
     currentUser=user;isAdmin=user.role==='admin';
     const fb = window.FirebaseBridge;
-    const [catalog,history,favorites] = fb
+    const [catalog,history,favorites,myErrs,admErrs] = fb
       ? await Promise.all([
           fb.loadCatalog(isAdmin),
           fb.loadResults(user.id),
-          typeof fb.loadFavoriteConcursos==='function' ? fb.loadFavoriteConcursos(user.id).catch(()=>[]) : Promise.resolve([])
+          typeof fb.loadFavoriteConcursos==='function' ? fb.loadFavoriteConcursos(user.id).catch(()=>[]) : Promise.resolve([]),
+          typeof fb.loadMyQuestionErrorReports==='function' ? fb.loadMyQuestionErrorReports(user.id).catch(()=>[]) : Promise.resolve([]),
+          (isAdmin && typeof fb.loadAdminQuestionErrorReports==='function') ? fb.loadAdminQuestionErrorReports().catch(()=>null) : Promise.resolve(null)
         ])
-      : await Promise.all([api('catalog'), api('results'), Promise.resolve([])]);
+      : await Promise.all([api('catalog'), api('results'), Promise.resolve([]), Promise.resolve([]), Promise.resolve(null)]);
     DB=catalog.catalog;catalogVersion=catalog.version;historyCache=history.results;siteReady=true;
+    myErrorReportsCache = Array.isArray(myErrs) ? myErrs : [];
+    if(isAdmin && Array.isArray(admErrs)){
+      adminQuestionErrorsCache = admErrs;
+      adminQuestionErrorsLoaded = true;
+    } else {
+      adminQuestionErrorsCache = [];
+      adminQuestionErrorsLoaded = false;
+    }
+    if(typeof updateAdmErrBadge==='function') updateAdmErrBadge();
     if(typeof setFavoriteConcursosList==='function') setFavoriteConcursosList(favorites);
     publicSummary = { questoesCount: DB.questoes.length, countsByCargo: {}, countsByMateria: {} };
     if(catalog.seededLocally){
@@ -2849,7 +3062,11 @@ function renderMateriasPage(){
   }).join('') || '<div class="card empty">Nenhuma matéria encontrada.</div>';
 }
 
-/* Simulado */
+/* Simulado, Gabarito Comentado, Comentários e Relato de Erros */
+let questionCommentsCache = {};
+let questionCommentsOpen = false;
+let myErrorReportsCache = [];
+
 function shuffle(a){ const arr=[...a]; for(let i=arr.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [arr[i],arr[j]]=[arr[j],arr[i]]; } return arr; }
 function startSimulado(quick){
   if(!requireAuthForSimulado('Entre ou crie sua conta gratuita para iniciar o simulado.', 'simulados')) return;
@@ -2859,19 +3076,22 @@ function startSimulado(quick){
   const modo = document.getElementById('simModo').value;
   const tempo = parseInt(document.getElementById('simTempo').value,10);
   const ordem = document.getElementById('simOrdem').value;
+  const gabaritoOpt = document.getElementById('simGabaritoOpt')?.value || 'padrao';
   if(!cargoId){ toast('Selecione um cargo para começar.'); return; }
   let list = DB.questoes.filter(x=>x.cargoId===cargoId && (!materiaId || x.materiaId===materiaId));
   if(list.length===0){ toast('Nenhuma questão para essa seleção. Adicione questões no painel admin.'); return; }
   if(ordem==='aleatoria') list = shuffle(list);
   list = list.slice(0, qtd);
-  startWithList(list, modo, tempo);
+  startWithList(list, modo, tempo, gabaritoOpt);
 }
-function startWithList(list, modo, tempoPorQ){
+function startWithList(list, modo, tempoPorQ, gabaritoOpt='padrao'){
   if(!requireAuthForSimulado('Entre ou crie sua conta gratuita para iniciar o simulado.', 'simulados')) return;
   if(!siteReady || !DB.questoes.length){toast('Carregando questões da sua conta. Tente novamente em instantes.');return;}
   if(currentSim && currentSim.timerInt) clearInterval(currentSim.timerInt);
+  questionCommentsOpen = false;
   currentSim = {
-    questoes: list, respostas:{}, showExp:{}, idx:0, modo,
+    questoes: list, respostas:{}, showExp:{}, showDica:{}, idx:0, modo,
+    gabaritoOpt: ['padrao','auto_completo','sem_gabarito'].includes(gabaritoOpt) ? gabaritoOpt : 'padrao',
     tempoLimite: modo==='simulado' ? tempoPorQ*list.length : null,
     tempoRestante: modo==='simulado' ? tempoPorQ*list.length : null,
     startTime: Date.now(), timerInt:null,
@@ -2900,6 +3120,36 @@ function startWithList(list, modo, tempoPorQ){
   renderNav();
 }
 function fmtTime(s){ s=Math.max(0,s); const m=Math.floor(s/60), ss=s%60; return String(m).padStart(2,'0')+':'+String(ss).padStart(2,'0'); }
+function hasExtraGabaritoDetails(q){
+  if(!q) return false;
+  const alts = q.comentariosAlternativas && typeof q.comentariosAlternativas === 'object'
+    ? Object.values(q.comentariosAlternativas).some(v=>String(v||'').trim())
+    : false;
+  return Boolean((q.baseLegal && String(q.baseLegal).trim()) || alts || safeUrl(q.fonte));
+}
+function renderGabaritoComentadoHtml(q, { showAnswerLetter=true, includeAlternativas=true }={}){
+  if(!q) return '';
+  const letters = ['A','B','C','D','E'];
+  const expTexto = esc(q.explicacao || 'Sem explicação cadastrada.');
+  const altComments = q.comentariosAlternativas && typeof q.comentariosAlternativas === 'object' ? q.comentariosAlternativas : {};
+  const altItems = includeAlternativas ? letters.map((L, i)=>{
+    const cText = String(altComments[L] || '').trim();
+    if(!cText) return '';
+    const isRight = L === q.gabarito;
+    return `<div class="gabarito-alt-item ${isRight?'is-right':''}"><b>${L}) ${isRight?'✅ Correta':'❌ Incorreta'}:</b> ${esc(cText)}</div>`;
+  }).filter(Boolean).join('') : '';
+  const baseLegal = String(q.baseLegal || '').trim();
+  const fonteUrl = safeUrl(q.fonte);
+  return `
+    ${showAnswerLetter?`<p style="font-size:13px;margin-bottom:6px"><b>Gabarito oficial:</b> Letra <b>${esc(q.gabarito)}</b></p>`:''}
+    <p style="font-size:14px;white-space:pre-line">${expTexto}</p>
+    ${altItems?`<div class="gabarito-alt-list">${altItems}</div>`:''}
+    ${(baseLegal || fonteUrl)?`<div class="gabarito-ref-box">
+      ${baseLegal?`<div><b>📚 Base legal / Referência:</b> ${esc(baseLegal)}</div>`:''}
+      ${fonteUrl?`<div style="margin-top:${baseLegal?'4px':'0'}"><b>🔗 Fonte oficial / Prova:</b> <a href="${esc(fonteUrl)}" target="_blank" rel="noopener noreferrer">${esc(formatProvaCitation(q))} ↗</a></div>`:''}
+    </div>`:''}
+  `;
+}
 function renderQuestion(){
   if(!currentSim) return;
   const q = currentSim.questoes[currentSim.idx];
@@ -2910,8 +3160,10 @@ function renderQuestion(){
   document.getElementById('qEnunciado').textContent = q.enunciado;
   const letters = ['A','B','C','D','E'];
   const resp = currentSim.respostas[currentSim.idx];
-  const showGabarito = currentSim.modo==='treino' && resp;
-  const expOpened = Boolean(currentSim.showExp && currentSim.showExp[currentSim.idx]);
+  const gabaritoOpt = currentSim.gabaritoOpt || 'padrao';
+  const showGabarito = currentSim.modo==='treino' && Boolean(resp) && gabaritoOpt!=='sem_gabarito';
+  const expOpened = gabaritoOpt!=='sem_gabarito' && Boolean(currentSim.showExp && currentSim.showExp[currentSim.idx]);
+  const dicaOpened = gabaritoOpt!=='sem_gabarito' && Boolean(currentSim.showDica && currentSim.showDica[currentSim.idx]);
   document.getElementById('qAlternativas').innerHTML = q.alternativas.map((alt,i)=>{
     const L = letters[i];
     let cls = 'alt';
@@ -2921,14 +3173,38 @@ function renderQuestion(){
     return `<button class="${cls}" onclick="answer('${L}')"><span class="alt-letter">${L}</span><span>${esc(alt)}</span></button>`;
   }).join('');
   const box = document.getElementById('qExplicacaoBox');
-  const expTexto = esc(q.explicacao||'Sem explicação cadastrada.');
-  if(showGabarito){
+  const dicaTexto = (q.dica && String(q.dica).trim())
+    ? String(q.dica).trim()
+    : (q.baseLegal && String(q.baseLegal).trim())
+      ? `Consulte a referência "${String(q.baseLegal).trim()}" para avaliar as alternativas.`
+      : 'Observe atentamente o comando da questão, os prazos e termos restritivos como "sempre", "nunca" ou "exceto".';
+  if(gabaritoOpt==='sem_gabarito'){
+    box.innerHTML = `<div style="font-size:13px;color:var(--muted);padding:10px 12px;border-radius:10px;background:var(--surface);border:1px solid var(--border)">🙈 Modo sem gabarito durante a prova ativo. O gabarito comentado completo será exibido no resultado final.</div>`;
+  } else if(showGabarito){
     const ok = resp===q.gabarito;
-    box.innerHTML = `<div class="explicacao"><h4>${ok?'✅ Correto!':'❌ Incorreto — gabarito: '+q.gabarito}</h4><p style="font-size:14px;white-space:pre-line">${expTexto}</p></div>`;
-  } else if(expOpened){
-    box.innerHTML = `<div class="explicacao"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px"><h4 style="margin:0">💡 Explicação da questão</h4><button type="button" class="btn btn-ghost btn-sm" onclick="toggleQuestionExplicacao()">Ocultar</button></div><p style="font-size:14px;white-space:pre-line">${expTexto}</p></div>`;
+    const isFull = gabaritoOpt==='auto_completo' || expOpened || !hasExtraGabaritoDetails(q);
+    box.innerHTML = `<div class="explicacao">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+        <h4 style="margin:0">${ok?'✅ Correto!':'❌ Incorreto — gabarito: '+esc(q.gabarito)}</h4>
+        ${hasExtraGabaritoDetails(q) && gabaritoOpt!=='auto_completo' ? `<button type="button" class="btn btn-ghost btn-sm" onclick="toggleQuestionExplicacao()">${expOpened?'Recolher detalhes':'📖 Ver gabarito comentado completo'}</button>` : ''}
+      </div>
+      ${isFull ? renderGabaritoComentadoHtml(q, { showAnswerLetter:false, includeAlternativas:true }) : `<p style="font-size:14px;white-space:pre-line">${esc(q.explicacao||'Sem explicação cadastrada.')}</p>`}
+    </div>`;
   } else {
-    box.innerHTML = `<button type="button" class="btn btn-outline btn-sm" onclick="toggleQuestionExplicacao()">💡 Ver explicação da questão</button>`;
+    box.innerHTML = `
+      <div class="gabarito-options-bar">
+        <button type="button" class="btn btn-outline btn-sm" onclick="toggleQuestionDica()">${dicaOpened?'💡 Ocultar dica':'💡 Ver dica'}</button>
+        <button type="button" class="btn btn-outline btn-sm" onclick="toggleQuestionExplicacao()">${expOpened?'📖 Ocultar gabarito comentado':'📖 Ver gabarito comentado'}</button>
+      </div>
+      ${dicaOpened ? `<div class="dica-box"><b>💡 Dica de resolução:</b> ${esc(dicaTexto)}</div>` : ''}
+      ${expOpened ? `<div class="explicacao" style="margin-top:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px">
+          <h4 style="margin:0">📖 Gabarito comentado</h4>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="toggleQuestionExplicacao()">Ocultar</button>
+        </div>
+        ${renderGabaritoComentadoHtml(q, { showAnswerLetter:true, includeAlternativas:true })}
+      </div>` : ''}
+    `;
   }
   document.getElementById('btnPrev').disabled = currentSim.idx===0;
   document.getElementById('btnPrev').style.opacity = currentSim.idx===0?'.5':'1';
@@ -2936,6 +3212,13 @@ function renderQuestion(){
   document.getElementById('btnNext').classList.toggle('hidden', isLast);
   document.getElementById('btnFinish').classList.toggle('hidden', !isLast);
   renderNav();
+  syncQuestionFeedbackUI(q);
+}
+function toggleQuestionDica(){
+  if(!currentSim) return;
+  if(!currentSim.showDica) currentSim.showDica = {};
+  currentSim.showDica[currentSim.idx] = !currentSim.showDica[currentSim.idx];
+  renderQuestion();
 }
 function toggleQuestionExplicacao(){
   if(!currentSim) return;
@@ -2956,12 +3239,13 @@ function renderNav(){
   if(!currentSim) return;
   const total = currentSim.questoes.length;
   const done = Object.keys(currentSim.respostas).length;
+  const hideColor = currentSim.gabaritoOpt==='sem_gabarito';
   document.getElementById('navDone').textContent = done;
   document.getElementById('navPending').textContent = total-done;
   document.getElementById('qNav').innerHTML = currentSim.questoes.map((q,i)=>{
     const r = currentSim.respostas[i];
     let bg = '#f1f5f9', col='#334155';
-    if(r){ bg = (currentSim.modo==='treino' ? (r===q.gabarito?'#00b894':'#e17055') : '#0f4c81'); col='#fff'; }
+    if(r){ bg = ((currentSim.modo==='treino' && !hideColor) ? (r===q.gabarito?'#00b894':'#e17055') : '#0f4c81'); col='#fff'; }
     if(i===currentSim.idx){ bg='#fdcb6e'; col='#1a2332'; }
     return `<button onclick="goToQuestion(${i})" style="width:38px;height:38px;border-radius:10px;border:none;background:${bg};color:${col};font-weight:800">${i+1}</button>`;
   }).join('');
@@ -2980,6 +3264,7 @@ async function cancelSimulado(){
   if(!ok || !currentSim) return;
   if(currentSim.timerInt) clearInterval(currentSim.timerInt);
   currentSim = null;
+  questionCommentsOpen = false;
   document.getElementById('questoesActive').classList.add('hidden');
   document.getElementById('resultadoBox').classList.add('hidden');
   document.getElementById('questoesEmpty').classList.remove('hidden');
@@ -3023,7 +3308,7 @@ async function finishSimulado(){
   const erros = total-acertos;
   const pct = total?Math.round(acertos/total*100):0;
   const tempoTotal = Math.floor((Date.now()-currentSim.startTime)/1000);
-  lastResult = {revisao, acertos, erros, pct, tempoTotal, cargo:currentSim.cargoNome, modo:currentSim.modo, data:new Date().toISOString()};
+  lastResult = {revisao, acertos, erros, pct, tempoTotal, cargo:currentSim.cargoNome, modo:currentSim.modo, gabaritoOpt:currentSim.gabaritoOpt||'padrao', data:new Date().toISOString()};
   // salva histórico apenas para usuários autenticados
   if(!isAuthenticatedUser()){
     currentSim.saving=false;
@@ -3034,7 +3319,7 @@ async function finishSimulado(){
     const fb = window.FirebaseBridge;
     const payload = {modo:currentSim.modo,tempoTotal,answers:currentSim.questoes.map((q,i)=>({id:q.id,resposta:currentSim.respostas[i]||null}))};
     const saved = fb ? await fb.saveResult(currentUser.id, payload, DB) : await api('results','POST',payload);
-    lastResult=saved.result;historyCache.unshift(saved.result);
+    lastResult={...saved.result, gabaritoOpt:currentSim.gabaritoOpt||'padrao'};historyCache.unshift(saved.result);
   } catch(e){currentSim.saving=false;toast('Resultado não salvo: '+formatFirebaseError(e)+'. Tente finalizar novamente.');return;}
   clearInterval(currentSim.timerInt);
   // mostra resultado
@@ -3052,12 +3337,20 @@ async function finishSimulado(){
     return `<div class="bar-row"><span>${esc(m)}</span><div class="bar"><div style="width:${p}%"></div></div><b>${v.acertos}/${v.total} (${p}%)</b></div>`;
   }).join('');
   document.getElementById('resRevisao').innerHTML = revisao.map((it,i)=>{
+    const fullGabarito = renderGabaritoComentadoHtml(it.q, { showAnswerLetter:false, includeAlternativas:true });
     return `<div style="border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:10px;background:${it.ok?'#f0fdf4':'#fff7ed'}">
       <b>Questão ${i+1} ${it.ok?'✅':'❌'}</b> <span class="badge badge-gray">${esc(materiaNome(it.q.materiaId))}</span> <span class="badge badge-blue">${esc(it.q.banca||'—')}</span>
       <p style="font-size:12px;color:var(--muted);margin-top:6px">📝 ${esc(formatProvaCitation(it.q))}${it.q.ano?' • '+esc(it.q.ano):''}</p>
       <p style="margin:8px 0;font-size:14px">${esc(it.q.enunciado)}</p>
-      <p style="font-size:13px">Sua resposta: <b>${it.r||'—'}</b> • Gabarito: <b>${it.q.gabarito}</b></p>
-      <p style="font-size:13px;color:#166534;margin-top:6px;white-space:pre-line"><b>Explicação da questão:</b> ${esc(it.q.explicacao||'Sem explicação cadastrada.')}</p>
+      <p style="font-size:13px">Sua resposta: <b>${esc(it.r||'—')}</b> • Gabarito: <b>${esc(it.q.gabarito)}</b></p>
+      <details style="margin-top:8px" ${!it.ok?'open':''}>
+        <summary style="cursor:pointer;font-weight:700;font-size:13px;color:var(--primary)">📖 Gabarito comentado</summary>
+        <div style="margin-top:8px;color:#166534">${fullGabarito}</div>
+      </details>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+        <button type="button" class="btn btn-outline btn-sm" onclick="openQuestionDiscussionModal('${esc(it.q.id)}')">💬 Comentários</button>
+        <button type="button" class="btn btn-outline btn-sm" onclick="openReportErrorModal('${esc(it.q.id)}')">⚠️ Relatar erro</button>
+      </div>
     </div>`;
   }).join('');
   window.scrollTo({top:0,behavior:'smooth'});
@@ -3067,7 +3360,364 @@ function reviewWrong(){
   if(!lastResult) return;
   const wrong = lastResult.revisao.filter(x=>!x.ok).map(x=>x.q);
   if(wrong.length===0){ toast('Você não errou nenhuma questão! 🎉'); return; }
-  startWithList(wrong, 'treino', 90);
+  startWithList(wrong, 'treino', 90, lastResult.gabaritoOpt || 'padrao');
+}
+
+function findQuestionById(qId){
+  const id = String(qId || '').trim();
+  if(!id) return null;
+  return (DB.questoes || []).find(q=>q.id===id)
+    || (currentSim?.questoes || []).find(q=>q.id===id)
+    || (lastResult?.revisao || []).map(x=>x.q).find(q=>q && q.id===id)
+    || null;
+}
+function commentKindMeta(tipo){
+  if(tipo==='dica') return { label:'💡 Dica / Mnemônico', badge:'badge-orange' };
+  if(tipo==='gabarito_extra') return { label:'📖 Gabarito comentado extra', badge:'badge-green' };
+  if(tipo==='duvida') return { label:'❓ Dúvida', badge:'badge-gray' };
+  return { label:'💬 Comentário', badge:'badge-blue' };
+}
+function getErrorReasonLabel(reason){
+  const map={
+    gabarito_errado:'Gabarito errado',
+    enunciado_incompleto:'Enunciado com erro',
+    alternativa_duplicada:'Alternativa incorreta/duplicada',
+    explicacao_incorreta:'Explicação incorreta',
+    desatualizada:'Questão desatualizada',
+    outro:'Outro problema'
+  };
+  return map[reason] || 'Outro problema';
+}
+function getErrorStatusMeta(status){
+  const map={
+    aberto:{ label:'Aberto', cls:'badge-orange' },
+    em_analise:{ label:'Em análise', cls:'badge-blue' },
+    resolvido:{ label:'Resolvido', cls:'badge-green' },
+    descartado:{ label:'Descartado', cls:'badge-gray' }
+  };
+  return map[status] || map.aberto;
+}
+function syncQuestionFeedbackUI(q){
+  if(!q) return;
+  const cached = questionCommentsCache[q.id];
+  const countEl = document.getElementById('qCommentCountBadge');
+  if(countEl) countEl.textContent = Array.isArray(cached) ? String(cached.filter(c=>!c.hidden).length) : '0';
+
+  const errBadge = document.getElementById('qMyErrStatusBadge');
+  if(errBadge){
+    const mine = myErrorReportsCache.filter(r=>r.questaoId===q.id);
+    if(mine.length){
+      const latest = mine[0];
+      const meta = getErrorStatusMeta(latest.status);
+      errBadge.innerHTML = `Seu relato anterior: <span class="badge ${meta.cls}">${esc(meta.label)}</span>`;
+      errBadge.classList.remove('hidden');
+    } else {
+      errBadge.textContent='';
+      errBadge.classList.add('hidden');
+    }
+  }
+
+  const panel = document.getElementById('qCommentsPanel');
+  if(panel){
+    panel.classList.toggle('hidden', !questionCommentsOpen);
+    if(questionCommentsOpen){
+      if(Array.isArray(cached)) renderCurrentQuestionComments();
+      else loadCurrentQuestionComments(false);
+    }
+  }
+}
+function toggleQuestionCommentsPanel(){
+  if(!currentSim) return;
+  const q = currentSim.questoes[currentSim.idx];
+  questionCommentsOpen = !questionCommentsOpen;
+  syncQuestionFeedbackUI(q);
+}
+function renderCommentListItemsHtml(list, emptyMsg){
+  if(!Array.isArray(list) || !list.length){
+    return `<div class="empty" style="padding:18px 10px">${esc(emptyMsg || 'Nenhum comentário ainda. Seja o primeiro a contribuir!')}</div>`;
+  }
+  return list.map(c=>{
+    const km = commentKindMeta(c.tipo);
+    const isOwner = Boolean(currentUser && c.userId === currentUser.id);
+    const canDelete = isOwner || isAdmin;
+    const dtLabel = c.createdAt ? new Date(c.createdAt).toLocaleDateString('pt-BR') : '';
+    const classes = ['comment-item', c.pinned?'is-pinned':'', c.authorRole==='admin'?'is-admin':'', c.hidden?'is-hidden':''].filter(Boolean).join(' ');
+    return `<div class="${classes}">
+      <div class="comment-head">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+          <b style="font-size:13px">${esc(c.authorName || 'Estudante')}</b>
+          ${c.authorRole==='admin'?'<span class="badge badge-blue">Admin</span>':''}
+          <span class="badge ${km.badge}">${esc(km.label)}</span>
+          ${c.pinned?'<span class="badge badge-blue">📌 Fixado</span>':''}
+          ${c.hidden?'<span class="badge badge-orange">🙈 Oculto</span>':''}
+        </div>
+        <span style="font-size:11px;color:var(--muted)">${esc(dtLabel)}</span>
+      </div>
+      <p style="font-size:14px;white-space:pre-line;line-height:1.5">${esc(c.text)}</p>
+      ${(isOwner || canDelete || isAdmin) ? `<div class="comment-actions">
+        ${isOwner?`<button type="button" class="btn btn-outline btn-sm" onclick="openEditCommentModal('${esc(c.id)}','${esc(c.questaoId)}')">✏️ Editar</button>`:''}
+        ${isAdmin?`<button type="button" class="btn btn-outline btn-sm" onclick="moderateCommentItem('${esc(c.id)}','${esc(c.questaoId)}',{pinned:${!c.pinned}})">${c.pinned?'Desafixar':'📌 Fixar'}</button>`:''}
+        ${isAdmin?`<button type="button" class="btn btn-outline btn-sm" onclick="moderateCommentItem('${esc(c.id)}','${esc(c.questaoId)}',{hidden:${!c.hidden}})">${c.hidden?'👁️ Reexibir':'🙈 Ocultar'}</button>`:''}
+        ${canDelete?`<button type="button" class="btn btn-danger btn-sm" onclick="deleteCommentItem('${esc(c.id)}','${esc(c.questaoId)}')">🗑️ Excluir</button>`:''}
+      </div>`:''}
+    </div>`;
+  }).join('');
+}
+function renderCurrentQuestionComments(){
+  if(!currentSim) return;
+  const q = currentSim.questoes[currentSim.idx];
+  const listEl = document.getElementById('qCommentsList');
+  const countEl = document.getElementById('qCommentCountBadge');
+  const cached = questionCommentsCache[q.id] || [];
+  if(countEl) countEl.textContent = String(cached.filter(c=>!c.hidden).length);
+  if(listEl) listEl.innerHTML = renderCommentListItemsHtml(cached, 'Nenhum comentário publicado nesta questão ainda.');
+}
+async function loadCurrentQuestionComments(force=false){
+  if(!currentSim) return;
+  const q = currentSim.questoes[currentSim.idx];
+  const fb = window.FirebaseBridge;
+  if(!q || !fb || typeof fb.loadQuestionComments!=='function') return;
+  if(!force && Array.isArray(questionCommentsCache[q.id])){
+    renderCurrentQuestionComments();
+    return;
+  }
+  const listEl = document.getElementById('qCommentsList');
+  if(listEl) listEl.innerHTML = '<div class="empty" style="padding:16px 10px">⏳ Carregando comentários...</div>';
+  try{
+    const list = await fb.loadQuestionComments(q.id, isAdmin);
+    questionCommentsCache[q.id] = list;
+    renderCurrentQuestionComments();
+  }catch(e){
+    if(listEl) listEl.innerHTML = `<div class="empty" style="padding:16px 10px;color:#991b1b">${esc(formatFirebaseError(e))}</div>`;
+  }
+}
+async function submitCurrentQuestionComment(){
+  if(!currentSim) return;
+  if(!requireAuthForSimulado('Entre com sua conta verificada para comentar nas questões.', 'questoes')) return;
+  const q = currentSim.questoes[currentSim.idx];
+  const fb = window.FirebaseBridge;
+  if(!q || !fb || typeof fb.saveQuestionComment!=='function') return;
+  const tipo = document.getElementById('qCommentTipo')?.value || 'comentario';
+  const inputEl = document.getElementById('qCommentInput');
+  const text = (inputEl?.value || '').trim();
+  if(text.length < 3){ toast('Escreva um comentário com pelo menos 3 caracteres.'); return; }
+  const btn = document.getElementById('qCommentSubmitBtn');
+  if(btn) btn.disabled = true;
+  try{
+    const saved = await fb.saveQuestionComment({
+      questaoId: q.id,
+      questaoPreview: String(q.enunciado||'').slice(0,180),
+      tipo,
+      text
+    });
+    const list = Array.isArray(questionCommentsCache[q.id]) ? [...questionCommentsCache[q.id]] : [];
+    list.unshift(saved);
+    list.sort((a,b)=> (a.pinned===b.pinned ? (Date.parse(b.createdAt)||0)-(Date.parse(a.createdAt)||0) : (a.pinned?-1:1)));
+    questionCommentsCache[q.id] = list;
+    if(inputEl) inputEl.value = '';
+    renderCurrentQuestionComments();
+    toast('Comentário publicado!');
+  }catch(e){
+    toast('Erro ao publicar comentário: ' + formatFirebaseError(e));
+  }finally{
+    if(btn) btn.disabled = false;
+  }
+}
+function refreshOpenCommentViews(questaoId){
+  if(currentSim && currentSim.questoes[currentSim.idx]?.id === questaoId){
+    renderCurrentQuestionComments();
+  }
+  const discModal = document.getElementById('questionDiscussionModal');
+  if(discModal && discModal.classList.contains('open') && document.getElementById('qDiscQuestaoId')?.value === questaoId){
+    const discList = document.getElementById('qDiscList');
+    if(discList) discList.innerHTML = renderCommentListItemsHtml(questionCommentsCache[questaoId] || [], 'Nenhum comentário publicado nesta questão ainda.');
+  }
+}
+function openEditCommentModal(commentId, questaoId){
+  const list = questionCommentsCache[questaoId] || [];
+  const item = list.find(c=>c.id===commentId);
+  if(!item) return;
+  document.getElementById('editComId').value = item.id;
+  document.getElementById('editComQuestaoId').value = questaoId;
+  document.getElementById('editComTipo').value = item.tipo || 'comentario';
+  document.getElementById('editComText').value = item.text || '';
+  document.getElementById('editCommentModal').classList.add('open');
+}
+async function saveEditedComment(){
+  const fb = window.FirebaseBridge;
+  const id = document.getElementById('editComId').value.trim();
+  const questaoId = document.getElementById('editComQuestaoId').value.trim();
+  const tipo = document.getElementById('editComTipo').value;
+  const text = document.getElementById('editComText').value.trim();
+  if(text.length < 3){ toast('O comentário deve ter pelo menos 3 caracteres.'); return; }
+  if(!fb || typeof fb.saveQuestionComment!=='function') return;
+  const btn = document.getElementById('editComSaveBtn');
+  if(btn) btn.disabled = true;
+  try{
+    const updated = await fb.saveQuestionComment({ id, questaoId, tipo, text });
+    const list = Array.isArray(questionCommentsCache[questaoId]) ? [...questionCommentsCache[questaoId]] : [];
+    const idx = list.findIndex(c=>c.id===id);
+    if(idx>=0) list[idx] = { ...list[idx], ...updated };
+    questionCommentsCache[questaoId] = list;
+    closeModal('editCommentModal');
+    refreshOpenCommentViews(questaoId);
+    toast('Comentário atualizado!');
+  }catch(e){
+    toast('Erro ao editar comentário: ' + formatFirebaseError(e));
+  }finally{
+    if(btn) btn.disabled = false;
+  }
+}
+async function moderateCommentItem(commentId, questaoId, patch){
+  const fb = window.FirebaseBridge;
+  if(!isAdmin || !fb || typeof fb.moderateQuestionComment!=='function') return;
+  try{
+    await fb.moderateQuestionComment(commentId, patch);
+    const list = Array.isArray(questionCommentsCache[questaoId]) ? [...questionCommentsCache[questaoId]] : [];
+    const idx = list.findIndex(c=>c.id===commentId);
+    if(idx>=0) list[idx] = { ...list[idx], ...patch };
+    list.sort((a,b)=> (a.pinned===b.pinned ? (Date.parse(b.createdAt)||0)-(Date.parse(a.createdAt)||0) : (a.pinned?-1:1)));
+    questionCommentsCache[questaoId] = list;
+    refreshOpenCommentViews(questaoId);
+    toast('Moderação aplicada.');
+  }catch(e){
+    toast('Não foi possível moderar: ' + formatFirebaseError(e));
+  }
+}
+async function deleteCommentItem(commentId, questaoId){
+  const fb = window.FirebaseBridge;
+  if(!fb || typeof fb.deleteQuestionComment!=='function') return;
+  if(!await askConfirm({title:'Excluir comentário?',message:'Este comentário será removido permanentemente da questão.',confirmText:'Excluir',cancelText:'Cancelar'})) return;
+  try{
+    await fb.deleteQuestionComment(commentId);
+    questionCommentsCache[questaoId] = (questionCommentsCache[questaoId] || []).filter(c=>c.id!==commentId);
+    refreshOpenCommentViews(questaoId);
+    toast('Comentário excluído.');
+  }catch(e){
+    toast('Erro ao excluir comentário: ' + formatFirebaseError(e));
+  }
+}
+async function openQuestionDiscussionModal(questaoId){
+  if(!requireAuthForSimulado('Entre com sua conta verificada para ler e publicar comentários.', 'questoes')) return;
+  const q = findQuestionById(questaoId);
+  if(!q){ toast('Questão não encontrada.'); return; }
+  document.getElementById('qDiscQuestaoId').value = q.id;
+  document.getElementById('qDiscPreview').textContent = String(q.enunciado||'').slice(0,220) + ((q.enunciado||'').length>220?'...':'');
+  document.getElementById('qDiscInput').value = '';
+  const listEl = document.getElementById('qDiscList');
+  document.getElementById('questionDiscussionModal').classList.add('open');
+  const fb = window.FirebaseBridge;
+  if(!fb || typeof fb.loadQuestionComments!=='function') return;
+  if(Array.isArray(questionCommentsCache[q.id])){
+    listEl.innerHTML = renderCommentListItemsHtml(questionCommentsCache[q.id], 'Nenhum comentário publicado nesta questão ainda.');
+    return;
+  }
+  listEl.innerHTML = '<div class="empty" style="padding:16px 10px">⏳ Carregando comentários...</div>';
+  try{
+    const list = await fb.loadQuestionComments(q.id, isAdmin);
+    questionCommentsCache[q.id] = list;
+    listEl.innerHTML = renderCommentListItemsHtml(list, 'Nenhum comentário publicado nesta questão ainda.');
+  }catch(e){
+    listEl.innerHTML = `<div class="empty" style="padding:16px 10px;color:#991b1b">${esc(formatFirebaseError(e))}</div>`;
+  }
+}
+async function submitModalQuestionComment(){
+  const questaoId = document.getElementById('qDiscQuestaoId').value.trim();
+  const q = findQuestionById(questaoId);
+  const fb = window.FirebaseBridge;
+  if(!q || !fb || typeof fb.saveQuestionComment!=='function') return;
+  const tipo = document.getElementById('qDiscTipo').value || 'comentario';
+  const inputEl = document.getElementById('qDiscInput');
+  const text = (inputEl.value || '').trim();
+  if(text.length < 3){ toast('Escreva um comentário com pelo menos 3 caracteres.'); return; }
+  const btn = document.getElementById('qDiscSubmitBtn');
+  if(btn) btn.disabled = true;
+  try{
+    const saved = await fb.saveQuestionComment({
+      questaoId: q.id,
+      questaoPreview: String(q.enunciado||'').slice(0,180),
+      tipo,
+      text
+    });
+    const list = Array.isArray(questionCommentsCache[q.id]) ? [...questionCommentsCache[q.id]] : [];
+    list.unshift(saved);
+    list.sort((a,b)=> (a.pinned===b.pinned ? (Date.parse(b.createdAt)||0)-(Date.parse(a.createdAt)||0) : (a.pinned?-1:1)));
+    questionCommentsCache[q.id] = list;
+    inputEl.value = '';
+    refreshOpenCommentViews(q.id);
+    toast('Comentário publicado!');
+  }catch(e){
+    toast('Erro ao publicar comentário: ' + formatFirebaseError(e));
+  }finally{
+    if(btn) btn.disabled = false;
+  }
+}
+function openReportErrorModal(questaoId){
+  if(!requireAuthForSimulado('Entre com sua conta verificada para relatar erros em questões.', 'questoes')) return;
+  const q = questaoId ? findQuestionById(questaoId) : (currentSim?.questoes?.[currentSim.idx] || null);
+  if(!q){ toast('Nenhuma questão selecionada.'); return; }
+  document.getElementById('errQuestaoId').value = q.id;
+  document.getElementById('errQuestaoPreview').innerHTML = `<b>${esc(q.banca||'Banca não informada')}</b> • ${esc(materiaNome(q.materiaId))}<br>${esc(String(q.enunciado||'').slice(0,220))}${(q.enunciado||'').length>220?'...':''}`;
+  document.getElementById('errReason').value = 'gabarito_errado';
+  document.getElementById('errDescription').value = '';
+  const prevBox = document.getElementById('errPreviousBox');
+  const prevList = myErrorReportsCache.filter(r=>r.questaoId===q.id);
+  if(prevBox){
+    if(prevList.length){
+      const latest = prevList[0];
+      const meta = getErrorStatusMeta(latest.status);
+      prevBox.innerHTML = `<b>Seu último relato nesta questão:</b> ${esc(getErrorReasonLabel(latest.reason))} — <b>${esc(meta.label)}</b>${latest.adminNote?`<br><i>Resposta da equipe: ${esc(latest.adminNote)}</i>`:''}`;
+      prevBox.classList.remove('hidden');
+    } else {
+      prevBox.classList.add('hidden');
+      prevBox.innerHTML = '';
+    }
+  }
+  document.getElementById('reportErrorModal').classList.add('open');
+}
+async function submitQuestionErrorForm(){
+  const fb = window.FirebaseBridge;
+  if(!fb || typeof fb.submitQuestionErrorReport!=='function'){
+    toast('Integração Firebase indisponível para relatar erros.');
+    return;
+  }
+  const questaoId = document.getElementById('errQuestaoId').value.trim();
+  const q = findQuestionById(questaoId);
+  if(!q){ toast('Questão não encontrada.'); return; }
+  const reason = document.getElementById('errReason').value;
+  const description = document.getElementById('errDescription').value.trim();
+  if(description.length < 10){
+    toast('Descreva o problema encontrado com pelo menos 10 caracteres.');
+    return;
+  }
+  const btn = document.getElementById('errSubmitBtn');
+  if(btn) btn.disabled = true;
+  try{
+    const saved = await fb.submitQuestionErrorReport({
+      questaoId: q.id,
+      questaoEnunciado: String(q.enunciado||'').slice(0,240),
+      cargoNome: cargoNome(q.cargoId),
+      materiaNome: materiaNome(q.materiaId),
+      banca: q.banca || '',
+      reason,
+      description
+    });
+    myErrorReportsCache.unshift(saved);
+    if(isAdmin){
+      adminQuestionErrorsCache.unshift(saved);
+      updateAdmErrBadge();
+      renderAdminQuestionErrors();
+    }
+    closeModal('reportErrorModal');
+    if(currentSim && currentSim.questoes[currentSim.idx]?.id === q.id){
+      syncQuestionFeedbackUI(q);
+    }
+    toast('Relato enviado! Obrigado por ajudar a manter o banco atualizado.');
+  }catch(e){
+    toast('Não foi possível enviar o relato: ' + formatFirebaseError(e));
+  }finally{
+    if(btn) btn.disabled = false;
+  }
 }
 function renderHistorico(){
   const hist = loadHist();
@@ -3487,14 +4137,15 @@ function adminLogout(){
   logoutAccount();
 }
 function adminTab(tab){
-  ['dash','coletor','auto_import','questoes','cargos','materias','noticias','fontes_noticias','backup'].forEach(t=>{
-    const elId = t==='auto_import' ? 'admin-auto-insert' : t==='fontes_noticias' ? 'admin-fontes-noticias' : 'admin-'+t;
+  ['dash','coletor','auto_import','questoes','erros_questoes','cargos','materias','noticias','fontes_noticias','backup'].forEach(t=>{
+    const elId = t==='auto_import' ? 'admin-auto-insert' : t==='fontes_noticias' ? 'admin-fontes-noticias' : t==='erros_questoes' ? 'admin-erros-questoes' : 'admin-'+t;
     const el=document.getElementById(elId);
     if(el) el.classList.toggle('hidden', t!==tab);
   });
   document.querySelectorAll('.admin-side button[data-tab]').forEach(b=>b.classList.toggle('active', b.dataset.tab===tab));
   if(tab==='coletor' || tab==='auto_import') refreshCollectorDatalists();
   if(tab==='auto_import') updateAutoInsertSummaryUI();
+  if(tab==='erros_questoes') loadAdminQuestionErrorsList(false);
   if(tab==='noticias') loadAdminNoticiasList(false);
   if(tab==='fontes_noticias') loadAdminNewsSourcesList(false);
   renderAdminAll();
@@ -3505,24 +4156,29 @@ function renderAdminAll(){
   document.getElementById('admStatC').textContent = DB.cargos.length;
   document.getElementById('admStatM').textContent = DB.materias.length;
   document.getElementById('admStatS').textContent = loadHist().length;
-  renderAdminQuestoes(); renderAdminCargos(); renderAdminMaterias(); renderAdminNoticias(); renderAdminNewsSources();
+  renderAdminQuestoes(); renderAdminCargos(); renderAdminMaterias(); renderAdminNoticias(); renderAdminNewsSources(); renderAdminQuestionErrors();
 }
 function renderAdminQuestoes(){
   const cargoId = document.getElementById('admFilterCargo').value;
   const materiaId = document.getElementById('admFilterMateria').value;
   const q = normKey(document.getElementById('admSearch').value||'');
   const list = DB.questoes.filter(x=>(!cargoId||x.cargoId===cargoId)&&(!materiaId||x.materiaId===materiaId)&&(!q||normKey([x.enunciado,x.banca,x.prova,x.ano,materiaNome(x.materiaId),cargoNome(x.cargoId)].join(' ')).includes(q)));
-  document.getElementById('admQuestoesBody').innerHTML = list.map((x,i)=>`<tr>
+  document.getElementById('admQuestoesBody').innerHTML = list.map((x,i)=>{
+    const hasRich = hasExtraGabaritoDetails(x) || (x.dica && String(x.dica).trim());
+    return `<tr>
     <td>${i+1}</td>
-    <td style="max-width:380px"><b>${esc(x.enunciado.slice(0,140))}${x.enunciado.length>140?'...':''}</b><br><small style="color:var(--muted)">🏛️ ${esc(x.banca||'—')} • 📝 ${esc(formatProvaCitation(x))}${x.ano?' • '+esc(x.ano):''}</small></td>
+    <td style="max-width:380px"><b>${esc(x.enunciado.slice(0,140))}${x.enunciado.length>140?'...':''}</b><br><small style="color:var(--muted)">🏛️ ${esc(x.banca||'—')} • 📝 ${esc(formatProvaCitation(x))}${x.ano?' • '+esc(x.ano):''}</small>${hasRich?' <span class="badge badge-green">📖 Comentado</span>':''}</td>
     <td><span class="badge badge-blue">${esc(cargoNome(x.cargoId))}</span><br><span class="badge badge-green" style="margin-top:4px">${esc(materiaNome(x.materiaId))}</span></td>
     <td><b>${esc(x.gabarito)}</b></td>
     <td style="white-space:nowrap"><button class="btn btn-outline btn-sm" onclick="editQuestao('${x.id}')">✏️</button> <button class="btn btn-danger btn-sm" onclick="deleteQuestao('${x.id}')">🗑️</button></td>
-  </tr>`).join('') || '<tr><td colspan="5" class="empty">Nenhuma questão encontrada.</td></tr>';
+  </tr>`;
+  }).join('') || '<tr><td colspan="5" class="empty">Nenhuma questão encontrada.</td></tr>';
 }
 function openQuestaoModal(){
   document.getElementById('questaoModalTitle').textContent='Nova questão';
-  ['qId','qEnunciadoAdmin','qBanca','qProva','qAno','qFonteInput','altA','altB','altC','altD','altE','qExplicacao'].forEach(id=>document.getElementById(id).value='');
+  ['qId','qEnunciadoAdmin','qBanca','qProva','qAno','qFonteInput','altA','altB','altC','altD','altE','qExplicacao','qBaseLegal','qDica','qAltCommentA','qAltCommentB','qAltCommentC','qAltCommentD','qAltCommentE'].forEach(id=>{const el=document.getElementById(id); if(el) el.value='';});
+  const wrap=document.getElementById('qAltCommentsWrap');
+  if(wrap) wrap.open=false;
   document.getElementById('qGabarito').value='A';
   refreshSelects();
   document.getElementById('questaoModal').classList.add('open');
@@ -3541,6 +4197,18 @@ function editQuestao(id){
   ['A','B','C','D','E'].forEach((L,i)=>{ document.getElementById('alt'+L).value = x.alternativas[i]||''; });
   document.getElementById('qGabarito').value=x.gabarito;
   document.getElementById('qExplicacao').value=x.explicacao||'';
+  document.getElementById('qBaseLegal').value=x.baseLegal||'';
+  document.getElementById('qDica').value=x.dica||'';
+  const altCom = x.comentariosAlternativas && typeof x.comentariosAlternativas==='object' ? x.comentariosAlternativas : {};
+  let anyAltCom = false;
+  ['A','B','C','D','E'].forEach(L=>{
+    const val = String(altCom[L] || '');
+    const inp = document.getElementById('qAltComment'+L);
+    if(inp) inp.value = val;
+    if(val.trim()) anyAltCom = true;
+  });
+  const wrap=document.getElementById('qAltCommentsWrap');
+  if(wrap) wrap.open = anyAltCom;
   document.getElementById('questaoModal').classList.add('open');
 }
 async function saveQuestao(){
@@ -3549,6 +4217,13 @@ async function saveQuestao(){
   const alts=['A','B','C','D','E'].map(L=>document.getElementById('alt'+L).value.trim()).filter(Boolean);
   const gabarito=document.getElementById('qGabarito').value;
   const explicacao=document.getElementById('qExplicacao').value.trim();
+  const baseLegal=(document.getElementById('qBaseLegal')?.value||'').trim().slice(0,240);
+  const dica=(document.getElementById('qDica')?.value||'').trim().slice(0,240);
+  const comentariosAlternativas={};
+  ['A','B','C','D','E'].forEach(L=>{
+    const v=(document.getElementById('qAltComment'+L)?.value||'').trim().slice(0,300);
+    if(v) comentariosAlternativas[L]=v;
+  });
   const banca=document.getElementById('qBanca').value.trim();
   const prova=document.getElementById('qProva').value.trim();
   const fonteRaw=document.getElementById('qFonteInput').value.trim();
@@ -3559,8 +4234,149 @@ async function saveQuestao(){
   const existing = id ? DB.questoes.find(q=>q.id===id) : null;
   const obj={...(existing||{}), id:id||uid(), cargoId, materiaId, enunciado, alternativas:alts, gabarito, explicacao, banca, prova, ano:document.getElementById('qAno').value.trim()};
   if(fonte) obj.fonte=fonte; else delete obj.fonte;
+  if(baseLegal) obj.baseLegal=baseLegal; else delete obj.baseLegal;
+  if(dica) obj.dica=dica; else delete obj.dica;
+  if(Object.keys(comentariosAlternativas).length) obj.comentariosAlternativas=comentariosAlternativas; else delete obj.comentariosAlternativas;
   if(id){ const i=DB.questoes.findIndex(q=>q.id===id); DB.questoes[i]=obj; } else DB.questoes.unshift(obj);
   if(!await saveData(DB)) return; closeModal('questaoModal'); refreshSelects(); renderAdminAll(); renderHome(); toast('Questão salva com sucesso!');
+}
+
+/* MODERAÇÃO ADMIN DE ERROS NAS QUESTÕES */
+let adminQuestionErrorsCache = [];
+let adminQuestionErrorsLoaded = false;
+
+function updateAdmErrBadge(){
+  const badge=document.getElementById('admErrCountBadge');
+  if(!badge) return;
+  const openCount=adminQuestionErrorsCache.filter(r=>r.status==='aberto' || r.status==='em_analise').length;
+  badge.textContent=String(openCount);
+  badge.classList.toggle('hidden', !isAdmin || openCount===0);
+}
+function setAdminErrosError(msg){
+  const el=document.getElementById('admErrosError');
+  if(!el) return;
+  el.textContent=msg||'';
+  el.classList.toggle('hidden', !msg);
+}
+async function loadAdminQuestionErrorsList(force=false){
+  if(!isAdmin) return;
+  const fb=window.FirebaseBridge;
+  if(!fb || typeof fb.loadAdminQuestionErrorReports!=='function') return;
+  if(adminQuestionErrorsLoaded && !force){
+    renderAdminQuestionErrors();
+    return;
+  }
+  setAdminErrosError('');
+  const listEl=document.getElementById('admErrosList');
+  if(listEl) listEl.innerHTML='<div class="card empty">⏳ Carregando relatos de erro...</div>';
+  try{
+    adminQuestionErrorsCache=await fb.loadAdminQuestionErrorReports();
+    adminQuestionErrorsLoaded=true;
+    updateAdmErrBadge();
+    renderAdminQuestionErrors();
+  }catch(e){
+    setAdminErrosError(formatFirebaseError(e));
+    if(listEl) listEl.innerHTML='<div class="card empty">Não foi possível carregar os relatos.</div>';
+  }
+}
+function renderAdminQuestionErrors(){
+  if(!isAdmin) return;
+  updateAdmErrBadge();
+  const listEl=document.getElementById('admErrosList');
+  const sumEl=document.getElementById('admErrosSummary');
+  if(!listEl) return;
+  const st=document.getElementById('admErrStatusFilter')?.value || 'aberto';
+  const rsn=document.getElementById('admErrReasonFilter')?.value || 'all';
+  const q=normKey(document.getElementById('admErrSearch')?.value || '');
+
+  const totalAbertos=adminQuestionErrorsCache.filter(r=>r.status==='aberto').length;
+  const totalAnalise=adminQuestionErrorsCache.filter(r=>r.status==='em_analise').length;
+  const totalResolvidos=adminQuestionErrorsCache.filter(r=>r.status==='resolvido').length;
+  if(sumEl) sumEl.textContent=`${adminQuestionErrorsCache.length} relato(s) no total · ${totalAbertos} aberto(s) · ${totalAnalise} em análise · ${totalResolvidos} resolvido(s)`;
+
+  const filtered=adminQuestionErrorsCache.filter(r=>{
+    if(st!=='all' && r.status!==st) return false;
+    if(rsn!=='all' && r.reason!==rsn) return false;
+    if(q && !normKey([r.questaoEnunciado,r.description,r.reporterName,r.banca,r.cargoNome,r.materiaNome].join(' ')).includes(q)) return false;
+    return true;
+  });
+  if(!filtered.length){
+    listEl.innerHTML='<div class="card empty">Nenhum relato encontrado para este filtro.</div>';
+    return;
+  }
+  listEl.innerHTML=filtered.map(r=>{
+    const sm=getErrorStatusMeta(r.status);
+    const dtLabel=r.createdAt?new Date(r.createdAt).toLocaleString('pt-BR'):'';
+    const hasQ=DB.questoes.some(x=>x.id===r.questaoId);
+    return `<div class="err-report-card status-${esc(r.status)}">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+          <span class="badge ${sm.cls}">${esc(sm.label)}</span>
+          <span class="badge badge-gray">${esc(getErrorReasonLabel(r.reason))}</span>
+          ${r.banca?`<span class="badge badge-blue">${esc(r.banca)}</span>`:''}
+          ${r.materiaNome?`<span class="badge badge-green">${esc(r.materiaNome)}</span>`:''}
+        </div>
+        <span style="font-size:12px;color:var(--muted)">Por <b>${esc(r.reporterName||'Estudante')}</b> • ${esc(dtLabel)}</span>
+      </div>
+      <p style="font-size:13px;color:var(--muted);margin-top:8px;background:var(--surface);padding:8px 10px;border-radius:8px"><b>Questão:</b> ${esc(r.questaoEnunciado)}</p>
+      <p style="font-size:14px;margin-top:8px;white-space:pre-line">${esc(r.description)}</p>
+      <div style="margin-top:10px">
+        <label style="font-size:12px;font-weight:700;color:var(--muted);display:block;margin-bottom:4px">Observação / resposta para o candidato (opcional)</label>
+        <input id="admErrNote-${esc(r.id)}" maxlength="600" value="${esc(r.adminNote||'')}" placeholder="Ex: Gabarito corrigido para a letra C conforme retificação oficial." style="margin:0;padding:8px 10px;font-size:13px">
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+        ${hasQ?`<button type="button" class="btn btn-primary btn-sm" onclick="editQuestaoFromErrorReport('${esc(r.questaoId)}')">✏️ Editar questão</button>`:'<span style="font-size:12px;color:var(--muted)">Questão removida do catálogo</span>'}
+        <button type="button" class="btn btn-outline btn-sm" onclick="updateAdminErrorStatus('${esc(r.id)}','em_analise')">🔍 Em análise</button>
+        <button type="button" class="btn btn-accent btn-sm" onclick="updateAdminErrorStatus('${esc(r.id)}','resolvido')">✅ Resolvido</button>
+        <button type="button" class="btn btn-outline btn-sm" onclick="updateAdminErrorStatus('${esc(r.id)}','descartado')">🚫 Descartar</button>
+        <button type="button" class="btn btn-danger btn-sm" onclick="deleteAdminErrorReportItem('${esc(r.id)}')">🗑️ Excluir</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+function editQuestaoFromErrorReport(questaoId){
+  if(!DB.questoes.some(q=>q.id===questaoId)){
+    toast('Esta questão não está mais no catálogo atual.');
+    return;
+  }
+  editQuestao(questaoId);
+}
+async function updateAdminErrorStatus(reportId, status){
+  const fb=window.FirebaseBridge;
+  if(!isAdmin || !fb || typeof fb.updateAdminQuestionErrorReport!=='function') return;
+  const noteInput=document.getElementById('admErrNote-'+reportId);
+  const adminNote=(noteInput?.value || '').trim().slice(0,600);
+  try{
+    await fb.updateAdminQuestionErrorReport(reportId, { status, adminNote });
+    const idx=adminQuestionErrorsCache.findIndex(r=>r.id===reportId);
+    if(idx>=0){
+      adminQuestionErrorsCache[idx]={ ...adminQuestionErrorsCache[idx], status, adminNote, updatedAt:new Date().toISOString() };
+    }
+    const myIdx=myErrorReportsCache.findIndex(r=>r.id===reportId);
+    if(myIdx>=0){
+      myErrorReportsCache[myIdx]={ ...myErrorReportsCache[myIdx], status, adminNote, updatedAt:new Date().toISOString() };
+    }
+    updateAdmErrBadge();
+    renderAdminQuestionErrors();
+    toast('Status do relato atualizado!');
+  }catch(e){
+    toast('Erro ao atualizar relato: ' + formatFirebaseError(e));
+  }
+}
+async function deleteAdminErrorReportItem(reportId){
+  const fb=window.FirebaseBridge;
+  if(!isAdmin || !fb || typeof fb.deleteQuestionErrorReport!=='function') return;
+  if(!await askConfirm({title:'Excluir relato de erro?',message:'Este apontamento será removido permanentemente.',confirmText:'Excluir',cancelText:'Cancelar'})) return;
+  try{
+    await fb.deleteQuestionErrorReport(reportId);
+    adminQuestionErrorsCache=adminQuestionErrorsCache.filter(r=>r.id!==reportId);
+    myErrorReportsCache=myErrorReportsCache.filter(r=>r.id!==reportId);
+    updateAdmErrBadge();
+    renderAdminQuestionErrors();
+    toast('Relato excluído.');
+  }catch(e){
+    toast('Erro ao excluir relato: ' + formatFirebaseError(e));
+  }
 }
 
 /* COLETOR DE BANCAS */

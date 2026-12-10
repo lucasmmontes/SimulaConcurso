@@ -711,6 +711,69 @@ test('concursos favoritos e fontes de extração de notícias: SSRF, parsing, ro
  assert.ok(blueprint.entities.FonteNoticias);
  assert.ok(blueprint.firestore['/fontes_noticias/{sourceId}']);
 });
+test('gabarito comentado, comentários de usuários e relato de erros nas questões com moderação admin',async()=>{
+ const fs=require('node:fs');
+ const path=require('node:path');
+ const vm=require('node:vm');
+
+ const html=fs.readFileSync(path.join(__dirname,'..','public','index.html'),'utf8');
+ // Gabarito comentado options & rich admin fields
+ assert.ok(html.includes('id="simGabaritoOpt"'));
+ assert.ok(html.includes('id="qBaseLegal"'));
+ assert.ok(html.includes('id="qDica"'));
+ assert.ok(html.includes('id="qAltCommentA"'));
+ assert.ok(html.includes('renderGabaritoComentadoHtml'));
+ assert.ok(html.includes('toggleQuestionDica'));
+
+ // Comentários dos usuários nas questões
+ assert.ok(html.includes('id="qCommentsPanel"'));
+ assert.ok(html.includes('toggleQuestionCommentsPanel'));
+ assert.ok(html.includes('submitCurrentQuestionComment'));
+ assert.ok(html.includes('id="editCommentModal"'));
+ assert.ok(html.includes('id="questionDiscussionModal"'));
+ assert.ok(html.includes('openQuestionDiscussionModal'));
+ assert.ok(html.includes('moderateCommentItem'));
+ assert.ok(html.includes('deleteCommentItem'));
+
+ // Relato de erros + moderação administrativa
+ assert.ok(html.includes('id="reportErrorModal"'));
+ assert.ok(html.includes('openReportErrorModal'));
+ assert.ok(html.includes('submitQuestionErrorForm'));
+ assert.ok(html.includes('data-tab="erros_questoes"'));
+ assert.ok(html.includes('id="admin-erros-questoes"'));
+ assert.ok(html.includes('id="admErrCountBadge"'));
+ assert.ok(html.includes('loadAdminQuestionErrorsList'));
+ assert.ok(html.includes('updateAdminErrorStatus'));
+
+ // Valida sintaxe do script inline do frontend
+ const scriptMatches=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+ assert.ok(scriptMatches.length>0);
+ assert.doesNotThrow(()=>new vm.Script(scriptMatches[scriptMatches.length-1][1],{filename:'index-inline.js'}));
+
+ // Ponte Firebase
+ const tsClient=fs.readFileSync(path.join(__dirname,'..','src','firebase-client.ts'),'utf8');
+ assert.ok(tsClient.includes('loadQuestionComments'));
+ assert.ok(tsClient.includes('saveQuestionComment'));
+ assert.ok(tsClient.includes('moderateQuestionComment'));
+ assert.ok(tsClient.includes('deleteQuestionComment'));
+ assert.ok(tsClient.includes('submitQuestionErrorReport'));
+ assert.ok(tsClient.includes('loadMyQuestionErrorReports'));
+ assert.ok(tsClient.includes('loadAdminQuestionErrorReports'));
+ assert.ok(tsClient.includes('updateAdminQuestionErrorReport'));
+
+ // Regras de segurança e blueprint do Firestore
+ const rules=fs.readFileSync(path.join(__dirname,'..','firestore.rules'),'utf8');
+ assert.ok(rules.includes('match /questoes_comentarios/{comentarioId}'));
+ assert.ok(rules.includes('isValidQuestaoComentario'));
+ assert.ok(rules.includes('match /questoes_erros/{reportId}'));
+ assert.ok(rules.includes('isValidQuestaoErro'));
+
+ const blueprint=JSON.parse(fs.readFileSync(path.join(__dirname,'..','firebase-blueprint.json'),'utf8'));
+ assert.ok(blueprint.entities.QuestaoComentario);
+ assert.ok(blueprint.firestore['/questoes_comentarios/{comentarioId}']);
+ assert.ok(blueprint.entities.QuestaoErro);
+ assert.ok(blueprint.firestore['/questoes_erros/{reportId}']);
+});
 
 
 

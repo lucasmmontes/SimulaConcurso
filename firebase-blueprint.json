@@ -470,6 +470,173 @@
         }
       },
       "required": ["id", "name", "url", "parserType", "defaultCategory", "active", "priority", "maxItems", "lastStatus", "lastExtractedCount", "createdBy", "createdAt", "updatedAt"]
+    },
+    "QuestaoComentario": {
+      "title": "QuestaoComentario",
+      "description": "Comentário, dica ou dúvida publicada por usuário autenticado em uma questão do catálogo.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Identificador único do comentário."
+        },
+        "questaoId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "ID da questão comentada."
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID do autor do comentário."
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Nome público de exibição do autor (sem e-mail)."
+        },
+        "authorRole": {
+          "type": "string",
+          "enum": ["student", "admin"],
+          "description": "Papel do autor para destaque de comentário oficial."
+        },
+        "tipo": {
+          "type": "string",
+          "enum": ["comentario", "dica", "duvida", "gabarito_extra"],
+          "description": "Tipo da contribuição do usuário."
+        },
+        "text": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 1200,
+          "description": "Conteúdo do comentário."
+        },
+        "questaoPreview": {
+          "type": "string",
+          "maxLength": 180,
+          "description": "Trecho resumido do enunciado da questão."
+        },
+        "hidden": {
+          "type": "boolean",
+          "description": "Indica se o comentário foi ocultado por moderação."
+        },
+        "pinned": {
+          "type": "boolean",
+          "description": "Indica se o comentário está fixado pelo administrador."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp do servidor de criação do comentário."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp do servidor da última edição."
+        }
+      },
+      "required": ["id", "questaoId", "userId", "authorName", "authorRole", "tipo", "text", "hidden", "pinned", "createdAt", "updatedAt"]
+    },
+    "QuestaoErro": {
+      "title": "QuestaoErro",
+      "description": "Relato de erro enviado por usuário autenticado para revisão administrativa de uma questão.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Identificador único do relato de erro."
+        },
+        "questaoId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "ID da questão reportada."
+        },
+        "questaoEnunciado": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240,
+          "description": "Resumo do enunciado no momento do relato."
+        },
+        "cargoNome": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Nome do cargo associado à questão."
+        },
+        "materiaNome": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Nome da matéria associada à questão."
+        },
+        "banca": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Banca da questão."
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID do usuário que relatou o erro."
+        },
+        "reporterName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Nome de exibição do usuário que enviou o relato."
+        },
+        "reason": {
+          "type": "string",
+          "enum": ["gabarito_errado", "enunciado_incompleto", "alternativa_duplicada", "explicacao_incorreta", "desatualizada", "outro"],
+          "description": "Categoria do problema relatado."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 1000,
+          "description": "Detalhamento do erro encontrado."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["aberto", "em_analise", "resolvido", "descartado"],
+          "description": "Status de triagem administrativa do relato."
+        },
+        "adminNote": {
+          "type": "string",
+          "maxLength": 600,
+          "description": "Observação ou resposta do administrador."
+        },
+        "resolvedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^(|[a-zA-Z0-9_\\-]+)$",
+          "description": "UID do administrador que analisou o relato."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp do servidor de abertura do relato."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp do servidor da última atualização."
+        }
+      },
+      "required": ["id", "questaoId", "questaoEnunciado", "userId", "reporterName", "reason", "description", "status", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -500,6 +667,14 @@
     "/fontes_noticias/{sourceId}": {
       "schema": { "$ref": "#/entities/FonteNoticias" },
       "description": "Links de páginas e feeds gerenciados pelo administrador para extração de notícias."
+    },
+    "/questoes_comentarios/{comentarioId}": {
+      "schema": { "$ref": "#/entities/QuestaoComentario" },
+      "description": "Comentários colaborativos de estudantes e professores nas questões."
+    },
+    "/questoes_erros/{reportId}": {
+      "schema": { "$ref": "#/entities/QuestaoErro" },
+      "description": "Relatos de erro em questões enviados por estudantes para revisão administrativa."
     }
   }
 }

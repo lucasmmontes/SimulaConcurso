@@ -153,6 +153,43 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
+    function isValidQuestaoComentario(data, comentarioId) {
+      return data.keys().hasAll(['id', 'questaoId', 'userId', 'authorName', 'authorRole', 'tipo', 'text', 'hidden', 'pinned', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'questaoId', 'userId', 'authorName', 'authorRole', 'tipo', 'text', 'questaoPreview', 'hidden', 'pinned', 'createdAt', 'updatedAt']) &&
+        data.id is string && isValidId(data.id) && data.id == comentarioId &&
+        data.questaoId is string && isValidId(data.questaoId) &&
+        data.userId is string && isValidId(data.userId) &&
+        data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 120 &&
+        data.authorRole in ['student', 'admin'] &&
+        data.tipo in ['comentario', 'dica', 'duvida', 'gabarito_extra'] &&
+        data.text is string && data.text.size() >= 3 && data.text.size() <= 1200 &&
+        (!('questaoPreview' in data) || (data.questaoPreview is string && data.questaoPreview.size() <= 180)) &&
+        data.hidden is bool &&
+        data.pinned is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidQuestaoErro(data, reportId) {
+      return data.keys().hasAll(['id', 'questaoId', 'questaoEnunciado', 'userId', 'reporterName', 'reason', 'description', 'status', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'questaoId', 'questaoEnunciado', 'cargoNome', 'materiaNome', 'banca', 'userId', 'reporterName', 'reason', 'description', 'status', 'adminNote', 'resolvedBy', 'createdAt', 'updatedAt']) &&
+        data.id is string && isValidId(data.id) && data.id == reportId &&
+        data.questaoId is string && isValidId(data.questaoId) &&
+        data.questaoEnunciado is string && data.questaoEnunciado.size() >= 1 && data.questaoEnunciado.size() <= 240 &&
+        (!('cargoNome' in data) || (data.cargoNome is string && data.cargoNome.size() <= 120)) &&
+        (!('materiaNome' in data) || (data.materiaNome is string && data.materiaNome.size() <= 120)) &&
+        (!('banca' in data) || (data.banca is string && data.banca.size() <= 80)) &&
+        data.userId is string && isValidId(data.userId) &&
+        data.reporterName is string && data.reporterName.size() >= 1 && data.reporterName.size() <= 120 &&
+        data.reason in ['gabarito_errado', 'enunciado_incompleto', 'alternativa_duplicada', 'explicacao_incorreta', 'desatualizada', 'outro'] &&
+        data.description is string && data.description.size() >= 10 && data.description.size() <= 1000 &&
+        data.status in ['aberto', 'em_analise', 'resolvido', 'descartado'] &&
+        (!('adminNote' in data) || (data.adminNote is string && data.adminNote.size() <= 600)) &&
+        (!('resolvedBy' in data) || (data.resolvedBy is string && data.resolvedBy.size() <= 128 && (data.resolvedBy == '' || isValidId(data.resolvedBy)))) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
     // 4. Collection Rules
     match /config/{docId} {
       allow get: if isSignedIn() && isValidId(docId) && docId == 'catalogo';
@@ -205,6 +242,56 @@ service cloud.firestore {
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time;
       allow delete: if isAdmin() && isValidId(sourceId);
+    }
+
+    match /questoes_comentarios/{comentarioId} {
+      allow get: if isSignedIn() && isValidId(comentarioId) && (existing().hidden == false || existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.hidden == false || resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser() && isValidId(comentarioId) &&
+        isValidQuestaoComentario(incoming(), comentarioId) &&
+        incoming().userId == request.auth.uid &&
+        incoming().hidden == false &&
+        (incoming().pinned == false || isAdmin()) &&
+        (incoming().authorRole == 'student' || isAdmin()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/usuarios/$(request.auth.uid));
+      allow update: if isVerifiedUser() && isValidId(comentarioId) &&
+        isValidQuestaoComentario(incoming(), comentarioId) &&
+        incoming().id == existing().id &&
+        incoming().questaoId == existing().questaoId &&
+        incoming().userId == existing().userId &&
+        incoming().authorRole == existing().authorRole &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['text', 'tipo', 'hidden', 'pinned', 'updatedAt'])) ||
+          (existing().userId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['text', 'tipo', 'authorName', 'updatedAt']))
+        );
+      allow delete: if isVerifiedUser() && isValidId(comentarioId) && (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    match /questoes_erros/{reportId} {
+      allow get: if isSignedIn() && isValidId(reportId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser() && isValidId(reportId) &&
+        isValidQuestaoErro(incoming(), reportId) &&
+        incoming().userId == request.auth.uid &&
+        incoming().status == 'aberto' &&
+        (!('adminNote' in incoming()) || incoming().adminNote == '') &&
+        (!('resolvedBy' in incoming()) || incoming().resolvedBy == '') &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/usuarios/$(request.auth.uid));
+      allow update: if isAdmin() && isValidId(reportId) &&
+        isValidQuestaoErro(incoming(), reportId) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNote', 'resolvedBy', 'updatedAt']) &&
+        incoming().id == existing().id &&
+        incoming().questaoId == existing().questaoId &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isVerifiedUser() && isValidId(reportId) && ((existing().userId == request.auth.uid && existing().status == 'aberto') || isAdmin());
     }
 
     match /usuarios/{userId} {

@@ -1629,6 +1629,484 @@ export async function deleteAdminNewsSource(id: string): Promise<void> {
   }
 }
 
+export type QuestionCommentKind = 'comentario' | 'dica' | 'duvida' | 'gabarito_extra';
+
+export interface QuestionCommentItem {
+  id: string;
+  questaoId: string;
+  userId: string;
+  authorName: string;
+  authorRole: 'student' | 'admin';
+  tipo: QuestionCommentKind;
+  text: string;
+  questaoPreview: string;
+  hidden: boolean;
+  pinned: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SaveQuestionCommentInput {
+  id?: string;
+  questaoId: string;
+  questaoPreview?: string;
+  tipo?: QuestionCommentKind;
+  text: string;
+}
+
+function normalizeCommentKind(val: unknown): QuestionCommentKind {
+  if (val === 'dica' || val === 'duvida' || val === 'gabarito_extra' || val === 'comentario') {
+    return val;
+  }
+  return 'comentario';
+}
+
+function mapDocToQuestionComment(
+  id: string,
+  data: Record<string, unknown>
+): QuestionCommentItem {
+  return {
+    id,
+    questaoId: String(data.questaoId || '').slice(0, 128),
+    userId: String(data.userId || '').slice(0, 128),
+    authorName: String(data.authorName || 'Estudante').slice(0, 120),
+    authorRole: data.authorRole === 'admin' ? 'admin' : 'student',
+    tipo: normalizeCommentKind(data.tipo),
+    text: String(data.text || '').slice(0, 1200),
+    questaoPreview: String(data.questaoPreview || '').slice(0, 180),
+    hidden: Boolean(data.hidden),
+    pinned: Boolean(data.pinned),
+    createdAt: timestampToIso(data.createdAt),
+    updatedAt: timestampToIso(data.updatedAt),
+  };
+}
+
+export async function loadQuestionComments(
+  questaoId: string,
+  includeHidden = false
+): Promise<QuestionCommentItem[]> {
+  if (!auth.currentUser) {
+    return [];
+  }
+  const cleanQId = String(questaoId || '').trim();
+  if (!VALID_ID_REGEX.test(cleanQId)) {
+    return [];
+  }
+  const path = 'questoes_comentarios';
+  try {
+    const q = includeHidden
+      ? query(
+          collection(db, 'questoes_comentarios'),
+          where('questaoId', '==', cleanQId),
+          limit(80)
+        )
+      : query(
+          collection(db, 'questoes_comentarios'),
+          where('questaoId', '==', cleanQId),
+          where('hidden', '==', false),
+          limit(50)
+        );
+    const snap = await getDocs(q);
+    const list = snap.docs.map((d) =>
+      mapDocToQuestionComment(d.id, d.data() as Record<string, unknown>)
+    );
+    list.sort((a, b) => {
+      if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
+      return (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0);
+    });
+    return list;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
+export async function saveQuestionComment(
+  input: SaveQuestionCommentInput
+): Promise<QuestionCommentItem> {
+  const user = auth.currentUser;
+  if (!user || !user.emailVerified) {
+    throw new Error('Entre com uma conta verificada para comentar nas questões.');
+  }
+  const questaoId = String(input.questaoId || '').trim();
+  if (!VALID_ID_REGEX.test(questaoId)) {
+    throw new Error('Questão inválida para comentário.');
+  }
+  const text = String(input.text || '').trim().slice(0, 1200);
+  if (text.length < 3) {
+    throw new Error('Escreva um comentário com pelo menos 3 caracteres.');
+  }
+  const tipo = normalizeCommentKind(input.tipo);
+  const questaoPreview = String(input.questaoPreview || '').trim().slice(0, 180);
+
+  const requestedId = typeof input.id === 'string' ? input.id.trim() : '';
+  if (requestedId && !VALID_ID_REGEX.test(requestedId)) {
+    throw new Error('Identificador do comentário inválido.');
+  }
+  const comentarioId =
+    requestedId ||
+    `com_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+  const path = `questoes_comentarios/${comentarioId}`;
+  const ref = doc(db, 'questoes_comentarios', comentarioId);
+
+  try {
+    const profile = await ensureUserProfile(user);
+    const authorName = (
+      profile.displayName ||
+      user.displayName ||
+      'Estudante'
+    )
+      .trim()
+      .slice(0, 120) || 'Estudante';
+    const existingSnap = await getDoc(ref);
+    if (existingSnap.exists()) {
+      const existingData = existingSnap.data() as Record<string, unknown>;
+      await updateDoc(ref, {
+        text,
+        tipo,
+        authorName,
+        updatedAt: serverTimestamp(),
+      });
+      return mapDocToQuestionComment(comentarioId, {
+        ...existingData,
+        text,
+        tipo,
+        authorName,
+        updatedAt: new Date().toISOString(),
+      });
+    }
+    const role = await resolveUserRole(user);
+    await setDoc(ref, {
+      id: comentarioId,
+      questaoId,
+      userId: user.uid,
+      authorName,
+      authorRole: role,
+      tipo,
+      text,
+      questaoPreview,
+      hidden: false,
+      pinned: false,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    const nowIso = new Date().toISOString();
+    return {
+      id: comentarioId,
+      questaoId,
+      userId: user.uid,
+      authorName,
+      authorRole: role,
+      tipo,
+      text,
+      questaoPreview,
+      hidden: false,
+      pinned: false,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    };
+  } catch (error) {
+    handleFirestoreError(error, existingSnapOperation(requestedId), path);
+  }
+}
+
+export async function moderateQuestionComment(
+  id: string,
+  patch: { hidden?: boolean; pinned?: boolean }
+): Promise<void> {
+  const user = auth.currentUser;
+  if (!user || !user.emailVerified) {
+    throw new Error('Acesso restrito ao administrador.');
+  }
+  const cleanId = String(id || '').trim();
+  if (!VALID_ID_REGEX.test(cleanId)) {
+    throw new Error('Identificador do comentário inválido.');
+  }
+  const path = `questoes_comentarios/${cleanId}`;
+  const updatePayload: Record<string, unknown> = {
+    updatedAt: serverTimestamp(),
+  };
+  if (typeof patch.hidden === 'boolean') updatePayload.hidden = patch.hidden;
+  if (typeof patch.pinned === 'boolean') updatePayload.pinned = patch.pinned;
+  try {
+    await updateDoc(doc(db, 'questoes_comentarios', cleanId), updatePayload);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function deleteQuestionComment(id: string): Promise<void> {
+  const user = auth.currentUser;
+  if (!user || !user.emailVerified) {
+    throw new Error('Entre na sua conta para excluir o comentário.');
+  }
+  const cleanId = String(id || '').trim();
+  if (!VALID_ID_REGEX.test(cleanId)) {
+    throw new Error('Identificador do comentário inválido.');
+  }
+  const path = `questoes_comentarios/${cleanId}`;
+  try {
+    await deleteDoc(doc(db, 'questoes_comentarios', cleanId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+export type QuestionErrorReason =
+  | 'gabarito_errado'
+  | 'enunciado_incompleto'
+  | 'alternativa_duplicada'
+  | 'explicacao_incorreta'
+  | 'desatualizada'
+  | 'outro';
+
+export type QuestionErrorStatus = 'aberto' | 'em_analise' | 'resolvido' | 'descartado';
+
+export interface QuestionErrorReportItem {
+  id: string;
+  questaoId: string;
+  questaoEnunciado: string;
+  cargoNome: string;
+  materiaNome: string;
+  banca: string;
+  userId: string;
+  reporterName: string;
+  reason: QuestionErrorReason;
+  description: string;
+  status: QuestionErrorStatus;
+  adminNote: string;
+  resolvedBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SubmitQuestionErrorInput {
+  questaoId: string;
+  questaoEnunciado: string;
+  cargoNome?: string;
+  materiaNome?: string;
+  banca?: string;
+  reason: QuestionErrorReason;
+  description: string;
+}
+
+function normalizeErrorReason(val: unknown): QuestionErrorReason {
+  if (
+    val === 'gabarito_errado' ||
+    val === 'enunciado_incompleto' ||
+    val === 'alternativa_duplicada' ||
+    val === 'explicacao_incorreta' ||
+    val === 'desatualizada' ||
+    val === 'outro'
+  ) {
+    return val;
+  }
+  return 'outro';
+}
+
+function normalizeErrorStatus(val: unknown): QuestionErrorStatus {
+  if (
+    val === 'aberto' ||
+    val === 'em_analise' ||
+    val === 'resolvido' ||
+    val === 'descartado'
+  ) {
+    return val;
+  }
+  return 'aberto';
+}
+
+function mapDocToQuestionError(
+  id: string,
+  data: Record<string, unknown>
+): QuestionErrorReportItem {
+  return {
+    id,
+    questaoId: String(data.questaoId || '').slice(0, 128),
+    questaoEnunciado: String(data.questaoEnunciado || '').slice(0, 240),
+    cargoNome: String(data.cargoNome || '').slice(0, 120),
+    materiaNome: String(data.materiaNome || '').slice(0, 120),
+    banca: String(data.banca || '').slice(0, 80),
+    userId: String(data.userId || '').slice(0, 128),
+    reporterName: String(data.reporterName || 'Estudante').slice(0, 120),
+    reason: normalizeErrorReason(data.reason),
+    description: String(data.description || '').slice(0, 1000),
+    status: normalizeErrorStatus(data.status),
+    adminNote: String(data.adminNote || '').slice(0, 600),
+    resolvedBy: String(data.resolvedBy || '').slice(0, 128),
+    createdAt: timestampToIso(data.createdAt),
+    updatedAt: timestampToIso(data.updatedAt),
+  };
+}
+
+export async function submitQuestionErrorReport(
+  input: SubmitQuestionErrorInput
+): Promise<QuestionErrorReportItem> {
+  const user = auth.currentUser;
+  if (!user || !user.emailVerified) {
+    throw new Error('Entre com uma conta verificada para relatar erros nas questões.');
+  }
+  const questaoId = String(input.questaoId || '').trim();
+  if (!VALID_ID_REGEX.test(questaoId)) {
+    throw new Error('Questão inválida.');
+  }
+  const questaoEnunciado = (
+    String(input.questaoEnunciado || '').trim() || 'Questão do catálogo'
+  ).slice(0, 240);
+  const cargoNome = String(input.cargoNome || '').trim().slice(0, 120);
+  const materiaNome = String(input.materiaNome || '').trim().slice(0, 120);
+  const banca = String(input.banca || '').trim().slice(0, 80);
+  const reason = normalizeErrorReason(input.reason);
+  const description = String(input.description || '').trim().slice(0, 1000);
+  if (description.length < 10) {
+    throw new Error('Descreva o erro encontrado com pelo menos 10 caracteres.');
+  }
+
+  const reportId = `err_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+  const path = `questoes_erros/${reportId}`;
+  try {
+    const profile = await ensureUserProfile(user);
+    const reporterName = (
+      profile.displayName ||
+      user.displayName ||
+      'Estudante'
+    )
+      .trim()
+      .slice(0, 120) || 'Estudante';
+    await setDoc(doc(db, 'questoes_erros', reportId), {
+      id: reportId,
+      questaoId,
+      questaoEnunciado,
+      cargoNome,
+      materiaNome,
+      banca,
+      userId: user.uid,
+      reporterName,
+      reason,
+      description,
+      status: 'aberto',
+      adminNote: '',
+      resolvedBy: '',
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    const nowIso = new Date().toISOString();
+    return {
+      id: reportId,
+      questaoId,
+      questaoEnunciado,
+      cargoNome,
+      materiaNome,
+      banca,
+      userId: user.uid,
+      reporterName,
+      reason,
+      description,
+      status: 'aberto',
+      adminNote: '',
+      resolvedBy: '',
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export async function loadMyQuestionErrorReports(
+  userId: string
+): Promise<QuestionErrorReportItem[]> {
+  const user = auth.currentUser;
+  if (!user || user.uid !== userId) {
+    return [];
+  }
+  const path = 'questoes_erros';
+  try {
+    const q = query(
+      collection(db, 'questoes_erros'),
+      where('userId', '==', userId),
+      limit(100)
+    );
+    const snap = await getDocs(q);
+    const list = snap.docs.map((d) =>
+      mapDocToQuestionError(d.id, d.data() as Record<string, unknown>)
+    );
+    list.sort((a, b) => (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0));
+    return list;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
+export async function loadAdminQuestionErrorReports(): Promise<QuestionErrorReportItem[]> {
+  if (!auth.currentUser) {
+    throw new Error('Entre como administrador para visualizar os relatos de erro.');
+  }
+  const path = 'questoes_erros';
+  try {
+    const q = query(collection(db, 'questoes_erros'), limit(200));
+    const snap = await getDocs(q);
+    const statusOrder: Record<QuestionErrorStatus, number> = {
+      aberto: 0,
+      em_analise: 1,
+      resolvido: 2,
+      descartado: 3,
+    };
+    const list = snap.docs.map((d) =>
+      mapDocToQuestionError(d.id, d.data() as Record<string, unknown>)
+    );
+    list.sort(
+      (a, b) =>
+        statusOrder[a.status] - statusOrder[b.status] ||
+        (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0)
+    );
+    return list;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
+export async function updateAdminQuestionErrorReport(
+  id: string,
+  patch: { status: QuestionErrorStatus; adminNote?: string }
+): Promise<void> {
+  const user = auth.currentUser;
+  if (!user || !user.emailVerified) {
+    throw new Error('Acesso restrito ao administrador.');
+  }
+  const cleanId = String(id || '').trim();
+  if (!VALID_ID_REGEX.test(cleanId)) {
+    throw new Error('Identificador de relato inválido.');
+  }
+  const path = `questoes_erros/${cleanId}`;
+  try {
+    await updateDoc(doc(db, 'questoes_erros', cleanId), {
+      status: normalizeErrorStatus(patch.status),
+      adminNote: String(patch.adminNote || '').trim().slice(0, 600),
+      resolvedBy: user.uid,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function deleteQuestionErrorReport(id: string): Promise<void> {
+  const user = auth.currentUser;
+  if (!user || !user.emailVerified) {
+    throw new Error('Entre na sua conta para excluir este relato.');
+  }
+  const cleanId = String(id || '').trim();
+  if (!VALID_ID_REGEX.test(cleanId)) {
+    throw new Error('Identificador de relato inválido.');
+  }
+  const path = `questoes_erros/${cleanId}`;
+  try {
+    await deleteDoc(doc(db, 'questoes_erros', cleanId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
 export function subscribeAuth(callback: (user: AppUser | null) => void): () => void {
   return onAuthStateChanged(auth, async (fbUser) => {
     if (!fbUser) {
@@ -1677,6 +2155,15 @@ declare global {
       loadAdminNewsSources: typeof loadAdminNewsSources;
       saveAdminNewsSource: typeof saveAdminNewsSource;
       deleteAdminNewsSource: typeof deleteAdminNewsSource;
+      loadQuestionComments: typeof loadQuestionComments;
+      saveQuestionComment: typeof saveQuestionComment;
+      moderateQuestionComment: typeof moderateQuestionComment;
+      deleteQuestionComment: typeof deleteQuestionComment;
+      submitQuestionErrorReport: typeof submitQuestionErrorReport;
+      loadMyQuestionErrorReports: typeof loadMyQuestionErrorReports;
+      loadAdminQuestionErrorReports: typeof loadAdminQuestionErrorReports;
+      updateAdminQuestionErrorReport: typeof updateAdminQuestionErrorReport;
+      deleteQuestionErrorReport: typeof deleteQuestionErrorReport;
     };
   }
 }
@@ -1711,5 +2198,14 @@ window.FirebaseBridge = {
   loadAdminNewsSources,
   saveAdminNewsSource,
   deleteAdminNewsSource,
+  loadQuestionComments,
+  saveQuestionComment,
+  moderateQuestionComment,
+  deleteQuestionComment,
+  submitQuestionErrorReport,
+  loadMyQuestionErrorReports,
+  loadAdminQuestionErrorReports,
+  updateAdminQuestionErrorReport,
+  deleteQuestionErrorReport,
 };
 

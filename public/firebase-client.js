@@ -35107,6 +35107,351 @@ This typically indicates that your device does not have a healthy Internet conne
       handleFirestoreError(error, "delete" /* DELETE */, path);
     }
   }
+  function normalizeCommentKind(val) {
+    if (val === "dica" || val === "duvida" || val === "gabarito_extra" || val === "comentario") {
+      return val;
+    }
+    return "comentario";
+  }
+  function mapDocToQuestionComment(id, data) {
+    return {
+      id,
+      questaoId: String(data.questaoId || "").slice(0, 128),
+      userId: String(data.userId || "").slice(0, 128),
+      authorName: String(data.authorName || "Estudante").slice(0, 120),
+      authorRole: data.authorRole === "admin" ? "admin" : "student",
+      tipo: normalizeCommentKind(data.tipo),
+      text: String(data.text || "").slice(0, 1200),
+      questaoPreview: String(data.questaoPreview || "").slice(0, 180),
+      hidden: Boolean(data.hidden),
+      pinned: Boolean(data.pinned),
+      createdAt: timestampToIso(data.createdAt),
+      updatedAt: timestampToIso(data.updatedAt)
+    };
+  }
+  async function loadQuestionComments(questaoId, includeHidden = false) {
+    if (!auth.currentUser) {
+      return [];
+    }
+    const cleanQId = String(questaoId || "").trim();
+    if (!VALID_ID_REGEX.test(cleanQId)) {
+      return [];
+    }
+    const path = "questoes_comentarios";
+    try {
+      const q = includeHidden ? query(
+        collection(db, "questoes_comentarios"),
+        where("questaoId", "==", cleanQId),
+        limit(80)
+      ) : query(
+        collection(db, "questoes_comentarios"),
+        where("questaoId", "==", cleanQId),
+        where("hidden", "==", false),
+        limit(50)
+      );
+      const snap = await getDocs(q);
+      const list = snap.docs.map(
+        (d) => mapDocToQuestionComment(d.id, d.data())
+      );
+      list.sort((a, b2) => {
+        if (a.pinned !== b2.pinned) return a.pinned ? -1 : 1;
+        return (Date.parse(b2.createdAt) || 0) - (Date.parse(a.createdAt) || 0);
+      });
+      return list;
+    } catch (error) {
+      handleFirestoreError(error, "list" /* LIST */, path);
+    }
+  }
+  async function saveQuestionComment(input) {
+    const user = auth.currentUser;
+    if (!user || !user.emailVerified) {
+      throw new Error("Entre com uma conta verificada para comentar nas quest\xF5es.");
+    }
+    const questaoId = String(input.questaoId || "").trim();
+    if (!VALID_ID_REGEX.test(questaoId)) {
+      throw new Error("Quest\xE3o inv\xE1lida para coment\xE1rio.");
+    }
+    const text = String(input.text || "").trim().slice(0, 1200);
+    if (text.length < 3) {
+      throw new Error("Escreva um coment\xE1rio com pelo menos 3 caracteres.");
+    }
+    const tipo = normalizeCommentKind(input.tipo);
+    const questaoPreview = String(input.questaoPreview || "").trim().slice(0, 180);
+    const requestedId = typeof input.id === "string" ? input.id.trim() : "";
+    if (requestedId && !VALID_ID_REGEX.test(requestedId)) {
+      throw new Error("Identificador do coment\xE1rio inv\xE1lido.");
+    }
+    const comentarioId = requestedId || `com_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+    const path = `questoes_comentarios/${comentarioId}`;
+    const ref = doc(db, "questoes_comentarios", comentarioId);
+    try {
+      const profile = await ensureUserProfile(user);
+      const authorName = (profile.displayName || user.displayName || "Estudante").trim().slice(0, 120) || "Estudante";
+      const existingSnap = await getDoc(ref);
+      if (existingSnap.exists()) {
+        const existingData = existingSnap.data();
+        await updateDoc(ref, {
+          text,
+          tipo,
+          authorName,
+          updatedAt: serverTimestamp()
+        });
+        return mapDocToQuestionComment(comentarioId, {
+          ...existingData,
+          text,
+          tipo,
+          authorName,
+          updatedAt: (/* @__PURE__ */ new Date()).toISOString()
+        });
+      }
+      const role = await resolveUserRole(user);
+      await setDoc(ref, {
+        id: comentarioId,
+        questaoId,
+        userId: user.uid,
+        authorName,
+        authorRole: role,
+        tipo,
+        text,
+        questaoPreview,
+        hidden: false,
+        pinned: false,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      });
+      const nowIso = (/* @__PURE__ */ new Date()).toISOString();
+      return {
+        id: comentarioId,
+        questaoId,
+        userId: user.uid,
+        authorName,
+        authorRole: role,
+        tipo,
+        text,
+        questaoPreview,
+        hidden: false,
+        pinned: false,
+        createdAt: nowIso,
+        updatedAt: nowIso
+      };
+    } catch (error) {
+      handleFirestoreError(error, existingSnapOperation(requestedId), path);
+    }
+  }
+  async function moderateQuestionComment(id, patch) {
+    const user = auth.currentUser;
+    if (!user || !user.emailVerified) {
+      throw new Error("Acesso restrito ao administrador.");
+    }
+    const cleanId = String(id || "").trim();
+    if (!VALID_ID_REGEX.test(cleanId)) {
+      throw new Error("Identificador do coment\xE1rio inv\xE1lido.");
+    }
+    const path = `questoes_comentarios/${cleanId}`;
+    const updatePayload = {
+      updatedAt: serverTimestamp()
+    };
+    if (typeof patch.hidden === "boolean") updatePayload.hidden = patch.hidden;
+    if (typeof patch.pinned === "boolean") updatePayload.pinned = patch.pinned;
+    try {
+      await updateDoc(doc(db, "questoes_comentarios", cleanId), updatePayload);
+    } catch (error) {
+      handleFirestoreError(error, "update" /* UPDATE */, path);
+    }
+  }
+  async function deleteQuestionComment(id) {
+    const user = auth.currentUser;
+    if (!user || !user.emailVerified) {
+      throw new Error("Entre na sua conta para excluir o coment\xE1rio.");
+    }
+    const cleanId = String(id || "").trim();
+    if (!VALID_ID_REGEX.test(cleanId)) {
+      throw new Error("Identificador do coment\xE1rio inv\xE1lido.");
+    }
+    const path = `questoes_comentarios/${cleanId}`;
+    try {
+      await deleteDoc(doc(db, "questoes_comentarios", cleanId));
+    } catch (error) {
+      handleFirestoreError(error, "delete" /* DELETE */, path);
+    }
+  }
+  function normalizeErrorReason(val) {
+    if (val === "gabarito_errado" || val === "enunciado_incompleto" || val === "alternativa_duplicada" || val === "explicacao_incorreta" || val === "desatualizada" || val === "outro") {
+      return val;
+    }
+    return "outro";
+  }
+  function normalizeErrorStatus(val) {
+    if (val === "aberto" || val === "em_analise" || val === "resolvido" || val === "descartado") {
+      return val;
+    }
+    return "aberto";
+  }
+  function mapDocToQuestionError(id, data) {
+    return {
+      id,
+      questaoId: String(data.questaoId || "").slice(0, 128),
+      questaoEnunciado: String(data.questaoEnunciado || "").slice(0, 240),
+      cargoNome: String(data.cargoNome || "").slice(0, 120),
+      materiaNome: String(data.materiaNome || "").slice(0, 120),
+      banca: String(data.banca || "").slice(0, 80),
+      userId: String(data.userId || "").slice(0, 128),
+      reporterName: String(data.reporterName || "Estudante").slice(0, 120),
+      reason: normalizeErrorReason(data.reason),
+      description: String(data.description || "").slice(0, 1e3),
+      status: normalizeErrorStatus(data.status),
+      adminNote: String(data.adminNote || "").slice(0, 600),
+      resolvedBy: String(data.resolvedBy || "").slice(0, 128),
+      createdAt: timestampToIso(data.createdAt),
+      updatedAt: timestampToIso(data.updatedAt)
+    };
+  }
+  async function submitQuestionErrorReport(input) {
+    const user = auth.currentUser;
+    if (!user || !user.emailVerified) {
+      throw new Error("Entre com uma conta verificada para relatar erros nas quest\xF5es.");
+    }
+    const questaoId = String(input.questaoId || "").trim();
+    if (!VALID_ID_REGEX.test(questaoId)) {
+      throw new Error("Quest\xE3o inv\xE1lida.");
+    }
+    const questaoEnunciado = (String(input.questaoEnunciado || "").trim() || "Quest\xE3o do cat\xE1logo").slice(0, 240);
+    const cargoNome = String(input.cargoNome || "").trim().slice(0, 120);
+    const materiaNome = String(input.materiaNome || "").trim().slice(0, 120);
+    const banca = String(input.banca || "").trim().slice(0, 80);
+    const reason = normalizeErrorReason(input.reason);
+    const description = String(input.description || "").trim().slice(0, 1e3);
+    if (description.length < 10) {
+      throw new Error("Descreva o erro encontrado com pelo menos 10 caracteres.");
+    }
+    const reportId = `err_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+    const path = `questoes_erros/${reportId}`;
+    try {
+      const profile = await ensureUserProfile(user);
+      const reporterName = (profile.displayName || user.displayName || "Estudante").trim().slice(0, 120) || "Estudante";
+      await setDoc(doc(db, "questoes_erros", reportId), {
+        id: reportId,
+        questaoId,
+        questaoEnunciado,
+        cargoNome,
+        materiaNome,
+        banca,
+        userId: user.uid,
+        reporterName,
+        reason,
+        description,
+        status: "aberto",
+        adminNote: "",
+        resolvedBy: "",
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      });
+      const nowIso = (/* @__PURE__ */ new Date()).toISOString();
+      return {
+        id: reportId,
+        questaoId,
+        questaoEnunciado,
+        cargoNome,
+        materiaNome,
+        banca,
+        userId: user.uid,
+        reporterName,
+        reason,
+        description,
+        status: "aberto",
+        adminNote: "",
+        resolvedBy: "",
+        createdAt: nowIso,
+        updatedAt: nowIso
+      };
+    } catch (error) {
+      handleFirestoreError(error, "create" /* CREATE */, path);
+    }
+  }
+  async function loadMyQuestionErrorReports(userId) {
+    const user = auth.currentUser;
+    if (!user || user.uid !== userId) {
+      return [];
+    }
+    const path = "questoes_erros";
+    try {
+      const q = query(
+        collection(db, "questoes_erros"),
+        where("userId", "==", userId),
+        limit(100)
+      );
+      const snap = await getDocs(q);
+      const list = snap.docs.map(
+        (d) => mapDocToQuestionError(d.id, d.data())
+      );
+      list.sort((a, b2) => (Date.parse(b2.createdAt) || 0) - (Date.parse(a.createdAt) || 0));
+      return list;
+    } catch (error) {
+      handleFirestoreError(error, "list" /* LIST */, path);
+    }
+  }
+  async function loadAdminQuestionErrorReports() {
+    if (!auth.currentUser) {
+      throw new Error("Entre como administrador para visualizar os relatos de erro.");
+    }
+    const path = "questoes_erros";
+    try {
+      const q = query(collection(db, "questoes_erros"), limit(200));
+      const snap = await getDocs(q);
+      const statusOrder = {
+        aberto: 0,
+        em_analise: 1,
+        resolvido: 2,
+        descartado: 3
+      };
+      const list = snap.docs.map(
+        (d) => mapDocToQuestionError(d.id, d.data())
+      );
+      list.sort(
+        (a, b2) => statusOrder[a.status] - statusOrder[b2.status] || (Date.parse(b2.createdAt) || 0) - (Date.parse(a.createdAt) || 0)
+      );
+      return list;
+    } catch (error) {
+      handleFirestoreError(error, "list" /* LIST */, path);
+    }
+  }
+  async function updateAdminQuestionErrorReport(id, patch) {
+    const user = auth.currentUser;
+    if (!user || !user.emailVerified) {
+      throw new Error("Acesso restrito ao administrador.");
+    }
+    const cleanId = String(id || "").trim();
+    if (!VALID_ID_REGEX.test(cleanId)) {
+      throw new Error("Identificador de relato inv\xE1lido.");
+    }
+    const path = `questoes_erros/${cleanId}`;
+    try {
+      await updateDoc(doc(db, "questoes_erros", cleanId), {
+        status: normalizeErrorStatus(patch.status),
+        adminNote: String(patch.adminNote || "").trim().slice(0, 600),
+        resolvedBy: user.uid,
+        updatedAt: serverTimestamp()
+      });
+    } catch (error) {
+      handleFirestoreError(error, "update" /* UPDATE */, path);
+    }
+  }
+  async function deleteQuestionErrorReport(id) {
+    const user = auth.currentUser;
+    if (!user || !user.emailVerified) {
+      throw new Error("Entre na sua conta para excluir este relato.");
+    }
+    const cleanId = String(id || "").trim();
+    if (!VALID_ID_REGEX.test(cleanId)) {
+      throw new Error("Identificador de relato inv\xE1lido.");
+    }
+    const path = `questoes_erros/${cleanId}`;
+    try {
+      await deleteDoc(doc(db, "questoes_erros", cleanId));
+    } catch (error) {
+      handleFirestoreError(error, "delete" /* DELETE */, path);
+    }
+  }
   function subscribeAuth(callback) {
     return onAuthStateChanged(auth, async (fbUser) => {
       if (!fbUser) {
@@ -35151,7 +35496,16 @@ This typically indicates that your device does not have a healthy Internet conne
     loadPublicNewsSources,
     loadAdminNewsSources,
     saveAdminNewsSource,
-    deleteAdminNewsSource
+    deleteAdminNewsSource,
+    loadQuestionComments,
+    saveQuestionComment,
+    moderateQuestionComment,
+    deleteQuestionComment,
+    submitQuestionErrorReport,
+    loadMyQuestionErrorReports,
+    loadAdminQuestionErrorReports,
+    updateAdminQuestionErrorReport,
+    deleteQuestionErrorReport
   };
 })();
 /*! Bundled license information:

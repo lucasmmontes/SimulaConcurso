@@ -137,5 +137,23 @@ export const DIRTY_DOZEN_PAYLOADS: DirtyDozenCase[] = [
     payload: { id: 'src_malicious', name: 'Malicioso', url: 'https://evil.example', parserType: 'auto', defaultCategory: 'auto', active: true, priority: 1, maxItems: 10, lastStatus: 'pendente', lastExtractedCount: 0, createdBy: 'student_1' },
     expectedResult: 'PERMISSION_DENIED',
   },
+  {
+    id: 15,
+    name: 'Comment Admin Role Spoofing by Student',
+    operation: 'create',
+    path: '/questoes_comentarios/com_spoof',
+    auth: { uid: 'student_1', email: 'student1@example.com', email_verified: true },
+    payload: { id: 'com_spoof', questaoId: 'q_1', userId: 'student_1', authorName: 'Aluno', authorRole: 'admin', tipo: 'comentario', text: 'Tentando passar por admin', hidden: false, pinned: true },
+    expectedResult: 'PERMISSION_DENIED',
+  },
+  {
+    id: 16,
+    name: 'Non-Admin Question Error Report Status Resolution',
+    operation: 'update',
+    path: '/questoes_erros/err_1',
+    auth: { uid: 'student_1', email: 'student1@example.com', email_verified: true },
+    payload: { status: 'resolvido', adminNote: 'Resolvido por aluno' },
+    expectedResult: 'PERMISSION_DENIED',
+  },
 ];
 
