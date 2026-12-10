@@ -21,10 +21,13 @@ var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: tru
 var collector_exports = {};
 __export(collector_exports, {
   DEFAULT_AUTO_MATERIA_SLUGS: () => DEFAULT_HUB_SLUGS,
+  _resetGabaritoCacheForTests: () => _resetGabaritoCacheForTests,
   collectQuestions: () => collectQuestions,
+  computeQuestionGabaritoCacheKey: () => computeQuestionGabaritoCacheKey,
   extractFromEstudeGratisUrls: () => extractFromEstudeGratisUrls,
   fetchEstudeGratisQuestion: () => fetchEstudeGratisQuestion,
   filterAndDeduplicateCandidates: () => filterAndDeduplicateCandidates,
+  generateCommentedGabarito: () => generateCommentedGabarito,
   isEstudeGratisUrl: () => isEstudeGratisUrl,
   linkAndNormalizeCandidates: () => linkAndNormalizeCandidates,
   parseEstudeGratisListingHtml: () => parseEstudeGratisListingHtml,
@@ -33,6 +36,7 @@ __export(collector_exports, {
   validatePublicHttpUrl: () => validatePublicHttpUrl
 });
 module.exports = __toCommonJS(collector_exports);
+var import_node_crypto = require("node:crypto");
 var import_genai = require("@google/genai");
 
 // src/estudegratis.ts
@@ -1845,13 +1849,204 @@ async function runAutoInsertQuestions(req, deps) {
     sources
   };
 }
+var GABARITO_LETTERS = ["A", "B", "C", "D", "E"];
+function computeQuestionGabaritoCacheKey(input) {
+  const normEnunciado = normalizeText(input.enunciado);
+  const alts = Array.isArray(input.alternativas) ? input.alternativas.slice(0, 5) : [];
+  const normAlts = alts.map((a) => normalizeText(a)).join("||");
+  const rawGab = String(input.gabarito || "A").trim().toUpperCase().slice(0, 1);
+  const maxIdx = Math.max(0, alts.length - 1);
+  const idx = GABARITO_LETTERS.indexOf(rawGab);
+  const gab = GABARITO_LETTERS[idx >= 0 && idx <= maxIdx ? idx : 0];
+  const canonical = `${normEnunciado}::${normAlts}::${gab}`;
+  const hex = (0, import_node_crypto.createHash)("sha256").update(canonical, "utf8").digest("hex");
+  return `gab_${hex.slice(0, 32)}`;
+}
+var GABARITO_GENERATION_SCHEMA = {
+  type: import_genai.Type.OBJECT,
+  properties: {
+    explicacao: {
+      type: import_genai.Type.STRING,
+      description: "Explica\xE7\xE3o clara, objetiva e fundamentada justificando o gabarito oficial (entre 60 e 1800 caracteres)."
+    },
+    baseLegal: {
+      type: import_genai.Type.STRING,
+      description: "Refer\xEAncia legal, constitucional, s\xFAmula, regra gramatical ou conceito-chave (m\xE1ximo 220 caracteres)."
+    },
+    dica: {
+      type: import_genai.Type.STRING,
+      description: "Dica r\xE1pida e estrat\xE9gica para ajudar o candidato antes de revelar a resposta (m\xE1ximo 220 caracteres)."
+    },
+    comentariosAlternativas: {
+      type: import_genai.Type.OBJECT,
+      properties: {
+        A: { type: import_genai.Type.STRING, description: "Coment\xE1rio objetivo sobre a alternativa A (m\xE1ximo 280 caracteres)." },
+        B: { type: import_genai.Type.STRING, description: "Coment\xE1rio objetivo sobre a alternativa B (m\xE1ximo 280 caracteres)." },
+        C: { type: import_genai.Type.STRING, description: "Coment\xE1rio objetivo sobre a alternativa C (m\xE1ximo 280 caracteres)." },
+        D: { type: import_genai.Type.STRING, description: "Coment\xE1rio objetivo sobre a alternativa D (m\xE1ximo 280 caracteres)." },
+        E: { type: import_genai.Type.STRING, description: "Coment\xE1rio objetivo sobre a alternativa E (m\xE1ximo 280 caracteres)." }
+      }
+    }
+  },
+  required: ["explicacao", "baseLegal", "dica", "comentariosAlternativas"]
+};
+function parseJsonObjectSafe(raw) {
+  const cleaned = String(raw || "").trim().replace(/^```json\s*/i, "").replace(/^```\s*/i, "").replace(/\s*```$/i, "").trim();
+  if (!cleaned) return {};
+  try {
+    const parsed = JSON.parse(cleaned);
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+  } catch {
+    const start = cleaned.indexOf("{");
+    const end = cleaned.lastIndexOf("}");
+    if (start >= 0 && end > start) {
+      try {
+        const sliced = JSON.parse(cleaned.slice(start, end + 1));
+        return sliced && typeof sliced === "object" && !Array.isArray(sliced) ? sliced : {};
+      } catch {
+        return {};
+      }
+    }
+    return {};
+  }
+}
+var gabaritoMemoryCache = /* @__PURE__ */ new Map();
+function _resetGabaritoCacheForTests() {
+  gabaritoMemoryCache.clear();
+}
+async function generateCommentedGabarito(rawInput, deps = {}) {
+  const enunciado = String(rawInput?.enunciado || "").trim().slice(0, 4e3);
+  if (enunciado.length < 10) {
+    throw Object.assign(
+      new Error("Informe o enunciado completo da quest\xE3o (m\xEDnimo de 10 caracteres)."),
+      { status: 400 }
+    );
+  }
+  const alternativas = Array.isArray(rawInput?.alternativas) ? rawInput.alternativas.map((a) => String(a || "").trim()).filter(Boolean).slice(0, 5) : [];
+  if (alternativas.length < 2) {
+    throw Object.assign(
+      new Error("Informe pelo menos 2 alternativas para gerar o gabarito comentado."),
+      { status: 400 }
+    );
+  }
+  const rawGab = String(rawInput?.gabarito || "A").trim().toUpperCase().slice(0, 1);
+  const gabIdx = GABARITO_LETTERS.indexOf(rawGab);
+  if (gabIdx < 0 || gabIdx >= alternativas.length) {
+    throw Object.assign(
+      new Error("Informe uma letra de gabarito v\xE1lida compat\xEDvel com as alternativas."),
+      { status: 400 }
+    );
+  }
+  const gabarito = GABARITO_LETTERS[gabIdx];
+  const forceRegenerate = Boolean(rawInput?.forceRegenerate);
+  const cacheKey = computeQuestionGabaritoCacheKey({ enunciado, alternativas, gabarito });
+  if (!forceRegenerate && gabaritoMemoryCache.has(cacheKey)) {
+    const hit = gabaritoMemoryCache.get(cacheKey);
+    return {
+      ...hit,
+      comentariosAlternativas: { ...hit.comentariosAlternativas },
+      cached: true
+    };
+  }
+  const banca = String(rawInput?.banca || "").trim().slice(0, 120);
+  const prova = String(rawInput?.prova || "").trim().slice(0, 240);
+  const ano = String(rawInput?.ano || "").trim().slice(0, 20);
+  const materia = String(rawInput?.materia || "").trim().slice(0, 120);
+  const cargo = String(rawInput?.cargo || "").trim().slice(0, 120);
+  const altsBlock = alternativas.map((txt, idx) => `${GABARITO_LETTERS[idx]}) ${txt}`).join("\n");
+  const prompt = [
+    "Elabore um gabarito comentado completo em portugu\xEAs para a quest\xE3o de concurso p\xFAblico abaixo.",
+    "REGRAS:",
+    "- Respeite estritamente o gabarito oficial informado.",
+    '- Em "explicacao", justifique claramente por que a alternativa correta est\xE1 certa e o racioc\xEDnio central da quest\xE3o.',
+    '- Em "baseLegal", cite artigo de lei, s\xFAmula, norma t\xE9cnica, regra gramatical ou conceito doutrin\xE1rio aplic\xE1vel (m\xE1x. 220 caracteres).',
+    '- Em "dica", escreva uma dica curta e \xFAtil para orientar o aluno antes de revelar a resposta, SEM entregar diretamente a letra correta (m\xE1x. 220 caracteres).',
+    `- Em "comentariosAlternativas", preencha um coment\xE1rio objetivo (m\xE1x. 280 caracteres) apenas para as letras presentes (${alternativas.map((_, i) => GABARITO_LETTERS[i]).join(", ")}).`,
+    "",
+    cargo ? `Cargo: ${cargo}` : "",
+    materia ? `Mat\xE9ria: ${materia}` : "",
+    banca ? `Banca: ${banca}` : "",
+    prova ? `Prova: ${prova}` : "",
+    ano ? `Ano: ${ano}` : "",
+    "",
+    `ENUNCIADO:
+${enunciado}`,
+    "",
+    `ALTERNATIVAS:
+${altsBlock}`,
+    "",
+    `GABARITO OFICIAL: ${gabarito}`
+  ].filter(Boolean).join("\n");
+  const modelName = "gemini-4-hydrogen";
+  let rawText = "";
+  try {
+    if (typeof deps.generateFn === "function") {
+      rawText = await deps.generateFn(prompt);
+    } else {
+      const ai = deps.aiClient || getAiClient();
+      const response = await ai.models.generateContent({
+        model: modelName,
+        contents: prompt,
+        config: {
+          systemInstruction: "Voc\xEA \xE9 um professor especialista em prepara\xE7\xE3o para concursos p\xFAblicos brasileiros. Responda somente com JSON v\xE1lido seguindo exatamente o schema solicitado.",
+          responseMimeType: "application/json",
+          responseSchema: GABARITO_GENERATION_SCHEMA,
+          thinkingConfig: { thinkingLevel: import_genai.ThinkingLevel.LOW }
+        }
+      });
+      rawText = String(response.text ?? "").trim();
+    }
+  } catch (err) {
+    mapGeminiError(err);
+  }
+  const parsed = parseJsonObjectSafe(rawText);
+  let explicacao = String(parsed.explicacao || "").trim().slice(0, 3e3);
+  if (explicacao.length < 10) {
+    explicacao = `Gabarito oficial: alternativa ${gabarito}. Revise os conceitos principais abordados no enunciado${banca ? ` (${banca})` : ""}.`;
+  }
+  const baseLegal = String(parsed.baseLegal || "").trim().slice(0, 240);
+  const dica = String(parsed.dica || "").trim().slice(0, 240);
+  const rawAltCom = parsed.comentariosAlternativas && typeof parsed.comentariosAlternativas === "object" && !Array.isArray(parsed.comentariosAlternativas) ? parsed.comentariosAlternativas : {};
+  const comentariosAlternativas = {};
+  for (let i = 0; i < alternativas.length; i++) {
+    const letter = GABARITO_LETTERS[i];
+    const comment = String(rawAltCom[letter] || "").trim().slice(0, 300);
+    if (comment) {
+      comentariosAlternativas[letter] = comment;
+    }
+  }
+  const generatedAt = (/* @__PURE__ */ new Date()).toISOString();
+  const entry = {
+    cacheKey,
+    gabarito,
+    explicacao,
+    baseLegal,
+    dica,
+    comentariosAlternativas,
+    model: modelName,
+    cached: false,
+    generatedAt
+  };
+  if (gabaritoMemoryCache.size >= 500) {
+    const oldestKey = gabaritoMemoryCache.keys().next().value;
+    if (oldestKey) gabaritoMemoryCache.delete(oldestKey);
+  }
+  gabaritoMemoryCache.set(cacheKey, {
+    ...entry,
+    comentariosAlternativas: { ...entry.comentariosAlternativas }
+  });
+  return entry;
+}
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
   DEFAULT_AUTO_MATERIA_SLUGS,
+  _resetGabaritoCacheForTests,
   collectQuestions,
+  computeQuestionGabaritoCacheKey,
   extractFromEstudeGratisUrls,
   fetchEstudeGratisQuestion,
   filterAndDeduplicateCandidates,
+  generateCommentedGabarito,
   isEstudeGratisUrl,
   linkAndNormalizeCandidates,
   parseEstudeGratisListingHtml,

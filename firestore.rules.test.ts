@@ -155,5 +155,14 @@ export const DIRTY_DOZEN_PAYLOADS: DirtyDozenCase[] = [
     payload: { status: 'resolvido', adminNote: 'Resolvido por aluno' },
     expectedResult: 'PERMISSION_DENIED',
   },
+  {
+    id: 17,
+    name: 'Non-Admin Gemini Gabarito Cache Write',
+    operation: 'create',
+    path: '/gabarito_gemini_cache/gab_123',
+    auth: { uid: 'student_1', email: 'student1@example.com', email_verified: true },
+    payload: { id: 'gab_123', gabarito: 'A', explicacao: 'Explicação forjada por aluno', model: 'gemini-4-hydrogen', createdBy: 'student_1' },
+    expectedResult: 'PERMISSION_DENIED',
+  },
 ];
 

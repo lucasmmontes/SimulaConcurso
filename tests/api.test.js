@@ -774,6 +774,139 @@ test('gabarito comentado, comentários de usuários e relato de erros nas quest�
  assert.ok(blueprint.entities.QuestaoErro);
  assert.ok(blueprint.firestore['/questoes_erros/{reportId}']);
 });
+test('geração de gabarito comentado com Gemini exige admin e reutiliza cache sem consumir tokens novamente',async()=>{
+ const fs=require('node:fs');
+ const path=require('node:path');
+ const vm=require('node:vm');
+ const demo=createDemo();
+
+ // 1. Guarda de autenticação na rota /api/admin/generate-gabarito (convidado e aluno -> 403)
+ assert.equal((await request(createApp({services:()=>demo})).post('/api/admin/generate-gabarito').send({
+   enunciado:'De acordo com a CF/88, são poderes da União o Legislativo, o Executivo e o Judiciário.',
+   alternativas:['Certo','Errado'],
+   gabarito:'A',
+ })).status,403);
+
+ const studentClient=request.agent(createApp({services:()=>demo}));
+ await studentClient.post('/api/register').send({email:'aluno-gem@exemplo.com',password:'senha-forte-123'});
+ assert.equal((await studentClient.post('/api/admin/generate-gabarito').send({
+   enunciado:'De acordo com a CF/88, são poderes da União o Legislativo, o Executivo e o Judiciário.',
+   alternativas:['Certo','Errado'],
+   gabarito:'A',
+ })).status,403);
+
+ // 2. Chave determinística + cache no servidor evitando chamadas repetidas ao Gemini
+ const {
+   computeQuestionGabaritoCacheKey,
+   generateCommentedGabarito,
+   _resetGabaritoCacheForTests,
+ }=require('../server/collector.cjs');
+
+ const key1=computeQuestionGabaritoCacheKey({
+   enunciado:'De acordo com a Constituição Federal, são Poderes da União.',
+   alternativas:['Certo','Errado'],
+   gabarito:'A',
+ });
+ const key2=computeQuestionGabaritoCacheKey({
+   enunciado:'  de acordo com a constituicao federal sao poderes da uniao  ',
+   alternativas:['certo','errado'],
+   gabarito:'a',
+ });
+ const keyOtherGab=computeQuestionGabaritoCacheKey({
+   enunciado:'De acordo com a Constituição Federal, são Poderes da União.',
+   alternativas:['Certo','Errado'],
+   gabarito:'B',
+ });
+ assert.equal(key1,key2);
+ assert.notEqual(key1,keyOtherGab);
+ assert.match(key1,/^gab_[a-f0-9]{32}$/);
+
+ _resetGabaritoCacheForTests();
+ let aiCalls=0;
+ const mockGenerateFn=async()=>{
+   aiCalls++;
+   return JSON.stringify({
+     explicacao:`Explicação detalhada #${aiCalls} fundamentando a separação harmônica e independente dos Poderes.`,
+     baseLegal:'Art. 2º da Constituição Federal de 1988.',
+     dica:'Lembre-se dos três Poderes independentes e harmônicos previstos no início da CF/88.',
+     comentariosAlternativas:{
+       A:'Correta: reproduz exatamente o art. 2º da CF/88.',
+       B:'Incorreta: o enunciado está em total conformidade com o texto constitucional.',
+     },
+   });
+ };
+
+ const samplePayload={
+   enunciado:'São Poderes da União, independentes e harmônicos entre si, o Legislativo, o Executivo e o Judiciário.',
+   alternativas:['Certo','Errado'],
+   gabarito:'A',
+   banca:'Cebraspe',
+   prova:'PF — Agente',
+   ano:'2024',
+ };
+
+ const firstGen=await generateCommentedGabarito(samplePayload,{generateFn:mockGenerateFn});
+ assert.equal(aiCalls,1);
+ assert.equal(firstGen.cached,false);
+ assert.equal(firstGen.model,'gemini-4-hydrogen');
+ assert.ok(firstGen.explicacao.includes('#1'));
+ assert.equal(firstGen.comentariosAlternativas.A,'Correta: reproduz exatamente o art. 2º da CF/88.');
+
+ // Segunda chamada para a mesma questão deve retornar do cache sem invocar Gemini
+ const secondGen=await generateCommentedGabarito(samplePayload,{generateFn:mockGenerateFn});
+ assert.equal(aiCalls,1);
+ assert.equal(secondGen.cached,true);
+ assert.equal(secondGen.cacheKey,firstGen.cacheKey);
+ assert.ok(secondGen.explicacao.includes('#1'));
+
+ // Com forceRegenerate: true, gera novamente e atualiza o cache
+ const forcedGen=await generateCommentedGabarito({...samplePayload,forceRegenerate:true},{generateFn:mockGenerateFn});
+ assert.equal(aiCalls,2);
+ assert.equal(forcedGen.cached,false);
+ assert.ok(forcedGen.explicacao.includes('#2'));
+
+ // Rota HTTP para admin autenticado
+ const admin={...demo,user:async()=>({id:'admin',role:'admin'})};
+ const appAdmin=createApp({
+   services:()=>admin,
+   gabaritoGenerator:body=>generateCommentedGabarito(body,{generateFn:mockGenerateFn}),
+ });
+ const adminClient=request.agent(appAdmin);
+ adminClient.jar.setCookie('simula_firebase=admin; Path=/');
+ const httpRes=await adminClient.post('/api/admin/generate-gabarito').send(samplePayload);
+ assert.equal(httpRes.status,200);
+ assert.equal(httpRes.body.cached,true);
+ assert.equal(aiCalls,2);
+
+ // 3. Contratos de UI, ponte Firebase, Regras e Blueprint
+ const html=fs.readFileSync(path.join(__dirname,'..','public','index.html'),'utf8');
+ assert.ok(html.includes('id="admGeminiBatchBtn"'));
+ assert.ok(html.includes('id="admGeminiBatchStatus"'));
+ assert.ok(html.includes('id="qGeminiGenBtn"'));
+ assert.ok(html.includes('id="qGeminiForce"'));
+ assert.ok(html.includes('id="qGeminiCacheStatus"'));
+ assert.ok(html.includes('generateQuestaoGabaritoModal'));
+ assert.ok(html.includes('quickGenerateGabaritoForQuestao'));
+ assert.ok(html.includes('runAdminGeminiGabaritoBatch'));
+ assert.ok(html.includes('generateOrFetchCachedGabaritoForQuestion'));
+
+ const scriptMatches=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+ assert.ok(scriptMatches.length>0);
+ assert.doesNotThrow(()=>new vm.Script(scriptMatches[scriptMatches.length-1][1],{filename:'index-inline-gemini.js'}));
+
+ const tsClient=fs.readFileSync(path.join(__dirname,'..','src','firebase-client.ts'),'utf8');
+ assert.ok(tsClient.includes('computeGabaritoCacheKey'));
+ assert.ok(tsClient.includes('getGabaritoGeminiCache'));
+ assert.ok(tsClient.includes('saveGabaritoGeminiCache'));
+
+ const rules=fs.readFileSync(path.join(__dirname,'..','firestore.rules'),'utf8');
+ assert.ok(rules.includes('match /gabarito_gemini_cache/{cacheKey}'));
+ assert.ok(rules.includes('isValidGabaritoGeminiCache'));
+
+ const blueprint=JSON.parse(fs.readFileSync(path.join(__dirname,'..','firebase-blueprint.json'),'utf8'));
+ assert.ok(blueprint.entities.GabaritoGeminiCache);
+ assert.ok(blueprint.firestore['/gabarito_gemini_cache/{cacheKey}']);
+});
 
 
 

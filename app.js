@@ -187,6 +187,13 @@ function createApp(options={}) {
     const result=await runAutoInsert(req.body||{});
     res.json(result);
   }));
+  app.post('/api/admin/generate-gabarito',wrap(async(req,res)=>{
+    const user=await verifyCollectorAdmin(req);
+    if(!user||user.role!=='admin')return res.status(403).json({error:'Acesso restrito ao administrador.'});
+    const generateGab=options.gabaritoGenerator||require('./server/collector.cjs').generateCommentedGabarito;
+    const result=await generateGab(req.body||{});
+    res.json(result);
+  }));
   app.use((err,req,res,next)=>{if(err.type==='entity.too.large')return res.status(413).json({error:'Pedido muito grande.'});if(err instanceof SyntaxError && err.status===400)return res.status(400).json({error:'JSON inválido.'});if(err.status)return res.status(err.status).json({error:err.message});console.error('Falha no serviço:',err.code||err.message);res.status(503).json({error:'Não foi possível acessar o serviço solicitado. Confira a configuração do servidor.'});});
   return app;
 }

@@ -637,6 +637,96 @@
         }
       },
       "required": ["id", "questaoId", "questaoEnunciado", "userId", "reporterName", "reason", "description", "status", "createdAt", "updatedAt"]
+    },
+    "GabaritoGeminiCache": {
+      "title": "GabaritoGeminiCache",
+      "description": "Cache persistente de gabaritos comentados gerados pelo Gemini pelo administrador para evitar consumo repetido de tokens.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Chave determinística derivada do enunciado, alternativas e gabarito."
+        },
+        "questaoId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^(|[a-zA-Z0-9_\\-]+)$",
+          "description": "ID da última questão associada no catálogo."
+        },
+        "gabarito": {
+          "type": "string",
+          "enum": ["A", "B", "C", "D", "E"],
+          "description": "Letra do gabarito oficial usado na geração."
+        },
+        "explicacao": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 3000,
+          "description": "Explicação comentada principal gerada pelo Gemini."
+        },
+        "baseLegal": {
+          "type": "string",
+          "maxLength": 240,
+          "description": "Base legal ou referência doutrinária/gramatical."
+        },
+        "dica": {
+          "type": "string",
+          "maxLength": 240,
+          "description": "Dica rápida para resolução da questão."
+        },
+        "altA": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Comentário da alternativa A."
+        },
+        "altB": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Comentário da alternativa B."
+        },
+        "altC": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Comentário da alternativa C."
+        },
+        "altD": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Comentário da alternativa D."
+        },
+        "altE": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Comentário da alternativa E."
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Identificador do modelo Gemini utilizado."
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID do administrador que gerou o gabarito em cache."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp do servidor da criação do cache."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp do servidor da última atualização do cache."
+        }
+      },
+      "required": ["id", "gabarito", "explicacao", "model", "createdBy", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -675,6 +765,10 @@
     "/questoes_erros/{reportId}": {
       "schema": { "$ref": "#/entities/QuestaoErro" },
       "description": "Relatos de erro em questões enviados por estudantes para revisão administrativa."
+    },
+    "/gabarito_gemini_cache/{cacheKey}": {
+      "schema": { "$ref": "#/entities/GabaritoGeminiCache" },
+      "description": "Cache administrativo de gabaritos comentados gerados pelo Gemini."
     }
   }
 }

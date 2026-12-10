@@ -35452,6 +35452,184 @@ This typically indicates that your device does not have a healthy Internet conne
       handleFirestoreError(error, "delete" /* DELETE */, path);
     }
   }
+  var GABARITO_LETTERS = ["A", "B", "C", "D", "E"];
+  function normalizeGabaritoCacheText(value) {
+    return String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
+  }
+  async function computeGabaritoCacheKey(input) {
+    const normEnunciado = normalizeGabaritoCacheText(input?.enunciado);
+    const alts = Array.isArray(input?.alternativas) ? input.alternativas.slice(0, 5) : [];
+    const normAlts = alts.map((a) => normalizeGabaritoCacheText(a)).join("||");
+    const rawGab = String(input?.gabarito || "A").trim().toUpperCase().slice(0, 1);
+    const maxIdx = Math.max(0, alts.length - 1);
+    const idx = GABARITO_LETTERS.indexOf(rawGab);
+    const gab = GABARITO_LETTERS[idx >= 0 && idx <= maxIdx ? idx : 0];
+    const canonical = `${normEnunciado}::${normAlts}::${gab}`;
+    if (globalThis.crypto && globalThis.crypto.subtle) {
+      const bytes = new TextEncoder().encode(canonical);
+      const digest = await globalThis.crypto.subtle.digest("SHA-256", bytes);
+      const hex = Array.from(new Uint8Array(digest)).map((b2) => b2.toString(16).padStart(2, "0")).join("");
+      return `gab_${hex.slice(0, 32)}`;
+    }
+    let h1 = 2166136261;
+    let h2 = 2654435769;
+    for (let i2 = 0; i2 < canonical.length; i2++) {
+      const c = canonical.charCodeAt(i2);
+      h1 = Math.imul(h1 ^ c, 16777619) >>> 0;
+      h2 = Math.imul(h2 ^ c + i2, 2246822507) >>> 0;
+    }
+    return `gab_${h1.toString(16).padStart(8, "0")}${h2.toString(16).padStart(8, "0")}`;
+  }
+  function normalizeGabaritoLetter(raw) {
+    const up = String(raw || "A").trim().toUpperCase().slice(0, 1);
+    if (up === "A" || up === "B" || up === "C" || up === "D" || up === "E") {
+      return up;
+    }
+    return "A";
+  }
+  function mapDocToGabaritoGeminiCache(cacheKey, data) {
+    const comentariosAlternativas = {};
+    for (const L of GABARITO_LETTERS) {
+      const fieldVal = String(data[`alt${L}`] || "").trim().slice(0, 300);
+      if (fieldVal) {
+        comentariosAlternativas[L] = fieldVal;
+      }
+    }
+    return {
+      id: cacheKey,
+      questaoId: String(data.questaoId || "").slice(0, 128),
+      gabarito: normalizeGabaritoLetter(data.gabarito),
+      explicacao: String(data.explicacao || "").slice(0, 3e3),
+      baseLegal: String(data.baseLegal || "").slice(0, 240),
+      dica: String(data.dica || "").slice(0, 240),
+      comentariosAlternativas,
+      model: String(data.model || "gemini-4-hydrogen").slice(0, 80),
+      createdBy: String(data.createdBy || "").slice(0, 128),
+      createdAt: timestampToIso(data.createdAt),
+      updatedAt: timestampToIso(data.updatedAt)
+    };
+  }
+  async function getGabaritoGeminiCache(cacheKey) {
+    const user = auth.currentUser;
+    if (!user || !user.emailVerified) {
+      return null;
+    }
+    const cleanKey = String(cacheKey || "").trim();
+    if (!VALID_ID_REGEX.test(cleanKey)) {
+      return null;
+    }
+    const path = `gabarito_gemini_cache/${cleanKey}`;
+    try {
+      const snap = await getDoc(doc(db, "gabarito_gemini_cache", cleanKey));
+      if (!snap.exists()) {
+        return null;
+      }
+      return mapDocToGabaritoGeminiCache(
+        cleanKey,
+        snap.data()
+      );
+    } catch (error) {
+      handleFirestoreError(error, "get" /* GET */, path);
+    }
+  }
+  async function saveGabaritoGeminiCache(entry) {
+    const user = auth.currentUser;
+    if (!user || !user.emailVerified) {
+      throw new Error("Acesso restrito ao administrador para salvar cache do Gemini.");
+    }
+    const cacheKey = String(entry?.id || "").trim();
+    if (!VALID_ID_REGEX.test(cacheKey)) {
+      throw new Error("Chave de cache inv\xE1lida.");
+    }
+    const rawQId = String(entry?.questaoId || "").trim();
+    const questaoId = rawQId && VALID_ID_REGEX.test(rawQId) ? rawQId.slice(0, 128) : "";
+    const gabarito = normalizeGabaritoLetter(entry?.gabarito);
+    const rawExp = String(entry?.explicacao || "").trim().slice(0, 3e3);
+    const explicacao = rawExp.length >= 10 ? rawExp : `Gabarito oficial: alternativa ${gabarito}.`;
+    const baseLegal = String(entry?.baseLegal || "").trim().slice(0, 240);
+    const dica = String(entry?.dica || "").trim().slice(0, 240);
+    const model = (String(entry?.model || "").trim() || "gemini-4-hydrogen").slice(0, 80);
+    const srcAlts = entry?.comentariosAlternativas && typeof entry.comentariosAlternativas === "object" ? entry.comentariosAlternativas : {};
+    const altA = String(srcAlts.A || "").trim().slice(0, 300);
+    const altB = String(srcAlts.B || "").trim().slice(0, 300);
+    const altC = String(srcAlts.C || "").trim().slice(0, 300);
+    const altD = String(srcAlts.D || "").trim().slice(0, 300);
+    const altE = String(srcAlts.E || "").trim().slice(0, 300);
+    const path = `gabarito_gemini_cache/${cacheKey}`;
+    const ref = doc(db, "gabarito_gemini_cache", cacheKey);
+    try {
+      const existingSnap = await getDoc(ref);
+      if (existingSnap.exists()) {
+        const existingData = existingSnap.data();
+        await updateDoc(ref, {
+          questaoId,
+          gabarito,
+          explicacao,
+          baseLegal,
+          dica,
+          altA,
+          altB,
+          altC,
+          altD,
+          altE,
+          model,
+          updatedAt: serverTimestamp()
+        });
+        return mapDocToGabaritoGeminiCache(cacheKey, {
+          ...existingData,
+          questaoId,
+          gabarito,
+          explicacao,
+          baseLegal,
+          dica,
+          altA,
+          altB,
+          altC,
+          altD,
+          altE,
+          model,
+          updatedAt: (/* @__PURE__ */ new Date()).toISOString()
+        });
+      }
+      await setDoc(ref, {
+        id: cacheKey,
+        questaoId,
+        gabarito,
+        explicacao,
+        baseLegal,
+        dica,
+        altA,
+        altB,
+        altC,
+        altD,
+        altE,
+        model,
+        createdBy: user.uid,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      });
+      const nowIso = (/* @__PURE__ */ new Date()).toISOString();
+      return mapDocToGabaritoGeminiCache(cacheKey, {
+        id: cacheKey,
+        questaoId,
+        gabarito,
+        explicacao,
+        baseLegal,
+        dica,
+        altA,
+        altB,
+        altC,
+        altD,
+        altE,
+        model,
+        createdBy: user.uid,
+        createdAt: nowIso,
+        updatedAt: nowIso
+      });
+    } catch (error) {
+      handleFirestoreError(error, "write" /* WRITE */, path);
+    }
+  }
   function subscribeAuth(callback) {
     return onAuthStateChanged(auth, async (fbUser) => {
       if (!fbUser) {
@@ -35505,7 +35683,10 @@ This typically indicates that your device does not have a healthy Internet conne
     loadMyQuestionErrorReports,
     loadAdminQuestionErrorReports,
     updateAdminQuestionErrorReport,
-    deleteQuestionErrorReport
+    deleteQuestionErrorReport,
+    computeGabaritoCacheKey,
+    getGabaritoGeminiCache,
+    saveGabaritoGeminiCache
   };
 })();
 /*! Bundled license information:

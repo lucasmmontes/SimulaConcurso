@@ -2107,6 +2107,246 @@ export async function deleteQuestionErrorReport(id: string): Promise<void> {
   }
 }
 
+export interface GabaritoGeminiCacheEntry {
+  id: string;
+  questaoId: string;
+  gabarito: 'A' | 'B' | 'C' | 'D' | 'E';
+  explicacao: string;
+  baseLegal: string;
+  dica: string;
+  comentariosAlternativas: Partial<Record<'A' | 'B' | 'C' | 'D' | 'E', string>>;
+  model: string;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SaveGabaritoGeminiCacheInput {
+  id: string;
+  questaoId?: string;
+  gabarito: string;
+  explicacao: string;
+  baseLegal?: string;
+  dica?: string;
+  comentariosAlternativas?: Partial<Record<'A' | 'B' | 'C' | 'D' | 'E', string>>;
+  model?: string;
+}
+
+const GABARITO_LETTERS: Array<'A' | 'B' | 'C' | 'D' | 'E'> = ['A', 'B', 'C', 'D', 'E'];
+
+function normalizeGabaritoCacheText(value: unknown): string {
+  return String(value ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export async function computeGabaritoCacheKey(input: {
+  enunciado: string;
+  alternativas: string[];
+  gabarito: string;
+}): Promise<string> {
+  const normEnunciado = normalizeGabaritoCacheText(input?.enunciado);
+  const alts = Array.isArray(input?.alternativas) ? input.alternativas.slice(0, 5) : [];
+  const normAlts = alts.map((a) => normalizeGabaritoCacheText(a)).join('||');
+  const rawGab = String(input?.gabarito || 'A').trim().toUpperCase().slice(0, 1);
+  const maxIdx = Math.max(0, alts.length - 1);
+  const idx = GABARITO_LETTERS.indexOf(rawGab as 'A' | 'B' | 'C' | 'D' | 'E');
+  const gab = GABARITO_LETTERS[idx >= 0 && idx <= maxIdx ? idx : 0];
+  const canonical = `${normEnunciado}::${normAlts}::${gab}`;
+
+  if (globalThis.crypto && globalThis.crypto.subtle) {
+    const bytes = new TextEncoder().encode(canonical);
+    const digest = await globalThis.crypto.subtle.digest('SHA-256', bytes);
+    const hex = Array.from(new Uint8Array(digest))
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('');
+    return `gab_${hex.slice(0, 32)}`;
+  }
+
+  // Fallback determinístico caso WebCrypto não esteja disponível em algum ambiente legado
+  let h1 = 0x811c9dc5;
+  let h2 = 0x9e3779b9;
+  for (let i = 0; i < canonical.length; i++) {
+    const c = canonical.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ (c + i), 0x85ebca6b) >>> 0;
+  }
+  return `gab_${h1.toString(16).padStart(8, '0')}${h2.toString(16).padStart(8, '0')}`;
+}
+
+function normalizeGabaritoLetter(raw: unknown): 'A' | 'B' | 'C' | 'D' | 'E' {
+  const up = String(raw || 'A').trim().toUpperCase().slice(0, 1);
+  if (up === 'A' || up === 'B' || up === 'C' || up === 'D' || up === 'E') {
+    return up;
+  }
+  return 'A';
+}
+
+function mapDocToGabaritoGeminiCache(
+  cacheKey: string,
+  data: Record<string, unknown>
+): GabaritoGeminiCacheEntry {
+  const comentariosAlternativas: Partial<Record<'A' | 'B' | 'C' | 'D' | 'E', string>> = {};
+  for (const L of GABARITO_LETTERS) {
+    const fieldVal = String(data[`alt${L}`] || '').trim().slice(0, 300);
+    if (fieldVal) {
+      comentariosAlternativas[L] = fieldVal;
+    }
+  }
+  return {
+    id: cacheKey,
+    questaoId: String(data.questaoId || '').slice(0, 128),
+    gabarito: normalizeGabaritoLetter(data.gabarito),
+    explicacao: String(data.explicacao || '').slice(0, 3000),
+    baseLegal: String(data.baseLegal || '').slice(0, 240),
+    dica: String(data.dica || '').slice(0, 240),
+    comentariosAlternativas,
+    model: String(data.model || 'gemini-4-hydrogen').slice(0, 80),
+    createdBy: String(data.createdBy || '').slice(0, 128),
+    createdAt: timestampToIso(data.createdAt),
+    updatedAt: timestampToIso(data.updatedAt),
+  };
+}
+
+export async function getGabaritoGeminiCache(
+  cacheKey: string
+): Promise<GabaritoGeminiCacheEntry | null> {
+  const user = auth.currentUser;
+  if (!user || !user.emailVerified) {
+    return null;
+  }
+  const cleanKey = String(cacheKey || '').trim();
+  if (!VALID_ID_REGEX.test(cleanKey)) {
+    return null;
+  }
+  const path = `gabarito_gemini_cache/${cleanKey}`;
+  try {
+    const snap = await getDoc(doc(db, 'gabarito_gemini_cache', cleanKey));
+    if (!snap.exists()) {
+      return null;
+    }
+    return mapDocToGabaritoGeminiCache(
+      cleanKey,
+      snap.data() as Record<string, unknown>
+    );
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, path);
+  }
+}
+
+export async function saveGabaritoGeminiCache(
+  entry: SaveGabaritoGeminiCacheInput
+): Promise<GabaritoGeminiCacheEntry> {
+  const user = auth.currentUser;
+  if (!user || !user.emailVerified) {
+    throw new Error('Acesso restrito ao administrador para salvar cache do Gemini.');
+  }
+  const cacheKey = String(entry?.id || '').trim();
+  if (!VALID_ID_REGEX.test(cacheKey)) {
+    throw new Error('Chave de cache inválida.');
+  }
+  const rawQId = String(entry?.questaoId || '').trim();
+  const questaoId = rawQId && VALID_ID_REGEX.test(rawQId) ? rawQId.slice(0, 128) : '';
+  const gabarito = normalizeGabaritoLetter(entry?.gabarito);
+  const rawExp = String(entry?.explicacao || '').trim().slice(0, 3000);
+  const explicacao =
+    rawExp.length >= 10
+      ? rawExp
+      : `Gabarito oficial: alternativa ${gabarito}.`;
+  const baseLegal = String(entry?.baseLegal || '').trim().slice(0, 240);
+  const dica = String(entry?.dica || '').trim().slice(0, 240);
+  const model = (String(entry?.model || '').trim() || 'gemini-4-hydrogen').slice(0, 80);
+
+  const srcAlts =
+    entry?.comentariosAlternativas && typeof entry.comentariosAlternativas === 'object'
+      ? entry.comentariosAlternativas
+      : {};
+  const altA = String(srcAlts.A || '').trim().slice(0, 300);
+  const altB = String(srcAlts.B || '').trim().slice(0, 300);
+  const altC = String(srcAlts.C || '').trim().slice(0, 300);
+  const altD = String(srcAlts.D || '').trim().slice(0, 300);
+  const altE = String(srcAlts.E || '').trim().slice(0, 300);
+
+  const path = `gabarito_gemini_cache/${cacheKey}`;
+  const ref = doc(db, 'gabarito_gemini_cache', cacheKey);
+  try {
+    const existingSnap = await getDoc(ref);
+    if (existingSnap.exists()) {
+      const existingData = existingSnap.data() as Record<string, unknown>;
+      await updateDoc(ref, {
+        questaoId,
+        gabarito,
+        explicacao,
+        baseLegal,
+        dica,
+        altA,
+        altB,
+        altC,
+        altD,
+        altE,
+        model,
+        updatedAt: serverTimestamp(),
+      });
+      return mapDocToGabaritoGeminiCache(cacheKey, {
+        ...existingData,
+        questaoId,
+        gabarito,
+        explicacao,
+        baseLegal,
+        dica,
+        altA,
+        altB,
+        altC,
+        altD,
+        altE,
+        model,
+        updatedAt: new Date().toISOString(),
+      });
+    }
+    await setDoc(ref, {
+      id: cacheKey,
+      questaoId,
+      gabarito,
+      explicacao,
+      baseLegal,
+      dica,
+      altA,
+      altB,
+      altC,
+      altD,
+      altE,
+      model,
+      createdBy: user.uid,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    const nowIso = new Date().toISOString();
+    return mapDocToGabaritoGeminiCache(cacheKey, {
+      id: cacheKey,
+      questaoId,
+      gabarito,
+      explicacao,
+      baseLegal,
+      dica,
+      altA,
+      altB,
+      altC,
+      altD,
+      altE,
+      model,
+      createdBy: user.uid,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
 export function subscribeAuth(callback: (user: AppUser | null) => void): () => void {
   return onAuthStateChanged(auth, async (fbUser) => {
     if (!fbUser) {
@@ -2164,6 +2404,9 @@ declare global {
       loadAdminQuestionErrorReports: typeof loadAdminQuestionErrorReports;
       updateAdminQuestionErrorReport: typeof updateAdminQuestionErrorReport;
       deleteQuestionErrorReport: typeof deleteQuestionErrorReport;
+      computeGabaritoCacheKey: typeof computeGabaritoCacheKey;
+      getGabaritoGeminiCache: typeof getGabaritoGeminiCache;
+      saveGabaritoGeminiCache: typeof saveGabaritoGeminiCache;
     };
   }
 }
@@ -2207,5 +2450,8 @@ window.FirebaseBridge = {
   loadAdminQuestionErrorReports,
   updateAdminQuestionErrorReport,
   deleteQuestionErrorReport,
+  computeGabaritoCacheKey,
+  getGabaritoGeminiCache,
+  saveGabaritoGeminiCache,
 };
 

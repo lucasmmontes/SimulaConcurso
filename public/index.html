@@ -937,8 +937,12 @@ footer a{color:#cbd5e1}
         <div id="admin-questoes" class="hidden">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px">
             <h2 style="color:var(--primary)">Questões cadastradas</h2>
-            <button class="btn btn-primary" onclick="openQuestaoModal()">+ Nova questão</button>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+              <button type="button" class="btn btn-accent" id="admGeminiBatchBtn" onclick="runAdminGeminiGabaritoBatch()">✨ Gerar gabaritos com Gemini (lote)</button>
+              <button type="button" class="btn btn-primary" onclick="openQuestaoModal()">+ Nova questão</button>
+            </div>
           </div>
+          <div id="admGeminiBatchStatus" class="hidden" style="margin-bottom:14px;padding:12px 14px;border-radius:10px;border:1px solid #bfdbfe;background:#eff6ff;font-size:13px;color:#1e3a8a"></div>
           <div class="filters" style="margin-bottom:14px">
             <div><label>Cargo</label><select id="admFilterCargo" onchange="renderAdminQuestoes()"><option value="">Todos</option></select></div>
             <div><label>Matéria</label><select id="admFilterMateria" onchange="renderAdminQuestoes()"><option value="">Todas</option></select></div>
@@ -1334,6 +1338,16 @@ footer a{color:#cbd5e1}
     </div>
     <div class="form-grid" style="margin-top:10px">
       <div><label>Gabarito *</label><select id="qGabarito"><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option><option value="E">E</option></select></div>
+    </div>
+    <div style="margin-top:12px;padding:10px 12px;border:1px solid #bfdbfe;background:#eff6ff;border-radius:10px">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+        <button type="button" class="btn btn-accent btn-sm" id="qGeminiGenBtn" onclick="generateQuestaoGabaritoModal()">✨ Gerar gabarito comentado com Gemini</button>
+        <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:#1e3a8a;margin:0;cursor:pointer">
+          <input type="checkbox" id="qGeminiForce" style="width:auto;margin:0">
+          ♻️ Ignorar cache e gerar novamente
+        </label>
+      </div>
+      <div id="qGeminiCacheStatus" class="hidden" style="margin-top:8px;font-size:12px;font-weight:600;color:#1e40af"></div>
     </div>
     <label style="font-weight:700;font-size:13px;display:block;margin-top:10px">Explicação / Gabarito comentado principal *</label>
     <textarea id="qExplicacao" placeholder="Explique por que a alternativa correta está certa..."></textarea>
@@ -4158,25 +4172,57 @@ function renderAdminAll(){
   document.getElementById('admStatS').textContent = loadHist().length;
   renderAdminQuestoes(); renderAdminCargos(); renderAdminMaterias(); renderAdminNoticias(); renderAdminNewsSources(); renderAdminQuestionErrors();
 }
+function isQuestaoGeminiCached(q){
+  return Boolean(q && typeof q.gabaritoCacheKey === 'string' && q.gabaritoCacheKey.trim());
+}
+function isQuestaoRichlyCommented(q){
+  if(!q) return false;
+  const hasExp = typeof q.explicacao === 'string' && q.explicacao.trim().length >= 10;
+  const hasAlts = q.comentariosAlternativas && typeof q.comentariosAlternativas === 'object'
+    ? Object.values(q.comentariosAlternativas).some(v=>String(v||'').trim())
+    : false;
+  return Boolean(hasExp && (isQuestaoGeminiCached(q) || (q.baseLegal && String(q.baseLegal).trim()) || (q.dica && String(q.dica).trim()) || hasAlts));
+}
+function getFilteredAdminQuestoes(){
+  const cargoId = document.getElementById('admFilterCargo')?.value || '';
+  const materiaId = document.getElementById('admFilterMateria')?.value || '';
+  const q = normKey(document.getElementById('admSearch')?.value || '');
+  return DB.questoes.filter(x=>(!cargoId||x.cargoId===cargoId)&&(!materiaId||x.materiaId===materiaId)&&(!q||normKey([x.enunciado,x.banca,x.prova,x.ano,materiaNome(x.materiaId),cargoNome(x.cargoId)].join(' ')).includes(q)));
+}
 function renderAdminQuestoes(){
-  const cargoId = document.getElementById('admFilterCargo').value;
-  const materiaId = document.getElementById('admFilterMateria').value;
-  const q = normKey(document.getElementById('admSearch').value||'');
-  const list = DB.questoes.filter(x=>(!cargoId||x.cargoId===cargoId)&&(!materiaId||x.materiaId===materiaId)&&(!q||normKey([x.enunciado,x.banca,x.prova,x.ano,materiaNome(x.materiaId),cargoNome(x.cargoId)].join(' ')).includes(q)));
+  const list = getFilteredAdminQuestoes();
   document.getElementById('admQuestoesBody').innerHTML = list.map((x,i)=>{
     const hasRich = hasExtraGabaritoDetails(x) || (x.dica && String(x.dica).trim());
+    const hasGem = isQuestaoGeminiCached(x);
     return `<tr>
     <td>${i+1}</td>
-    <td style="max-width:380px"><b>${esc(x.enunciado.slice(0,140))}${x.enunciado.length>140?'...':''}</b><br><small style="color:var(--muted)">🏛️ ${esc(x.banca||'—')} • 📝 ${esc(formatProvaCitation(x))}${x.ano?' • '+esc(x.ano):''}</small>${hasRich?' <span class="badge badge-green">📖 Comentado</span>':''}</td>
+    <td style="max-width:380px"><b>${esc(x.enunciado.slice(0,140))}${x.enunciado.length>140?'...':''}</b><br><small style="color:var(--muted)">🏛️ ${esc(x.banca||'—')} • 📝 ${esc(formatProvaCitation(x))}${x.ano?' • '+esc(x.ano):''}</small>${hasGem?' <span class="badge badge-blue">⚡ Gemini em cache</span>':(hasRich?' <span class="badge badge-green">📖 Comentado</span>':'')}</td>
     <td><span class="badge badge-blue">${esc(cargoNome(x.cargoId))}</span><br><span class="badge badge-green" style="margin-top:4px">${esc(materiaNome(x.materiaId))}</span></td>
     <td><b>${esc(x.gabarito)}</b></td>
-    <td style="white-space:nowrap"><button class="btn btn-outline btn-sm" onclick="editQuestao('${x.id}')">✏️</button> <button class="btn btn-danger btn-sm" onclick="deleteQuestao('${x.id}')">🗑️</button></td>
+    <td style="white-space:nowrap"><button type="button" class="btn btn-outline btn-sm" title="Gerar ou carregar gabarito comentado com Gemini (com cache)" onclick="quickGenerateGabaritoForQuestao('${esc(x.id)}')">✨</button> <button class="btn btn-outline btn-sm" onclick="editQuestao('${esc(x.id)}')">✏️</button> <button class="btn btn-danger btn-sm" onclick="deleteQuestao('${esc(x.id)}')">🗑️</button></td>
   </tr>`;
   }).join('') || '<tr><td colspan="5" class="empty">Nenhuma questão encontrada.</td></tr>';
 }
+let modalGeminiCacheMeta = null;
+function setModalGeminiStatus(text, tone='info'){
+  const el = document.getElementById('qGeminiCacheStatus');
+  if(!el) return;
+  if(!text){
+    el.textContent = '';
+    el.classList.add('hidden');
+    return;
+  }
+  el.textContent = text;
+  el.style.color = tone==='error' ? '#b91c1c' : (tone==='ok' ? '#047857' : '#1e40af');
+  el.classList.remove('hidden');
+}
 function openQuestaoModal(){
+  modalGeminiCacheMeta = null;
   document.getElementById('questaoModalTitle').textContent='Nova questão';
   ['qId','qEnunciadoAdmin','qBanca','qProva','qAno','qFonteInput','altA','altB','altC','altD','altE','qExplicacao','qBaseLegal','qDica','qAltCommentA','qAltCommentB','qAltCommentC','qAltCommentD','qAltCommentE'].forEach(id=>{const el=document.getElementById(id); if(el) el.value='';});
+  const forceEl=document.getElementById('qGeminiForce');
+  if(forceEl) forceEl.checked=false;
+  setModalGeminiStatus('');
   const wrap=document.getElementById('qAltCommentsWrap');
   if(wrap) wrap.open=false;
   document.getElementById('qGabarito').value='A';
@@ -4185,6 +4231,11 @@ function openQuestaoModal(){
 }
 function editQuestao(id){
   const x = DB.questoes.find(q=>q.id===id); if(!x) return;
+  modalGeminiCacheMeta = x.gabaritoCacheKey ? {
+    cacheKey: String(x.gabaritoCacheKey),
+    source: String(x.gabaritoSource || 'gemini'),
+    generatedAt: String(x.gabaritoGeneratedAt || ''),
+  } : null;
   document.getElementById('questaoModalTitle').textContent='Editar questão';
   document.getElementById('qId').value=x.id;
   document.getElementById('qCargo').value=x.cargoId; updateQFormMateria();
@@ -4207,9 +4258,360 @@ function editQuestao(id){
     if(inp) inp.value = val;
     if(val.trim()) anyAltCom = true;
   });
+  const forceEl=document.getElementById('qGeminiForce');
+  if(forceEl) forceEl.checked=false;
+  if(x.gabaritoCacheKey){
+    setModalGeminiStatus(`⚡ Gabarito vinculado ao cache (${String(x.gabaritoCacheKey).slice(0,14)}…). Não consome novos tokens ao reutilizar.`, 'ok');
+  } else {
+    setModalGeminiStatus('');
+  }
   const wrap=document.getElementById('qAltCommentsWrap');
   if(wrap) wrap.open = anyAltCom;
   document.getElementById('questaoModal').classList.add('open');
+}
+async function computeGabaritoCacheKeyClient(input){
+  if(window.FirebaseBridge && typeof window.FirebaseBridge.computeGabaritoCacheKey==='function'){
+    return window.FirebaseBridge.computeGabaritoCacheKey(input);
+  }
+  const norm = v => String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ').trim();
+  const letters=['A','B','C','D','E'];
+  const alts = Array.isArray(input?.alternativas) ? input.alternativas.slice(0,5) : [];
+  const rawGab = String(input?.gabarito || 'A').trim().toUpperCase().slice(0,1);
+  const gabIdx = letters.indexOf(rawGab);
+  const gab = letters[(gabIdx>=0 && gabIdx<alts.length) ? gabIdx : 0];
+  const canonical = `${norm(input?.enunciado)}::${alts.map(norm).join('||')}::${gab}`;
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(canonical));
+  const hex = Array.from(new Uint8Array(digest)).map(b=>b.toString(16).padStart(2,'0')).join('');
+  return 'gab_' + hex.slice(0,32);
+}
+async function generateOrFetchCachedGabaritoForQuestion(payload, { forceRegenerate=false }={}){
+  if(!isAdmin){
+    throw new Error('Apenas administradores podem gerar gabarito comentado com o Gemini.');
+  }
+  const enunciado = String(payload?.enunciado || '').trim();
+  const alternativas = Array.isArray(payload?.alternativas) ? payload.alternativas.map(a=>String(a||'').trim()).filter(Boolean).slice(0,5) : [];
+  const gabarito = String(payload?.gabarito || 'A').trim().toUpperCase().slice(0,1);
+  if(enunciado.length < 10 || alternativas.length < 2){
+    throw new Error('Preencha o enunciado e ao menos 2 alternativas antes de gerar o gabarito.');
+  }
+  const cacheKey = await computeGabaritoCacheKeyClient({ enunciado, alternativas, gabarito });
+
+  // Camada 1: próprio catálogo (se a questão já possuir cacheKey idêntico e conteúdo completo)
+  const existingQ = payload?.existingQuestao;
+  if(!forceRegenerate && existingQ && existingQ.gabaritoCacheKey === cacheKey && isQuestaoRichlyCommented(existingQ)){
+    return {
+      cacheKey,
+      gabarito,
+      explicacao: String(existingQ.explicacao || ''),
+      baseLegal: String(existingQ.baseLegal || ''),
+      dica: String(existingQ.dica || ''),
+      comentariosAlternativas: existingQ.comentariosAlternativas && typeof existingQ.comentariosAlternativas === 'object' ? { ...existingQ.comentariosAlternativas } : {},
+      model: 'gemini-4-hydrogen',
+      cached: true,
+      cacheLayer: 'catalogo',
+      generatedAt: String(existingQ.gabaritoGeneratedAt || new Date().toISOString()),
+    };
+  }
+
+  // Camada 2: cache persistente no Firestore (/gabarito_gemini_cache/{cacheKey})
+  const fb = window.FirebaseBridge;
+  if(!forceRegenerate && fb && typeof fb.getGabaritoGeminiCache === 'function'){
+    try{
+      const fsHit = await fb.getGabaritoGeminiCache(cacheKey);
+      if(fsHit && fsHit.explicacao && fsHit.explicacao.length >= 10){
+        return {
+          cacheKey,
+          gabarito: fsHit.gabarito || gabarito,
+          explicacao: fsHit.explicacao,
+          baseLegal: fsHit.baseLegal || '',
+          dica: fsHit.dica || '',
+          comentariosAlternativas: fsHit.comentariosAlternativas || {},
+          model: fsHit.model || 'gemini-4-hydrogen',
+          cached: true,
+          cacheLayer: 'firestore',
+          generatedAt: fsHit.updatedAt || fsHit.createdAt || new Date().toISOString(),
+        };
+      }
+    }catch(_){
+      // Continua para verificação do servidor se o cache remoto estiver indisponível
+    }
+  }
+
+  // Camada 3: servidor (/api/admin/generate-gabarito) com cache em memória + Gemini
+  const headers = {'Content-Type':'application/json'};
+  if(fb && typeof fb.getIdToken === 'function'){
+    const token = await fb.getIdToken();
+    headers['Authorization'] = 'Bearer ' + token;
+  }
+  const resp = await fetch('/api/admin/generate-gabarito', {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({
+      questaoId: String(payload?.questaoId || ''),
+      enunciado,
+      alternativas,
+      gabarito,
+      banca: String(payload?.banca || ''),
+      prova: String(payload?.prova || ''),
+      ano: String(payload?.ano || ''),
+      materia: String(payload?.materia || ''),
+      cargo: String(payload?.cargo || ''),
+      forceRegenerate,
+    }),
+  });
+  const data = await resp.json().catch(()=>({}));
+  if(!resp.ok){
+    throw new Error(data.error || 'Não foi possível gerar o gabarito comentado.');
+  }
+
+  // Persiste no cache compartilhado do Firestore para evitar novos gastos futuros de tokens
+  if(fb && typeof fb.saveGabaritoGeminiCache === 'function'){
+    try{
+      await fb.saveGabaritoGeminiCache({
+        id: data.cacheKey || cacheKey,
+        questaoId: String(payload?.questaoId || ''),
+        gabarito: data.gabarito || gabarito,
+        explicacao: data.explicacao,
+        baseLegal: data.baseLegal || '',
+        dica: data.dica || '',
+        comentariosAlternativas: data.comentariosAlternativas || {},
+        model: data.model || 'gemini-4-hydrogen',
+      });
+    }catch(_){
+      // Não bloqueia o fluxo se o salvamento auxiliar em cache remoto falhar
+    }
+  }
+
+  return {
+    ...data,
+    cacheKey: data.cacheKey || cacheKey,
+    cached: Boolean(data.cached),
+    cacheLayer: data.cached ? 'servidor' : 'gemini',
+  };
+}
+function applyGeneratedGabaritoToModal(res){
+  document.getElementById('qExplicacao').value = res.explicacao || '';
+  const bl = document.getElementById('qBaseLegal');
+  if(bl) bl.value = res.baseLegal || '';
+  const dc = document.getElementById('qDica');
+  if(dc) dc.value = res.dica || '';
+  const altCom = res.comentariosAlternativas && typeof res.comentariosAlternativas==='object' ? res.comentariosAlternativas : {};
+  let anyAlt = false;
+  ['A','B','C','D','E'].forEach(L=>{
+    const inp = document.getElementById('qAltComment'+L);
+    const val = String(altCom[L] || '');
+    if(inp) inp.value = val;
+    if(val.trim()) anyAlt = true;
+  });
+  const wrap = document.getElementById('qAltCommentsWrap');
+  if(wrap) wrap.open = anyAlt;
+  modalGeminiCacheMeta = {
+    cacheKey: res.cacheKey,
+    source: 'gemini',
+    generatedAt: res.generatedAt || new Date().toISOString(),
+  };
+}
+async function generateQuestaoGabaritoModal(){
+  if(!isAdmin) return;
+  const enunciado = document.getElementById('qEnunciadoAdmin').value.trim();
+  const alts = ['A','B','C','D','E'].map(L=>document.getElementById('alt'+L).value.trim()).filter(Boolean);
+  const gabarito = document.getElementById('qGabarito').value;
+  if(enunciado.length < 10 || alts.length < 2){
+    toast('Preencha o enunciado e ao menos 2 alternativas antes de gerar.');
+    return;
+  }
+  const btn = document.getElementById('qGeminiGenBtn');
+  const forceRegenerate = Boolean(document.getElementById('qGeminiForce')?.checked);
+  const qId = document.getElementById('qId').value;
+  const existing = qId ? DB.questoes.find(q=>q.id===qId) : null;
+  const cargoId = document.getElementById('qCargo').value;
+  const materiaId = document.getElementById('qMateria').value;
+  if(btn){ btn.disabled = true; btn.textContent = '⏳ Consultando cache / Gemini...'; }
+  setModalGeminiStatus('Verificando cache e gerando gabarito comentado...', 'info');
+  try{
+    const res = await generateOrFetchCachedGabaritoForQuestion({
+      questaoId: qId,
+      enunciado,
+      alternativas: alts,
+      gabarito,
+      banca: document.getElementById('qBanca').value.trim(),
+      prova: document.getElementById('qProva').value.trim(),
+      ano: document.getElementById('qAno').value.trim(),
+      cargo: cargoId ? cargoNome(cargoId) : '',
+      materia: materiaId ? materiaNome(materiaId) : '',
+      existingQuestao: existing,
+    }, { forceRegenerate });
+    applyGeneratedGabaritoToModal(res);
+    const forceEl = document.getElementById('qGeminiForce');
+    if(forceEl) forceEl.checked = false;
+    if(res.cached){
+      setModalGeminiStatus(`⚡ Carregado do cache (${res.cacheLayer}) — 0 tokens gastos! Clique em "Salvar questão" para gravar no catálogo.`, 'ok');
+      toast('⚡ Gabarito carregado do cache (0 tokens consumidos)!');
+    } else {
+      setModalGeminiStatus('✨ Gabarito gerado pelo Gemini e salvo no cache! Clique em "Salvar questão" para gravar no catálogo.', 'ok');
+      toast('✨ Gabarito comentado gerado e salvo em cache!');
+    }
+  }catch(err){
+    const msg = err && err.message ? err.message : 'Erro ao gerar gabarito comentado.';
+    setModalGeminiStatus(msg, 'error');
+    toast(msg);
+  }finally{
+    if(btn){ btn.disabled = false; btn.textContent = '✨ Gerar gabarito comentado com Gemini'; }
+  }
+}
+async function quickGenerateGabaritoForQuestao(id){
+  if(!isAdmin) return;
+  const idx = DB.questoes.findIndex(q=>q.id===id);
+  if(idx < 0) return;
+  const q = DB.questoes[idx];
+  try{
+    toast('⏳ Consultando cache / Gemini para a questão...');
+    const res = await generateOrFetchCachedGabaritoForQuestion({
+      questaoId: q.id,
+      enunciado: q.enunciado,
+      alternativas: q.alternativas,
+      gabarito: q.gabarito,
+      banca: q.banca,
+      prova: q.prova,
+      ano: q.ano,
+      cargo: cargoNome(q.cargoId),
+      materia: materiaNome(q.materiaId),
+      existingQuestao: q,
+    }, { forceRegenerate: false });
+    const updated = {
+      ...q,
+      explicacao: res.explicacao || q.explicacao,
+      gabaritoCacheKey: res.cacheKey,
+      gabaritoSource: 'gemini',
+      gabaritoGeneratedAt: res.generatedAt || new Date().toISOString(),
+    };
+    if(res.baseLegal) updated.baseLegal = res.baseLegal; else delete updated.baseLegal;
+    if(res.dica) updated.dica = res.dica; else delete updated.dica;
+    if(res.comentariosAlternativas && Object.keys(res.comentariosAlternativas).length){
+      updated.comentariosAlternativas = res.comentariosAlternativas;
+    }
+    DB.questoes[idx] = updated;
+    if(!await saveData(DB)) return;
+    renderAdminAll();
+    toast(res.cached ? '⚡ Gabarito aplicado a partir do cache (0 tokens)!' : '✨ Gabarito gerado com Gemini e salvo no cache!');
+  }catch(err){
+    toast(err && err.message ? err.message : 'Falha ao gerar gabarito comentado.');
+  }
+}
+let adminGeminiBatchBusy = false;
+let adminGeminiBatchCancel = false;
+function stopAdminGeminiBatch(){
+  adminGeminiBatchCancel = true;
+}
+function renderAdminGeminiBatchStatus(html, tone='info'){
+  const box = document.getElementById('admGeminiBatchStatus');
+  if(!box) return;
+  if(!html){
+    box.innerHTML = '';
+    box.classList.add('hidden');
+    return;
+  }
+  box.style.background = tone==='error' ? '#fef2f2' : (tone==='ok' ? '#ecfdf5' : '#eff6ff');
+  box.style.borderColor = tone==='error' ? '#fecaca' : (tone==='ok' ? '#a7f3d0' : '#bfdbfe');
+  box.style.color = tone==='error' ? '#991b1b' : (tone==='ok' ? '#065f46' : '#1e3a8a');
+  box.innerHTML = html;
+  box.classList.remove('hidden');
+}
+async function runAdminGeminiGabaritoBatch(){
+  if(!isAdmin) return;
+  if(adminGeminiBatchBusy){
+    stopAdminGeminiBatch();
+    return;
+  }
+  const filtered = getFilteredAdminQuestoes();
+  const pending = filtered.filter(q=>!isQuestaoRichlyCommented(q)).slice(0, 25);
+  if(pending.length === 0){
+    renderAdminGeminiBatchStatus('✅ Todas as questões filtradas já possuem gabarito comentado completo ou em cache.', 'ok');
+    toast('Nenhuma questão pendente no filtro atual.');
+    return;
+  }
+  adminGeminiBatchBusy = true;
+  adminGeminiBatchCancel = false;
+  const btn = document.getElementById('admGeminiBatchBtn');
+  if(btn) btn.textContent = '⏹️ Parar geração em lote';
+
+  let generatedCount = 0;
+  let cacheHitCount = 0;
+  let errorCount = 0;
+  let unsavedSinceLastFlush = 0;
+
+  try{
+    for(let i=0; i<pending.length; i++){
+      if(adminGeminiBatchCancel) break;
+      const target = pending[i];
+      renderAdminGeminiBatchStatus(
+        `⏳ Processando questão <b>${i+1} de ${pending.length}</b> • ✨ Gerados: <b>${generatedCount}</b> • ⚡ Do cache (0 tokens): <b>${cacheHitCount}</b>${errorCount?` • ⚠️ Erros: <b>${errorCount}</b>`:''}`,
+        'info'
+      );
+      try{
+        const res = await generateOrFetchCachedGabaritoForQuestion({
+          questaoId: target.id,
+          enunciado: target.enunciado,
+          alternativas: target.alternativas,
+          gabarito: target.gabarito,
+          banca: target.banca,
+          prova: target.prova,
+          ano: target.ano,
+          cargo: cargoNome(target.cargoId),
+          materia: materiaNome(target.materiaId),
+          existingQuestao: target,
+        }, { forceRegenerate: false });
+
+        const qIdx = DB.questoes.findIndex(q=>q.id===target.id);
+        if(qIdx >= 0){
+          const updated = {
+            ...DB.questoes[qIdx],
+            explicacao: res.explicacao || DB.questoes[qIdx].explicacao,
+            gabaritoCacheKey: res.cacheKey,
+            gabaritoSource: 'gemini',
+            gabaritoGeneratedAt: res.generatedAt || new Date().toISOString(),
+          };
+          if(res.baseLegal) updated.baseLegal = res.baseLegal;
+          if(res.dica) updated.dica = res.dica;
+          if(res.comentariosAlternativas && Object.keys(res.comentariosAlternativas).length){
+            updated.comentariosAlternativas = res.comentariosAlternativas;
+          }
+          DB.questoes[qIdx] = updated;
+          unsavedSinceLastFlush++;
+        }
+        if(res.cached) cacheHitCount++; else generatedCount++;
+        if(unsavedSinceLastFlush >= 5){
+          await saveData(DB);
+          unsavedSinceLastFlush = 0;
+          renderAdminQuestoes();
+        }
+      }catch(err){
+        errorCount++;
+        const msg = err && err.message ? err.message : '';
+        if(msg.includes('429') || msg.includes('Cota da API Gemini')){
+          renderAdminGeminiBatchStatus(
+            `⚠️ Lote interrompido por limite de cota da API Gemini após ✨ ${generatedCount} gerados e ⚡ ${cacheHitCount} em cache. Tente novamente em instantes.`,
+            'error'
+          );
+          break;
+        }
+      }
+    }
+    if(unsavedSinceLastFlush > 0){
+      await saveData(DB);
+    }
+    renderAdminAll();
+    const totalDone = generatedCount + cacheHitCount;
+    renderAdminGeminiBatchStatus(
+      `${adminGeminiBatchCancel?'⏹️ Lote interrompido':'✅ Lote concluído'}: <b>${totalDone}</b> questão(ões) atualizada(s) — ✨ <b>${generatedCount}</b> gerada(s) pelo Gemini, ⚡ <b>${cacheHitCount}</b> reutilizada(s) do cache (0 tokens)${errorCount?`, ⚠️ ${errorCount} erro(s)`:''}.`,
+      errorCount && totalDone === 0 ? 'error' : 'ok'
+    );
+    toast(`Lote concluído: ${generatedCount} gerada(s) + ${cacheHitCount} do cache.`);
+  }finally{
+    adminGeminiBatchBusy = false;
+    adminGeminiBatchCancel = false;
+    if(btn) btn.textContent = '✨ Gerar gabaritos com Gemini (lote)';
+  }
 }
 async function saveQuestao(){
   const cargoId=document.getElementById('qCargo').value, materiaId=document.getElementById('qMateria').value;
@@ -4237,6 +4639,18 @@ async function saveQuestao(){
   if(baseLegal) obj.baseLegal=baseLegal; else delete obj.baseLegal;
   if(dica) obj.dica=dica; else delete obj.dica;
   if(Object.keys(comentariosAlternativas).length) obj.comentariosAlternativas=comentariosAlternativas; else delete obj.comentariosAlternativas;
+  if(modalGeminiCacheMeta && modalGeminiCacheMeta.cacheKey){
+    const currentKey = await computeGabaritoCacheKeyClient({ enunciado, alternativas: alts, gabarito }).catch(()=>'');
+    if(currentKey && currentKey === modalGeminiCacheMeta.cacheKey){
+      obj.gabaritoCacheKey = modalGeminiCacheMeta.cacheKey;
+      obj.gabaritoSource = modalGeminiCacheMeta.source || 'gemini';
+      obj.gabaritoGeneratedAt = modalGeminiCacheMeta.generatedAt || new Date().toISOString();
+    } else {
+      delete obj.gabaritoCacheKey;
+      delete obj.gabaritoSource;
+      delete obj.gabaritoGeneratedAt;
+    }
+  }
   if(id){ const i=DB.questoes.findIndex(q=>q.id===id); DB.questoes[i]=obj; } else DB.questoes.unshift(obj);
   if(!await saveData(DB)) return; closeModal('questaoModal'); refreshSelects(); renderAdminAll(); renderHome(); toast('Questão salva com sucesso!');
 }

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 import {
   DEFAULT_AUTO_MATERIA_SLUGS,
@@ -1819,4 +1820,266 @@ export async function runAutoInsertQuestions(
     sources,
   };
 }
+
+export interface GenerateGabaritoInput {
+  questaoId?: string;
+  enunciado: string;
+  alternativas: string[];
+  gabarito: string;
+  banca?: string;
+  prova?: string;
+  ano?: string;
+  materia?: string;
+  cargo?: string;
+  forceRegenerate?: boolean;
+}
+
+export interface GeneratedGabaritoResult {
+  cacheKey: string;
+  gabarito: 'A' | 'B' | 'C' | 'D' | 'E';
+  explicacao: string;
+  baseLegal: string;
+  dica: string;
+  comentariosAlternativas: Partial<Record<'A' | 'B' | 'C' | 'D' | 'E', string>>;
+  model: string;
+  cached: boolean;
+  generatedAt: string;
+}
+
+const GABARITO_LETTERS: Array<'A' | 'B' | 'C' | 'D' | 'E'> = ['A', 'B', 'C', 'D', 'E'];
+
+export function computeQuestionGabaritoCacheKey(input: {
+  enunciado: string;
+  alternativas: string[];
+  gabarito: string;
+}): string {
+  const normEnunciado = normalizeText(input.enunciado);
+  const alts = Array.isArray(input.alternativas) ? input.alternativas.slice(0, 5) : [];
+  const normAlts = alts.map((a) => normalizeText(a)).join('||');
+  const rawGab = String(input.gabarito || 'A').trim().toUpperCase().slice(0, 1);
+  const maxIdx = Math.max(0, alts.length - 1);
+  const idx = GABARITO_LETTERS.indexOf(rawGab as 'A' | 'B' | 'C' | 'D' | 'E');
+  const gab = GABARITO_LETTERS[idx >= 0 && idx <= maxIdx ? idx : 0];
+  const canonical = `${normEnunciado}::${normAlts}::${gab}`;
+  const hex = createHash('sha256').update(canonical, 'utf8').digest('hex');
+  return `gab_${hex.slice(0, 32)}`;
+}
+
+const GABARITO_GENERATION_SCHEMA = {
+  type: Type.OBJECT,
+  properties: {
+    explicacao: {
+      type: Type.STRING,
+      description: 'Explicação clara, objetiva e fundamentada justificando o gabarito oficial (entre 60 e 1800 caracteres).',
+    },
+    baseLegal: {
+      type: Type.STRING,
+      description: 'Referência legal, constitucional, súmula, regra gramatical ou conceito-chave (máximo 220 caracteres).',
+    },
+    dica: {
+      type: Type.STRING,
+      description: 'Dica rápida e estratégica para ajudar o candidato antes de revelar a resposta (máximo 220 caracteres).',
+    },
+    comentariosAlternativas: {
+      type: Type.OBJECT,
+      properties: {
+        A: { type: Type.STRING, description: 'Comentário objetivo sobre a alternativa A (máximo 280 caracteres).' },
+        B: { type: Type.STRING, description: 'Comentário objetivo sobre a alternativa B (máximo 280 caracteres).' },
+        C: { type: Type.STRING, description: 'Comentário objetivo sobre a alternativa C (máximo 280 caracteres).' },
+        D: { type: Type.STRING, description: 'Comentário objetivo sobre a alternativa D (máximo 280 caracteres).' },
+        E: { type: Type.STRING, description: 'Comentário objetivo sobre a alternativa E (máximo 280 caracteres).' },
+      },
+    },
+  },
+  required: ['explicacao', 'baseLegal', 'dica', 'comentariosAlternativas'],
+};
+
+function parseJsonObjectSafe(raw: string): Record<string, unknown> {
+  const cleaned = String(raw || '')
+    .trim()
+    .replace(/^```json\s*/i, '')
+    .replace(/^```\s*/i, '')
+    .replace(/\s*```$/i, '')
+    .trim();
+  if (!cleaned) return {};
+  try {
+    const parsed = JSON.parse(cleaned);
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+      ? (parsed as Record<string, unknown>)
+      : {};
+  } catch {
+    const start = cleaned.indexOf('{');
+    const end = cleaned.lastIndexOf('}');
+    if (start >= 0 && end > start) {
+      try {
+        const sliced = JSON.parse(cleaned.slice(start, end + 1));
+        return sliced && typeof sliced === 'object' && !Array.isArray(sliced)
+          ? (sliced as Record<string, unknown>)
+          : {};
+      } catch {
+        return {};
+      }
+    }
+    return {};
+  }
+}
+
+const gabaritoMemoryCache = new Map<string, GeneratedGabaritoResult>();
+
+export function _resetGabaritoCacheForTests(): void {
+  gabaritoMemoryCache.clear();
+}
+
+export async function generateCommentedGabarito(
+  rawInput: GenerateGabaritoInput,
+  deps: {
+    aiClient?: GoogleGenAI;
+    generateFn?: (prompt: string) => Promise<string>;
+  } = {}
+): Promise<GeneratedGabaritoResult> {
+  const enunciado = String(rawInput?.enunciado || '').trim().slice(0, 4000);
+  if (enunciado.length < 10) {
+    throw Object.assign(
+      new Error('Informe o enunciado completo da questão (mínimo de 10 caracteres).'),
+      { status: 400 }
+    );
+  }
+  const alternativas = Array.isArray(rawInput?.alternativas)
+    ? rawInput.alternativas.map((a) => String(a || '').trim()).filter(Boolean).slice(0, 5)
+    : [];
+  if (alternativas.length < 2) {
+    throw Object.assign(
+      new Error('Informe pelo menos 2 alternativas para gerar o gabarito comentado.'),
+      { status: 400 }
+    );
+  }
+
+  const rawGab = String(rawInput?.gabarito || 'A').trim().toUpperCase().slice(0, 1);
+  const gabIdx = GABARITO_LETTERS.indexOf(rawGab as 'A' | 'B' | 'C' | 'D' | 'E');
+  if (gabIdx < 0 || gabIdx >= alternativas.length) {
+    throw Object.assign(
+      new Error('Informe uma letra de gabarito válida compatível com as alternativas.'),
+      { status: 400 }
+    );
+  }
+  const gabarito = GABARITO_LETTERS[gabIdx];
+  const forceRegenerate = Boolean(rawInput?.forceRegenerate);
+  const cacheKey = computeQuestionGabaritoCacheKey({ enunciado, alternativas, gabarito });
+
+  if (!forceRegenerate && gabaritoMemoryCache.has(cacheKey)) {
+    const hit = gabaritoMemoryCache.get(cacheKey)!;
+    return {
+      ...hit,
+      comentariosAlternativas: { ...hit.comentariosAlternativas },
+      cached: true,
+    };
+  }
+
+  const banca = String(rawInput?.banca || '').trim().slice(0, 120);
+  const prova = String(rawInput?.prova || '').trim().slice(0, 240);
+  const ano = String(rawInput?.ano || '').trim().slice(0, 20);
+  const materia = String(rawInput?.materia || '').trim().slice(0, 120);
+  const cargo = String(rawInput?.cargo || '').trim().slice(0, 120);
+
+  const altsBlock = alternativas
+    .map((txt, idx) => `${GABARITO_LETTERS[idx]}) ${txt}`)
+    .join('\n');
+
+  const prompt = [
+    'Elabore um gabarito comentado completo em português para a questão de concurso público abaixo.',
+    'REGRAS:',
+    '- Respeite estritamente o gabarito oficial informado.',
+    '- Em "explicacao", justifique claramente por que a alternativa correta está certa e o raciocínio central da questão.',
+    '- Em "baseLegal", cite artigo de lei, súmula, norma técnica, regra gramatical ou conceito doutrinário aplicável (máx. 220 caracteres).',
+    '- Em "dica", escreva uma dica curta e útil para orientar o aluno antes de revelar a resposta, SEM entregar diretamente a letra correta (máx. 220 caracteres).',
+    `- Em "comentariosAlternativas", preencha um comentário objetivo (máx. 280 caracteres) apenas para as letras presentes (${alternativas.map((_, i) => GABARITO_LETTERS[i]).join(', ')}).`,
+    '',
+    cargo ? `Cargo: ${cargo}` : '',
+    materia ? `Matéria: ${materia}` : '',
+    banca ? `Banca: ${banca}` : '',
+    prova ? `Prova: ${prova}` : '',
+    ano ? `Ano: ${ano}` : '',
+    '',
+    `ENUNCIADO:\n${enunciado}`,
+    '',
+    `ALTERNATIVAS:\n${altsBlock}`,
+    '',
+    `GABARITO OFICIAL: ${gabarito}`,
+  ]
+    .filter(Boolean)
+    .join('\n');
+
+  const modelName = 'gemini-4-hydrogen';
+  let rawText = '';
+  try {
+    if (typeof deps.generateFn === 'function') {
+      rawText = await deps.generateFn(prompt);
+    } else {
+      const ai = deps.aiClient || getAiClient();
+      const response = await ai.models.generateContent({
+        model: modelName,
+        contents: prompt,
+        config: {
+          systemInstruction:
+            'Você é um professor especialista em preparação para concursos públicos brasileiros. Responda somente com JSON válido seguindo exatamente o schema solicitado.',
+          responseMimeType: 'application/json',
+          responseSchema: GABARITO_GENERATION_SCHEMA,
+          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+        },
+      });
+      rawText = String(response.text ?? '').trim();
+    }
+  } catch (err) {
+    mapGeminiError(err);
+  }
+
+  const parsed = parseJsonObjectSafe(rawText);
+  let explicacao = String(parsed.explicacao || '').trim().slice(0, 3000);
+  if (explicacao.length < 10) {
+    explicacao = `Gabarito oficial: alternativa ${gabarito}. Revise os conceitos principais abordados no enunciado${banca ? ` (${banca})` : ''}.`;
+  }
+  const baseLegal = String(parsed.baseLegal || '').trim().slice(0, 240);
+  const dica = String(parsed.dica || '').trim().slice(0, 240);
+
+  const rawAltCom =
+    parsed.comentariosAlternativas &&
+    typeof parsed.comentariosAlternativas === 'object' &&
+    !Array.isArray(parsed.comentariosAlternativas)
+      ? (parsed.comentariosAlternativas as Record<string, unknown>)
+      : {};
+
+  const comentariosAlternativas: Partial<Record<'A' | 'B' | 'C' | 'D' | 'E', string>> = {};
+  for (let i = 0; i < alternativas.length; i++) {
+    const letter = GABARITO_LETTERS[i];
+    const comment = String(rawAltCom[letter] || '').trim().slice(0, 300);
+    if (comment) {
+      comentariosAlternativas[letter] = comment;
+    }
+  }
+
+  const generatedAt = new Date().toISOString();
+  const entry: GeneratedGabaritoResult = {
+    cacheKey,
+    gabarito,
+    explicacao,
+    baseLegal,
+    dica,
+    comentariosAlternativas,
+    model: modelName,
+    cached: false,
+    generatedAt,
+  };
+
+  if (gabaritoMemoryCache.size >= 500) {
+    const oldestKey = gabaritoMemoryCache.keys().next().value;
+    if (oldestKey) gabaritoMemoryCache.delete(oldestKey);
+  }
+  gabaritoMemoryCache.set(cacheKey, {
+    ...entry,
+    comentariosAlternativas: { ...entry.comentariosAlternativas },
+  });
+
+  return entry;
+}
+
 

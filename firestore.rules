@@ -190,6 +190,26 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
+    function isValidGabaritoGeminiCache(data, cacheKey) {
+      return data.keys().hasAll(['id', 'gabarito', 'explicacao', 'model', 'createdBy', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'questaoId', 'gabarito', 'explicacao', 'baseLegal', 'dica', 'altA', 'altB', 'altC', 'altD', 'altE', 'model', 'createdBy', 'createdAt', 'updatedAt']) &&
+        data.id is string && isValidId(data.id) && data.id == cacheKey &&
+        (!('questaoId' in data) || (data.questaoId is string && data.questaoId.size() <= 128 && (data.questaoId == '' || isValidId(data.questaoId)))) &&
+        data.gabarito in ['A', 'B', 'C', 'D', 'E'] &&
+        data.explicacao is string && data.explicacao.size() >= 10 && data.explicacao.size() <= 3000 &&
+        (!('baseLegal' in data) || (data.baseLegal is string && data.baseLegal.size() <= 240)) &&
+        (!('dica' in data) || (data.dica is string && data.dica.size() <= 240)) &&
+        (!('altA' in data) || (data.altA is string && data.altA.size() <= 300)) &&
+        (!('altB' in data) || (data.altB is string && data.altB.size() <= 300)) &&
+        (!('altC' in data) || (data.altC is string && data.altC.size() <= 300)) &&
+        (!('altD' in data) || (data.altD is string && data.altD.size() <= 300)) &&
+        (!('altE' in data) || (data.altE is string && data.altE.size() <= 300)) &&
+        data.model is string && data.model.size() >= 1 && data.model.size() <= 80 &&
+        data.createdBy is string && isValidId(data.createdBy) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
     // 4. Collection Rules
     match /config/{docId} {
       allow get: if isSignedIn() && isValidId(docId) && docId == 'catalogo';
@@ -292,6 +312,23 @@ service cloud.firestore {
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time;
       allow delete: if isVerifiedUser() && isValidId(reportId) && ((existing().userId == request.auth.uid && existing().status == 'aberto') || isAdmin());
+    }
+
+    match /gabarito_gemini_cache/{cacheKey} {
+      allow get: if isAdmin() && isValidId(cacheKey);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(cacheKey) &&
+        isValidGabaritoGeminiCache(incoming(), cacheKey) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(cacheKey) &&
+        isValidGabaritoGeminiCache(incoming(), cacheKey) &&
+        incoming().id == existing().id &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(cacheKey);
     }
 
     match /usuarios/{userId} {
